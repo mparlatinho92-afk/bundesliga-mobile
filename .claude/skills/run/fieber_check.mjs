@@ -51,6 +51,8 @@ async function lauf(name, ctxOpt) {
     pruef('drei Linien als Vorgabe', r.anz === 3, r);
     pruef('ein Punkt je Spieltag', r.pts.every(p => p === r.md), r);
     pruef('letzter Punkt = amtlicher Platz', r.letzte.join() === r.amtlich.join(), r);
+    // Selbsttest: Tausch zurück, sonst hängen die folgenden Klicks am verdorbenen Stand statt sauber zu melden
+    if (SELBST) await page.evaluate(() => { const ts = Object.values(Engine.teams).filter(t => t.leagueId === '1'); const a = ts.find(t => t.rank === 1), b = ts.find(t => t.rank === 10); a.rank = 10; b.rank = 1; App.loadLeague('1'); });
     pruef('Hin- und Rueckrunde beschriftet', r.runden.join() === 'Hinrunde,Rückrunde', r.runden);
     pruef('Hover-Titel', /· 1\. Spieltag: Platz \d+$/.test(r.titel || ''), r.titel);
     await page.screenshot({ path: path.join(SHOT, `${name}-vorgabe.png`), fullPage: false });
@@ -68,7 +70,7 @@ async function lauf(name, ctxOpt) {
     // Steckbrief: Platz in der LIGA-Zeile + eigene Kurve mit genau einer Linie
     await page.evaluate(id => App.showSteckbrief(id), id);
     await warte(500);
-    const sb = await page.evaluate(id => { const m = document.querySelector('.modal-content'); return { platz: /Platz (d+)/.exec(m.innerText)?.[1], amtlich: String(Engine.teams[id].rank), linien: m.querySelectorAll('svg polyline').length, pts: (m.querySelector('svg polyline')?.getAttribute('points') || '').trim().split(' ').length, md: Engine.ligaMd('1') }; }, id);
+    const sb = await page.evaluate(id => { const m = document.querySelector('.modal-content'); return { platz: /Platz (\d+)/.exec(m.innerText)?.[1], amtlich: String(Engine.teams[id].rank), linien: m.querySelectorAll('svg polyline').length, pts: (m.querySelector('svg polyline')?.getAttribute('points') || '').trim().split(' ').length, md: Engine.ligaMd('1') }; }, id);
     pruef('Steckbrief: Platz + eine Kurve', sb.platz === sb.amtlich && sb.linien === 1 && sb.pts === sb.md, sb);
     await page.screenshot({ path: path.join(SHOT, `${name}-steckbrief.png`), fullPage: false });
     const breit = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
