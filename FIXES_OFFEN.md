@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.236.1, Prüfdatum **2026-11-23** (vorher 2026-11-23 @ v0.8.236).
+**Abgeglichen gegen:** v0.8.237, Prüfdatum **2026-11-29** (vorher 2026-11-23 @ v0.8.236.1).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -29,6 +29,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ Die Sonder-Relegation sollte im Off-Season-Fenster erwähnt werden. Fehler bei der Sonder-Relegation am Saisonende: es heißt nur "Bisher steht fest: frei ....". erst wenn man im Archiv rückblickt, steht die eigentliche Relegation. Einfach synchron mit dem Kalender bzw. den Action-Modus-Einstellungen gehen. Das heißt auch. Der Amateurpokal hat in seinen Action-Modus-Varianten die Sonder-Relegation eingebaut.
 - ✚ später im Spiel selbst, aber erst mal wir beim Coden: alle Ligen durchgehen, ob es noch weitere Relegationen und Aufstiegsrunden gibt.
 - ✚ ganz offen als option über den tabellen-seitenleiste: alle ligen auf ebenen zuklappen (nur ebenen 4 bis bodenligen), damit man schneller nach unten scrollen kann (Bereich: Aus dem Sheet – ungeprüft; im Sheet geändert, Original steht weiter in der Liste)
+- ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen
 
 ---
 
