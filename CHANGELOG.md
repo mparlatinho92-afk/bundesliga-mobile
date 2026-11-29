@@ -1,3 +1,8 @@
+## v0.8.237 (29.11.2026)
+- NEU: Reiter Verlauf in der Ligaansicht – Tabellenplatz je Spieltag für bis zu 8 Vereine, mit Wappen, Zonenfarben und Hin-/Rückrunde (kleine Ligen: weitere Runden)
+- NEU: Wappen und Namen in der Kurve führen zum Steckbrief
+- NEU: Steckbrief zeigt aktuellen Tabellenplatz in der Liga-Zeile und den eigenen Saisonverlauf zum Aufklappen
+
 ## v0.8.236.1 (23.11.2026)
 - FIX: Ist beim Update noch ein Tab mit alter Version offen, hängt die Multi-Sim nicht mehr – Hinweis in der Statuszeile, Rückfrage statt Warten
 
@@ -2229,6 +2234,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

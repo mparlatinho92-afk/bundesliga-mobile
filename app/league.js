@@ -315,7 +315,7 @@ loadLeague: function(lid) {
     // Nur Sim-Saisons – historische Abschlusstabellen haben keine Einzelergebnisse.
     const formSp = this._formSpiele(lid, teams, mdHist, displayMd);
     const formDa = !!formSp && teams.some(t => formSp[t.id].length);
-    if (tv === 'form' && !formDa) tv = 'gesamt';
+    if ((tv === 'form' || tv === 'fieber') && !formDa) tv = 'gesamt';
     if (formDa) {
         formStats = {};
         teams.forEach(t => {
@@ -331,7 +331,7 @@ loadLeague: function(lid) {
     // Mobil kann die Reihe (bis zu 8 Buttons) breiter als der Viewport werden → horizontal scrollbar,
     // Scrollbar ausgeblendet. nowrap verhindert, dass einzelne Buttons umbrechen.
     html += `<div style="padding:6px 15px;background:var(--panel-2);border-bottom:1px solid var(--border);overflow-x:auto;white-space:nowrap;scrollbar-width:none;">
-        ${btn('gesamt','Gesamt')}${btn('heim','Heim')}${btn('auswaerts','Auswärts')}${formDa ? btn('form','📈 Form') : ''}${btn('ewige','Ewige Tabelle')}${ewigeCombi ? btn('ewige-combi','🏆 ' + ewigeCombi.label) : ''}${btn('sieger','🏆 Sieger')}${btn('rekorde','📏 Rekorde')}${this._leagueHasRelegation(lid) ? btn('relegation','⚔ Relegation') : ''}
+        ${btn('gesamt','Gesamt')}${btn('heim','Heim')}${btn('auswaerts','Auswärts')}${formDa ? btn('form','📈 Form') + btn('fieber','📉 Verlauf') : ''}${btn('ewige','Ewige Tabelle')}${ewigeCombi ? btn('ewige-combi','🏆 ' + ewigeCombi.label) : ''}${btn('sieger','🏆 Sieger')}${btn('rekorde','📏 Rekorde')}${this._leagueHasRelegation(lid) ? btn('relegation','⚔ Relegation') : ''}
     </div>`;
     // Realitätshinweis (Niederrhein/Südwest ab 26/27) – gilt für jede Ansicht dieser Liga
     html += this._staffelHinweis(lid);
@@ -356,6 +356,12 @@ loadLeague: function(lid) {
     }
     if (tv === 'rekorde') {
         html += this._renderLeagueRecords(lid);
+        document.getElementById('content').innerHTML = html;
+        this._fitLeagueButtons();
+        return;
+    }
+    if (tv === 'fieber') {
+        html += this._renderFieberkurve(lid, teams, formSp);
         document.getElementById('content').innerHTML = html;
         this._fitLeagueButtons();
         return;
@@ -639,8 +645,8 @@ _hideInfoTip: function() {
 // Laufende Saison: seasonResults (alle Ebenen, auch im fastMode vollständig). Der Spieltag steht dort nicht
 // drin – er kommt aus dem Spielplan: das k-te Ergebnis eines Vereins ist sein k-tes Spiel laut Engine.schedule
 // (Freilose fehlen dort wie hier). Vergangene Sim-Saison: matchdayHistory des Snapshots (im fastMode nur Ebene 1–4).
-_formSpiele: function(lid, teams, mdHist, displayMd) {
-    if (this.tsView || this.viewArchivedSeason) return null;
+_formSpiele: function(lid, teams, mdHist, displayMd, laufend) {   // laufend: immer laufende Saison, ganz (Steckbrief)
+    if (!laufend && (this.tsView || this.viewArchivedSeason)) return null;
     const out = {}, kurz = {}, byName = {};
     teams.forEach(t => { out[t.id] = []; kurz[t.id] = this._teamShort(t.id, t.name); byName[t.name] = t.id; });
     const add = (hId, aId, s1, s2, md) => {
@@ -648,12 +654,12 @@ _formSpiele: function(lid, teams, mdHist, displayMd) {
         if (out[hId]) out[hId].push({ ...g, gf: s1, ga: s2 });
         if (out[aId]) out[aId].push({ ...g, gf: s2, ga: s1 });
     };
-    if (this.viewHistoryOffset === null) {
+    if (laufend || this.viewHistoryOffset === null) {
         const mds = {};
         Object.keys(Engine.schedule || {}).map(Number).sort((a, b) => a - b).forEach(md =>
             (Engine.schedule[md] || []).forEach(m => { if (m.lid !== lid) return; const s = { t: md, l: m.md || md }; (mds[m.hId] = mds[m.hId] || []).push(s); (mds[m.aId] = mds[m.aId] || []).push(s); }));
         const k = {};
-        const bis = this.matchdayViewIdx !== null ? displayMd : Infinity;   // Termin (Kalender) – angezeigt wird der Liga-Spieltag l
+        const bis = !laufend && this.matchdayViewIdx !== null ? displayMd : Infinity;   // Termin (Kalender) – angezeigt wird der Liga-Spieltag l
         (Engine.seasonResults || []).forEach(r => {
             if (r.lid !== lid) return;
             const s = (mds[r.hId] || [])[k[r.hId] = (k[r.hId] || 0)];
@@ -668,6 +674,126 @@ _formSpiele: function(lid, teams, mdHist, displayMd) {
         (d.results || []).forEach(r => { if (r.leagueId === lid) add(byName[r.home], byName[r.away], r.score1, r.score2, r.md || d.md); });
     });
     return out;
+},
+
+// Saison-Fieberkurve (Reiter „📉 Verlauf“, Steckbrief): Tabellenplatz je Liga-Spieltag.
+// Quelle = _formSpiele (dieselben Partien wie die Formtabelle, bis zum angezeigten Spieltag). Rang je Spieltag aus
+// den Spielen bis dahin: Punkte, Tordifferenz, Tore – ohne Punktabzug/Direktvergleich (plausibel vor perfekt).
+// Auswahl je Liga in App._fieberSel[lid] (nur Sitzung); Vorgabe = die ersten drei der aktuellen Tabelle.
+_FIEBER_FARBEN: ['#448aff', '#f44336', '#ffb300', '#43a047', '#ab47bc', '#00acc1', '#ff7043', '#ec407a'],
+_fieberToggle: function(lid, id) {
+    const sel = (this._fieberSel = this._fieberSel || {})[lid] || [];
+    const i = sel.indexOf(id);
+    if (i >= 0) sel.splice(i, 1); else if (sel.length < this._FIEBER_FARBEN.length) sel.push(id);
+    this._fieberSel[lid] = sel;
+    this._captureScroll();
+    this.loadLeague(lid);
+},
+// Rang je Spieltag {rang: {id: [platz je md]}, maxMd, total} – total = Liga-Spieltage der ganzen Saison laut Spielplan
+// (laufende Saison), sonst die gespielten. Eine Runde = n−1 Spieltage (ungerade Liga: n, ein Freilos je Spieltag).
+_fieberRaenge: function(lid, teams, formSp, laufend) {
+    const mdOf = (g, i) => (g.md != null ? g.md : i + 1);
+    let maxMd = 0;
+    teams.forEach(t => (formSp[t.id] || []).forEach((g, i) => { if (mdOf(g, i) > maxMd) maxMd = mdOf(g, i); }));
+    const rang = {};
+    teams.forEach(t => { rang[t.id] = []; });
+    for (let md = 1; md <= maxMd; md++) {
+        const st = teams.map(t => {
+            const s = { id: t.id, pts: 0, gf: 0, ga: 0 };
+            (formSp[t.id] || []).forEach((g, i) => { if (mdOf(g, i) <= md) { s.gf += g.gf; s.ga += g.ga; s.pts += g.gf > g.ga ? 3 : g.gf === g.ga ? 1 : 0; } });
+            return s;
+        });
+        st.sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
+        st.forEach((s, i) => { rang[s.id][md - 1] = i + 1; });
+    }
+    let total = maxMd;
+    if (laufend) Object.keys(Engine.schedule || {}).forEach(k => (Engine.schedule[k] || []).forEach(m => { if (m.lid === lid) total = Math.max(total, m.md || +k); }));
+    return { rang, maxMd, total };
+},
+// SVG der Kurve. o = {lid, n, rang, maxMd, total, sel:[id], teams, kompakt}. kompakt (Steckbrief): passt in die
+// Modalbreite, keine Namensschilder am Linienende. Rundengrenzen (Hin-/Rückrunde, in kleinen Ligen 3./4. Runde) als
+// farbige senkrechte Linie mit Beschriftung oben; Zonenbänder in den Tabellenfarben.
+_fieberSvg: function(o) {
+    const { lid, n, rang, maxMd, total, sel, teams, kompakt } = o;
+    const L = 26, R = kompakt ? 10 : 90, T = 26, B = 22, zeile = kompakt ? Math.max(6, Math.min(12, 230 / Math.max(1, n - 1))) : 15;
+    const spalte = kompakt ? Math.max(4, (400 - L - R) / Math.max(1, total - 1)) : Math.max(16, Math.min(34, 620 / total));
+    const W = L + R + spalte * Math.max(1, total - 1), H = T + B + zeile * Math.max(1, n - 1);
+    const x = md => L + spalte * (md - 1), y = p => T + zeile * (p - 1);
+    const fs = kompakt ? 10 : 11;
+    if (!this.zonesCache) this.zonesCache = Engine.calcZones();
+    const z = this.zonesCache[lid] || {};
+    let svg = '';
+    const band = (von, bis, col) => { if (bis >= von) svg += `<rect x="${L - 6}" y="${y(von) - zeile / 2}" width="${W - L - R + 12}" height="${zeile * (bis - von + 1)}" fill="${col}" opacity="0.13"/>`; };
+    band(1, z.fixUp || 0, 'var(--c-fix-up)');
+    band((z.fixUp || 0) + 1, (z.fixUp || 0) + (z.varUp || 0), 'var(--c-var-up)');
+    band(n - (z.fixDown || 0) - (z.varDown || 0) + 1, n - (z.fixDown || 0), 'var(--c-var-down)');
+    band(n - (z.fixDown || 0) + 1, n, 'var(--c-fix-down)');
+    // Runden: n−1 Spieltage je Runde (ungerade n: n). Grenze zwischen dem letzten Spieltag der einen und dem ersten der nächsten.
+    const jeRunde = n % 2 ? n : n - 1, runden = jeRunde > 0 ? Math.round(total / jeRunde) : 1;
+    if (runden >= 2) {
+        const NAME = ['Hinrunde', 'Rückrunde'], RCOL = ['var(--c-cl)', 'var(--c-el)', 'var(--c-ecl)', 'var(--c-var-down)'];
+        for (let k = 0; k < runden; k++) {
+            const von = k * jeRunde + 1, bis = Math.min(total, (k + 1) * jeRunde), col = RCOL[k % RCOL.length];
+            const name = runden === 2 ? NAME[k] : `${k + 1}. Runde`;
+            svg += `<rect x="${x(von) - spalte / 2}" y="${T - 20}" width="${spalte * (bis - von + 1)}" height="4" fill="${col}" opacity="0.8"/>`;
+            svg += `<text x="${(x(von) + x(bis)) / 2}" y="${T - 9}" text-anchor="middle" font-size="${fs}" fill="${col}">${name}</text>`;
+            if (k > 0) svg += `<line x1="${x(von) - spalte / 2}" x2="${x(von) - spalte / 2}" y1="${T - 20}" y2="${H - B + 6}" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>`;
+        }
+    }
+    const pStep = n > 30 ? 10 : 5;
+    for (let p = 1; p <= n; p++) {
+        svg += `<line x1="${L - 6}" x2="${W - R + 6}" y1="${y(p)}" y2="${y(p)}" stroke="var(--border)" stroke-width="${p === 1 || p % 5 === 0 ? 1 : 0.4}"/>`;
+        if (p === 1 || p === n || p % pStep === 0) svg += `<text x="${L - 10}" y="${y(p) + 4}" text-anchor="end" font-size="${fs}" fill="var(--muted)">${p}</text>`;
+    }
+    const schritt = total * (kompakt ? 2 : 1) > 30 ? 5 : total * (kompakt ? 2 : 1) > 15 ? 2 : 1;
+    for (let md = 1; md <= total; md++) if (md === 1 || md % schritt === 0 || md === total)
+        svg += `<text x="${x(md)}" y="${H - 6}" text-anchor="middle" font-size="${fs}" fill="var(--muted)">${md}</text>`;
+    const F = this._FIEBER_FARBEN;
+    sel.forEach((id, k) => {
+        const col = F[k % F.length], r = rang[id], t = teams.find(tt => tt.id === id);
+        if (!r || !r.length) return;
+        const kurz = String(this._teamShort(id, t.name)).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        svg += `<polyline points="${r.map((p, i) => `${x(i + 1)},${y(p)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="${kompakt ? 2 : 2.5}" stroke-linejoin="round"/>`;
+        r.forEach((p, i) => { svg += `<circle cx="${x(i + 1)}" cy="${y(p)}" r="${kompakt ? 2.2 : 3}" fill="${col}"><title>${kurz} · ${i + 1}. Spieltag: Platz ${p}</title></circle>`; });
+        if (kompakt) return;
+        const th = this._fieberWp(t), yy = y(r[maxMd - 1]);
+        svg += `<g onclick="App.showSteckbrief('${id}')" style="cursor:pointer"><title>Steckbrief ${kurz}</title>`
+            + (th ? `<image href="${th}" x="${x(maxMd) + 7}" y="${yy - 7}" width="14" height="14" preserveAspectRatio="xMidYMid meet"/>` : '')
+            + `<text x="${x(maxMd) + (th ? 24 : 8)}" y="${yy + 4}" font-size="11" font-weight="bold" fill="${col}" text-decoration="underline">${kurz}</text></g>`;
+    });
+    return kompakt
+        ? `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:auto;font-family:inherit">${svg}</svg>`
+        : `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;max-width:none;font-family:inherit">${svg}</svg>`;
+},
+_fieberWp: function(t) { return t.thumb || (GAME_DATA.teams[t.id] || {}).thumb || ''; },
+_renderFieberkurve: function(lid, teams, formSp) {
+    const { rang, maxMd, total } = this._fieberRaenge(lid, teams, formSp, this.viewHistoryOffset === null);
+    if (!maxMd) return `<div style="padding:20px;color:var(--muted)">Noch kein Spieltag gespielt.</div>`;
+    const alle = (this._fieberSel = this._fieberSel || {});
+    if (!alle[lid]) alle[lid] = teams.slice(0, 3).map(t => t.id);
+    const sel = alle[lid].filter(id => rang[id]);
+    const F = this._FIEBER_FARBEN;
+    // Chip: Wappen = Steckbrief, Rest des Knopfs = Verein an/aus
+    const chips = teams.map(t => {
+        const k = sel.indexOf(t.id), col = k >= 0 ? F[k % F.length] : null, th = this._fieberWp(t);
+        const kurz = this._teamShort(t.id, t.name);
+        return `<button class="btn" onclick="App._fieberToggle('${lid}','${t.id}')" title="Kurve an/aus" style="padding:3px 9px;font-size:12px;margin:0 4px 4px 0;background:${col ? 'var(--panel-3)' : 'var(--panel-2)'};color:${col || 'var(--muted)'};border:1px solid ${col || 'var(--border)'};display:inline-flex;align-items:center;gap:4px;${col ? 'font-weight:bold;' : 'opacity:0.85;'}">${rang[t.id][maxMd - 1]}. ${th ? `<img src="${th}" width="16" height="16" title="Steckbrief" onclick="event.stopPropagation();App.showSteckbrief('${t.id}')" style="object-fit:contain;flex-shrink:0;cursor:pointer" loading="lazy">` : ''}${kurz}</button>`;
+    }).join('');
+    return `<div style="padding:10px 15px 4px;font-size:12px;color:var(--muted)">Tabellenplatz je Spieltag · Verein antippen = Kurve an/aus (bis ${F.length}) · Wappen = Steckbrief</div>
+        <div style="padding:0 15px 6px;">${chips}</div>
+        <div style="overflow-x:auto;padding:0 8px 12px;">${this._fieberSvg({ lid, n: teams.length, rang, maxMd, total, sel, teams, kompakt: false })}</div>`;
+},
+// Steckbrief: Fieberkurve NUR dieses Vereins, hinter dem Knopf „📉 Saisonverlauf“ (<details>, zu), in der laufenden Saison (unabhängig von der Ligaansicht: Archiv/Blättern
+// dort ändern sie nicht). Leer, wenn er noch kein Ligaspiel hat oder ligalos ist.
+_sbFieberHtml: function(teamId, lid) {
+    if (!lid || typeof Engine === 'undefined' || !Engine.leagues || !Engine.leagues[lid]) return '';
+    const teams = Object.values(Engine.teams).filter(t => t.leagueId === lid).sort((a, b) => (a.rank || 99) - (b.rank || 99));
+    const formSp = this._formSpiele(lid, teams, null, Infinity, true);
+    if (!formSp || !(formSp[teamId] || []).length) return '';
+    const { rang, maxMd, total } = this._fieberRaenge(lid, teams, formSp, true);
+    // eingeklappt (Nutzer 29.11.2026: offen zu omnipräsent) – Knopf im Stil der Steckbrief-Chips
+    return `<details class="sb-fieber" style="margin-top:6px"><summary style="display:inline-block;cursor:pointer;font-size:11px;padding:3px 10px;border-radius:11px;border:1px solid var(--border);background:var(--chip-bg);color:var(--text);list-style:none">📉 Saisonverlauf ${Engine.currentSeason || ''}</summary>`
+        + `<div style="margin-top:4px">${this._fieberSvg({ lid, n: teams.length, rang, maxMd, total, sel: [teamId], teams, kompakt: true })}</div></details>`;
 },
 
 // Ein Klick weiter. Gespeichert wird erst NACH dem Neuzeichnen (Tempo Stufe 1, Nutzer 28.10.2026): die Engine-Saves
