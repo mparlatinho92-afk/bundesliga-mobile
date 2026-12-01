@@ -887,10 +887,10 @@ const Engine = {
     STR_IDENT_NEG: 7,      // Bremse nach unten, deutlich kleiner (s. _vereinsGroesse)
     STR_IDENT_LVL: 1,      // Wirkung faellt je Ebene unter der 2. Liga um diesen Anteil
     STR_IDENT_MIN: 0,      // ... bleibt aber nie ganz aus
-    STR_BL_PLUS: 3,        // zusätzliche Grundstärke der Bundesliga gegenüber 109 − 10 × Ebene
+    STR_BL_PLUS: 5,        // zusätzliche Grundstärke der Bundesliga gegenüber 109 − 10 × Ebene
     // Stärke beim Ligawechsel: STR_AUF_L = Abschlag beim Aufstieg IN Ebene L, STR_AB_L = Zuschlag beim Abstieg AUS Ebene L.
     // Fehlt eine Ebene, gilt −8/+6 (Altbestand). Ebene 2–5: tools/aufsteiger_verweildauer.cjs (Verweildauer gegen echt).
-    STR_AUF_1: 4,          // Bundesliga (tools/ligaabstand_messung.cjs)
+    STR_AUF_1: 2,          // Bundesliga (tools/ligaabstand_messung.cjs)
     STR_AB_1: 0,
     STR_AUF_2: 0, STR_AB_2: 0,
     STR_AUF_3: -8, STR_AB_3: 0,  // negativ = Bonus: Regionalliga-Meister kommen in der 3. Liga sonst kaum an (echt bleiben 78 % im 1. Jahr)

@@ -3,7 +3,9 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.238 (aktuell) - 01.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.238.1 (aktuell) - 02.12.2026</div>
+                    <div>&#8226; FIX: Bundesligisten setzen sich im Pokal wieder so oft gegen Zweitligisten durch wie in echt</div>
+                    <div class="font-bold text-slate-400">v0.8.238 - 01.12.2026</div>
                     <div>&#8226; FIX: Aufsteiger in 2. Liga bis Oberliga steigen nicht mehr reihenweise sofort wieder ab</div>
                     <div class="font-bold text-slate-400">v0.8.237.1 - 01.12.2026</div>
                     <div>&#8226; NEU: Fieberkurve auf dem Handy - Kurve oben in voller Breite, Vereine zweispaltig in scrollbarer Liste</div>

@@ -116,6 +116,11 @@ k Saisons bleiben; Größe der Neulinge; Durchmarsch = direkt weiter aufgestiege
 - **Nebenwirkung:** Pokal Bundesligist gegen Zweitligist 68,6 → 66 % (echt 70,8), weil die 2. Liga ausgeglichener ist.
   Bundesliga-Aufsteiger sofort ab 40 → 36 % (echt 37,7), Absteiger sofort rauf 35 → 30 % (echt 34). `tor_pruefung 14`,
   `sensation_check`, `relegation_quote_check 120` grün, `dynastie_check 186` im Rauschen.
+- **Nachkorrektur (02.12.2026, Nutzer „ja noch korrigieren“):** `STR_BL_PLUS` 3 → 5, `STR_AUF_1` 4 → 2 (je 4 × 100 Saisons):
+  Pokal 69,6 % (echt 70,8), BL-Aufsteiger sofort ab 36,9 % (37,7), Relegation Erstligist bleibt 79,5 % (78), Absteiger sofort rauf
+  35,3 % (34). Verworfen: `STR_BL_PLUS` 4 (Pokal 67,2 %), 5 allein (Pokal 69,7 %, aber Aufsteiger 40,9 % sofort ab).
+  `tor_pruefung 14` grün (BL 3,12–3,14 Tore; ein Lauf meldete Ebene-8-0:0 mit 3,3 Sigma, zwei Wiederholungen grün),
+  `sensation_check`, `relegation_quote_check` (bl 75 %) grün, `dynastie_check 186` Top 24–25, 11 verschiedene Meister (Rauschen).
 - **Ebene 6–8 (Bodenligen) – GEWOLLT (Nutzer 01.12.2026: „dass Bodenligen selten nach unten abgeben, ist gewollt“):** Aufsteiger bleiben viel zu lange (nach 10 Saisons noch 46 % statt 11 %, Ebene 8 70 % statt
   14 %). Struktur, nicht Stärke: Eine Bodenliga verliert nur ihren Letzten und nur, wenn ein Amateurpokal-Sieger nachrückt
   (16 je Saison auf ~50 Bodenligen ≈ 0,3 Absteiger je Liga), echt steigen 2–3 je Landesliga ab.
