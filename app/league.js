@@ -688,6 +688,8 @@ _fieberToggle: function(lid, id) {
     this._fieberSel[lid] = sel;
     this._captureScroll();
     this.loadLeague(lid);
+    const li = document.getElementById('fieber-liste');
+    if (li && this._fieberListeTop) li.scrollTop = this._fieberListeTop;
 },
 // Rang je Spieltag {rang: {id: [platz je md]}, maxMd, total} – total = Liga-Spieltage der ganzen Saison laut Spielplan
 // (laufende Saison), sonst die gespielten. Eine Runde = n−1 Spieltage (ungerade Liga: n, ein Freilos je Spieltag).
@@ -779,6 +781,18 @@ _renderFieberkurve: function(lid, teams, formSp) {
         const kurz = this._teamShort(t.id, t.name);
         return `<button class="btn" onclick="App._fieberToggle('${lid}','${t.id}')" title="Kurve an/aus" style="padding:3px 9px;font-size:12px;margin:0 4px 4px 0;background:${col ? 'var(--panel-3)' : 'var(--panel-2)'};color:${col || 'var(--muted)'};border:1px solid ${col || 'var(--border)'};display:inline-flex;align-items:center;gap:4px;${col ? 'font-weight:bold;' : 'opacity:0.85;'}">${rang[t.id][maxMd - 1]}. ${th ? `<img src="${th}" width="16" height="16" title="Steckbrief" onclick="event.stopPropagation();App.showSteckbrief('${t.id}')" style="object-fit:contain;flex-shrink:0;cursor:pointer" loading="lazy">` : ''}${kurz}</button>`;
     }).join('');
+    // Handy: Kurve zuerst und in Bildschirmbreite (kompakt), darunter die Vereine zweispaltig mit Ellipsis in einem
+    // eigenen Scrollkasten (etwa vier Zeilen sichtbar). Scrollstand des Kastens überlebt das Neuzeichnen (_fieberToggle).
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width:768px), (pointer:coarse)').matches) {
+        const knoepfe = teams.map(t => {
+            const k = sel.indexOf(t.id), col = k >= 0 ? F[k % F.length] : null, th = this._fieberWp(t);
+            return `<button class="btn" onclick="App._fieberToggle('${lid}','${t.id}')" style="display:flex;align-items:center;gap:4px;min-width:0;margin:0;padding:5px 6px;font-size:12px;text-align:left;background:${col ? 'var(--panel-3)' : 'var(--panel-2)'};color:${col || 'var(--muted)'};border:1px solid ${col || 'var(--border)'};${col ? 'font-weight:bold;' : ''}"><span style="flex-shrink:0">${rang[t.id][maxMd - 1]}.</span>${th ? `<img src="${th}" width="16" height="16" onclick="event.stopPropagation();App.showSteckbrief('${t.id}')" style="object-fit:contain;flex-shrink:0" loading="lazy">` : ''}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${this._teamShort(t.id, t.name)}</span></button>`;
+        }).join('');
+        return `<div style="padding:8px 12px 2px;font-size:12px;color:var(--muted)">Platz je Spieltag</div>
+            <div style="padding:0 6px">${this._fieberSvg({ lid, n: teams.length, rang, maxMd, total, sel, teams, kompakt: true })}</div>
+            <div style="padding:6px 12px 2px;font-size:11px;color:var(--muted)">Verein antippen = Kurve an/aus (bis ${F.length}) · Wappen = Steckbrief</div>
+            <div id="fieber-liste" onscroll="App._fieberListeTop=this.scrollTop" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;max-height:146px;overflow-y:auto;margin:0 12px 12px;padding:2px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)">${knoepfe}</div>`;
+    }
     return `<div style="padding:10px 15px 4px;font-size:12px;color:var(--muted)">Tabellenplatz je Spieltag · Verein antippen = Kurve an/aus (bis ${F.length}) · Wappen = Steckbrief</div>
         <div style="padding:0 15px 6px;">${chips}</div>
         <div style="overflow-x:auto;padding:0 8px 12px;">${this._fieberSvg({ lid, n: teams.length, rang, maxMd, total, sel, teams, kompakt: false })}</div>`;
@@ -1877,10 +1891,11 @@ _staffelHinweisKurz: function(lid) {
 _staffelHinweis: function(lid) {
     const k = this.STAFFEL_ABWEICHUNG.ids[lid];
     if (!k) return '';
-    return `<div style="display:flex;gap:7px;align-items:flex-start;padding:5px 15px;background:var(--panel-3);border-bottom:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.45">
-        <span style="flex:0 0 auto">ℹ</span>
-        <span>${this.STAFFEL_ABWEICHUNG.txt[k]} Grund ist in beiden Fällen die bessere Logistik (kürzere Fahrten). Diese Simulation bleibt beim Stand <b>2025/26</b> – die Einteilung wird bewusst nicht jedes Jahr nachgezogen.</span>
-    </div>`;
+    // Einzeilig zugeklappt (fiel mobil sofort ins Auge); Einzelheiten erst auf Antippen.
+    return `<details style="padding:4px 15px;background:var(--panel-3);border-bottom:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.45">
+        <summary style="cursor:pointer">ℹ Ab 26/27 real anders eingeteilt – hier Stand 2025/26</summary>
+        <div style="padding:3px 0 2px">${this.STAFFEL_ABWEICHUNG.txt[k]} Grund ist die bessere Logistik (kürzere Fahrten). Die Einteilung wird bewusst nicht jedes Jahr nachgezogen.</div>
+    </details>`;
 },
 
 // Staffel-Paare, die zusätzlich eine GEMEINSAME ewige Tabelle bekommen. Gedacht für Staffeln, die

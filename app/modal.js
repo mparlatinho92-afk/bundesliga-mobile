@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.237 (aktuell) - 29.11.2026</div>
+                    <div class="font-bold text-green-400">v0.8.237.1 (aktuell) - 01.12.2026</div>
+                    <div>&#8226; NEU: Fieberkurve auf dem Handy - Kurve oben in voller Breite, Vereine zweispaltig in scrollbarer Liste</div>
+                    <div>&#8226; FIX: Hinweis zur Staffeleinteilung ab 26/27 nur noch eine Zeile, Details auf Antippen</div>
+                    <div class="font-bold text-slate-400">v0.8.237 - 29.11.2026</div>
                     <div>&#8226; NEU: Reiter Verlauf in der Ligaansicht – Tabellenplatz je Spieltag für bis zu 8 Vereine, mit Wappen, Zonenfarben und Hin-/Rückrunde (kleine Ligen: weitere Runden)</div>
                     <div>&#8226; NEU: Wappen und Namen in der Kurve führen zum Steckbrief</div>
                     <div>&#8226; NEU: Steckbrief zeigt aktuellen Tabellenplatz in der Liga-Zeile und den eigenen Saisonverlauf zum Aufklappen</div>
