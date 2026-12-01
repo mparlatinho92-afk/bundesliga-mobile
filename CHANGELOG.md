@@ -1,3 +1,7 @@
+## v0.8.238.2 (02.12.2026)
+- FIX: Saisonverlauf nutzt im Vollbild die ganze Breite und wird nach Fenster klein/groß nicht mehr riesig
+- FIX: Handy: Vereinsliste im Saisonverlauf nutzt den Platz, wenn die Aktionen eingeklappt sind
+
 ## v0.8.238.1 (02.12.2026)
 - FIX: Bundesligisten setzen sich im Pokal wieder so oft gegen Zweitligisten durch wie in echt
 
@@ -2244,6 +2248,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

@@ -364,6 +364,7 @@ loadLeague: function(lid) {
         html += this._renderFieberkurve(lid, teams, formSp);
         document.getElementById('content').innerHTML = html;
         this._fitLeagueButtons();
+        this._fieberListeHoehe();
         return;
     }
     if (tv === 'relegation') {
@@ -717,8 +718,12 @@ _fieberRaenge: function(lid, teams, formSp, laufend) {
 // farbige senkrechte Linie mit Beschriftung oben; Zonenbänder in den Tabellenfarben.
 _fieberSvg: function(o) {
     const { lid, n, rang, maxMd, total, sel, teams, kompakt } = o;
-    const L = 26, R = kompakt ? 10 : 90, T = 26, B = 22, zeile = kompakt ? Math.max(6, Math.min(12, 230 / Math.max(1, n - 1))) : 15;
-    const spalte = kompakt ? Math.max(4, (400 - L - R) / Math.max(1, total - 1)) : Math.max(16, Math.min(34, 620 / total));
+    // Desktop: o.breite = gemessene Breite des Inhalts – die Kurve füllt sie (Nutzer 02.12.2026: „bei Vollbild zuviel Platz
+    // ungenutzt“); Spalte ab 16 px abwärts scrollt der Kasten, Zeilenhöhe wächst mäßig mit (15–22 px).
+    const L = 26, R = kompakt ? 10 : 90, T = 26, B = 22;
+    const spalte = kompakt ? Math.max(4, (400 - L - R) / Math.max(1, total - 1))
+        : o.breite ? Math.max(16, Math.min(60, (o.breite - L - R) / Math.max(1, total - 1))) : Math.max(16, Math.min(34, 620 / total));
+    const zeile = kompakt ? Math.max(6, Math.min(12, 230 / Math.max(1, n - 1))) : o.breite ? Math.max(15, Math.min(22, Math.round(spalte * 0.5))) : 15;
     const W = L + R + spalte * Math.max(1, total - 1), H = T + B + zeile * Math.max(1, n - 1);
     const x = md => L + spalte * (md - 1), y = p => T + zeile * (p - 1);
     const fs = kompakt ? 10 : 11;
@@ -764,8 +769,20 @@ _fieberSvg: function(o) {
             + `<text x="${x(maxMd) + (th ? 24 : 8)}" y="${yy + 4}" font-size="11" font-weight="bold" fill="${col}" text-decoration="underline">${kurz}</text></g>`;
     });
     return kompakt
-        ? `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:auto;font-family:inherit">${svg}</svg>`
-        : `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;max-width:none;font-family:inherit">${svg}</svg>`;
+        ? `<svg viewBox="0 0 ${W} ${H}" data-zeile="${zeile}" style="display:block;width:100%;height:auto;font-family:inherit">${svg}</svg>`
+        : `<svg viewBox="0 0 ${W} ${H}" data-zeile="${zeile}" width="${W}" height="${H}" style="display:block;max-width:none;font-family:inherit">${svg}</svg>`;
+},
+// Handy: Vereinsliste füllt den Rest von #content (mindestens 146 px), damit bei eingeklappten Aktionen kein grauer
+// Leerraum bleibt (Nutzer 02.12.2026). Gerufen nach dem Zeichnen, aus _saveBarToggle und beim Resize.
+_fieberListeHoehe: function() {
+    const li = document.getElementById('fieber-liste'), c = document.getElementById('content');
+    if (!li || !c) return;
+    // Liste ist das letzte Kind von #content: sie darf bis zum unteren Rand reichen (Innenabstand + eigener Rand abgezogen).
+    // Liegt sie ohnehin unter dem sichtbaren Bereich (Wochenspielplan offen), bleibt es bei 146. Nicht über scrollHeight –
+    // das ist nie kleiner als clientHeight und meldet deshalb nie Leerraum.
+    const oben = li.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop;
+    const unten = parseFloat(getComputedStyle(c).paddingBottom) || 0, rand = parseFloat(getComputedStyle(li).marginBottom) || 0;
+    li.style.maxHeight = Math.max(146, Math.floor(c.clientHeight - oben - unten - rand - 2)) + 'px';
 },
 _fieberWp: function(t) { return t.thumb || (GAME_DATA.teams[t.id] || {}).thumb || ''; },
 _renderFieberkurve: function(lid, teams, formSp) {
@@ -781,21 +798,40 @@ _renderFieberkurve: function(lid, teams, formSp) {
         const kurz = this._teamShort(t.id, t.name);
         return `<button class="btn" onclick="App._fieberToggle('${lid}','${t.id}')" title="Kurve an/aus" style="padding:3px 9px;font-size:12px;margin:0 4px 4px 0;background:${col ? 'var(--panel-3)' : 'var(--panel-2)'};color:${col || 'var(--muted)'};border:1px solid ${col || 'var(--border)'};display:inline-flex;align-items:center;gap:4px;${col ? 'font-weight:bold;' : 'opacity:0.85;'}">${rang[t.id][maxMd - 1]}. ${th ? `<img src="${th}" width="16" height="16" title="Steckbrief" onclick="event.stopPropagation();App.showSteckbrief('${t.id}')" style="object-fit:contain;flex-shrink:0;cursor:pointer" loading="lazy">` : ''}${kurz}</button>`;
     }).join('');
+    // Fassung (Handy/Desktop) und Breite entscheiden sich beim Zeichnen – bei Größenänderung neu zeichnen, sonst blies sich die
+    // im kleinen Fenster gezeichnete Handy-Kurve (width:100 %) beim Zurückvergrößern samt Schrift auf (Nutzer 02.12.2026).
+    const mobil = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width:768px), (pointer:coarse)').matches;
+    const cont = typeof document !== 'undefined' && document.getElementById('content');
+    const breite = Math.max(300, ((cont && cont.clientWidth) || 900) - 16);   // 16 = Innenabstand des Kurvenkastens
+    this._fieberLage = { lid, mobil, breite };
+    if (!this._fieberResizeBound && typeof window !== 'undefined') {
+        this._fieberResizeBound = true;
+        window.addEventListener('resize', () => {
+            clearTimeout(this._fieberResizeT);
+            this._fieberResizeT = setTimeout(() => {
+                const l = this._fieberLage, c = document.getElementById('content');
+                if (!l || !document.getElementById('fieber-kurve') || this.activeLeague !== l.lid || !c) return;
+                const m = window.matchMedia('(max-width:768px), (pointer:coarse)').matches;
+                if (m !== l.mobil || (!m && Math.abs(Math.max(300, c.clientWidth - 16) - l.breite) > 30)) { this._captureScroll(); this.loadLeague(l.lid); }
+                else if (m) this._fieberListeHoehe();
+            }, 150);
+        });
+    }
     // Handy: Kurve zuerst und in Bildschirmbreite (kompakt), darunter die Vereine zweispaltig mit Ellipsis in einem
     // eigenen Scrollkasten (etwa vier Zeilen sichtbar). Scrollstand des Kastens überlebt das Neuzeichnen (_fieberToggle).
-    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width:768px), (pointer:coarse)').matches) {
+    if (mobil) {
         const knoepfe = teams.map(t => {
             const k = sel.indexOf(t.id), col = k >= 0 ? F[k % F.length] : null, th = this._fieberWp(t);
             return `<button class="btn" onclick="App._fieberToggle('${lid}','${t.id}')" style="display:flex;align-items:center;gap:4px;min-width:0;margin:0;padding:5px 6px;font-size:12px;text-align:left;background:${col ? 'var(--panel-3)' : 'var(--panel-2)'};color:${col || 'var(--muted)'};border:1px solid ${col || 'var(--border)'};${col ? 'font-weight:bold;' : ''}"><span style="flex-shrink:0">${rang[t.id][maxMd - 1]}.</span>${th ? `<img src="${th}" width="16" height="16" onclick="event.stopPropagation();App.showSteckbrief('${t.id}')" style="object-fit:contain;flex-shrink:0" loading="lazy">` : ''}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${this._teamShort(t.id, t.name)}</span></button>`;
         }).join('');
         return `<div style="padding:8px 12px 2px;font-size:12px;color:var(--muted)">Platz je Spieltag</div>
-            <div style="padding:0 6px">${this._fieberSvg({ lid, n: teams.length, rang, maxMd, total, sel, teams, kompakt: true })}</div>
+            <div id="fieber-kurve" style="padding:0 6px">${this._fieberSvg({ lid, n: teams.length, rang, maxMd, total, sel, teams, kompakt: true })}</div>
             <div style="padding:6px 12px 2px;font-size:11px;color:var(--muted)">Verein antippen = Kurve an/aus (bis ${F.length}) · Wappen = Steckbrief</div>
             <div id="fieber-liste" onscroll="App._fieberListeTop=this.scrollTop" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;max-height:146px;overflow-y:auto;margin:0 12px 12px;padding:2px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)">${knoepfe}</div>`;
     }
     return `<div style="padding:10px 15px 4px;font-size:12px;color:var(--muted)">Tabellenplatz je Spieltag · Verein antippen = Kurve an/aus (bis ${F.length}) · Wappen = Steckbrief</div>
         <div style="padding:0 15px 6px;">${chips}</div>
-        <div style="overflow-x:auto;padding:0 8px 12px;">${this._fieberSvg({ lid, n: teams.length, rang, maxMd, total, sel, teams, kompakt: false })}</div>`;
+        <div id="fieber-kurve" style="overflow-x:auto;padding:0 8px 12px;">${this._fieberSvg({ lid, n: teams.length, rang, maxMd, total, sel, teams, kompakt: false, breite })}</div>`;
 },
 // Steckbrief: Fieberkurve NUR dieses Vereins, hinter dem Knopf „📉 Saisonverlauf“ (<details>, zu), in der laufenden Saison (unabhängig von der Ligaansicht: Archiv/Blättern
 // dort ändern sie nicht). Leer, wenn er noch kein Ligaspiel hat oder ligalos ist.

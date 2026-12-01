@@ -542,5 +542,6 @@ Object.assign(App, {
         const collapsed = bar.classList.toggle('collapsed');
         localStorage.setItem('ba_savebar_c', collapsed ? '1' : '0');
         if (lbl) lbl.textContent = collapsed ? '▾' : '▴';
+        if (App._fieberListeHoehe) App._fieberListeHoehe();   // Fieberkurve (Handy): Vereinsliste nutzt den frei gewordenen Platz
     }
 });

@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.238.1 (aktuell) - 02.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.238.2 (aktuell) - 02.12.2026</div>
+                    <div>&#8226; FIX: Saisonverlauf nutzt im Vollbild die ganze Breite und wird nach Fenster klein/groß nicht mehr riesig</div>
+                    <div>&#8226; FIX: Handy: Vereinsliste im Saisonverlauf nutzt den Platz, wenn die Aktionen eingeklappt sind</div>
+                    <div class="font-bold text-slate-400">v0.8.238.1 - 02.12.2026</div>
                     <div>&#8226; FIX: Bundesligisten setzen sich im Pokal wieder so oft gegen Zweitligisten durch wie in echt</div>
                     <div class="font-bold text-slate-400">v0.8.238 - 01.12.2026</div>
                     <div>&#8226; FIX: Aufsteiger in 2. Liga bis Oberliga steigen nicht mehr reihenweise sofort wieder ab</div>
