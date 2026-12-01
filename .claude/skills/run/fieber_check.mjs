@@ -11,7 +11,15 @@ import * as path from 'node:path';
 
 const SHOT = path.resolve('docs/fieberkurve');
 fs.mkdirSync(SHOT, { recursive: true });
-const URL = process.env.HIST_URL || 'http://localhost:3334/template.html';
+// Ohne HIST_URL liefert Playwright die Projektdateien unter http://bl.local/ direkt von der Platte (kein Server nötig)
+const URL = process.env.HIST_URL || 'http://bl.local/template.html';
+const ROOT = path.resolve('.');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.gif': 'image/gif' };
+const vonPlatte = route => {
+    const p = path.join(ROOT, decodeURIComponent(new globalThis.URL(route.request().url()).pathname));
+    if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) return route.fulfill({ status: 404, body: '' });
+    route.fulfill({ status: 200, contentType: MIME[path.extname(p).toLowerCase()] || 'application/octet-stream', body: fs.readFileSync(p) });
+};
 const SELBST = process.argv.includes('--selbsttest');
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 const befunde = [];
@@ -23,6 +31,7 @@ async function lauf(name, ctxOpt) {
     const fehler = [];
     page.on('pageerror', e => fehler.push(String(e)));
     page.on('dialog', d => d.accept());
+    await page.route('http://bl.local/**', vonPlatte);
     await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => typeof App !== 'undefined' && App.activeLeague && document.querySelectorAll('#league-list .league-item').length > 3, null, { timeout: 60000 });
     await warte(800);
@@ -41,7 +50,9 @@ async function lauf(name, ctxOpt) {
         const runden = [...document.querySelectorAll('#content svg text')].map(t => t.textContent).filter(t => /runde/i.test(t));
         const H = +document.querySelector('#content svg').getAttribute('viewBox').split(' ')[3];
         const n = Object.values(Engine.teams).filter(t => t.leagueId === '1').length;
-        const T = 26, zeile = 15;
+        // Handy zeichnet die kompakte Kurve (Zeilenhöhe wie _fieberSvg kompakt), Desktop 15 px
+        const mobil = matchMedia('(max-width:768px), (pointer:coarse)').matches;
+        const T = 26, zeile = mobil ? Math.max(6, Math.min(12, 230 / Math.max(1, n - 1))) : 15;
         const platz = yy => Math.round((yy - T) / zeile) + 1;
         const sel = App._fieberSel['1'];
         const letzte = lines.map(l => platz(+l.getAttribute('points').trim().split(' ').pop().split(',')[1]));
