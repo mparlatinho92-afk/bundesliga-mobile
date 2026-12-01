@@ -1,3 +1,6 @@
+## v0.8.238 (01.12.2026)
+- FIX: Aufsteiger in 2. Liga bis Oberliga steigen nicht mehr reihenweise sofort wieder ab
+
 ## v0.8.237.1 (01.12.2026)
 - NEU: Fieberkurve auf dem Handy - Kurve oben in voller Breite, Vereine zweispaltig in scrollbarer Liste
 - FIX: Hinweis zur Staffeleinteilung ab 26/27 nur noch eine Zeile, Details auf Antippen
@@ -2238,6 +2241,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

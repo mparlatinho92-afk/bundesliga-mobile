@@ -89,3 +89,33 @@ steuert, ob Aufsteiger mithalten (+4/−4/0: Pokal 70 %, aber 42 % Aufsteiger so
 `GOAL_TOP` wandert mit `STR_BL_PLUS` (sonst Bundesliga 3,20 statt 3,09 Tore). Nebenbedingungen: `liga_realismus 214` (Drift,
 Durchlässigkeit im Rahmen), `dynastie_check 186` (näher an echt: 12 verschiedene Meister, Top-3 67 %), `tor_pruefung 14` OK,
 `sensation_check` OK, `serien_check 40` wie vorher. Relegation (`RELE_KLASSE`) danach unverändert im Ziel (bl 73 %, zl 35 %).
+
+## Verweildauer der Aufsteiger, Ebene 2–8 (Nutzer 01.12.2026)
+
+„Wie lange Aufsteiger überleben, bevor sie wieder absteigen – zu unrealistisch. Aber nicht zu viel Chaos und nicht zu früh kleine
+Teams oben.“ Gemessen mit `node tools/aufsteiger_verweildauer.cjs 120 --ab=20 [KEY=WERT]` (je Ebene: Anteil der Aufsteiger, die
+k Saisons bleiben; Größe der Neulinge; Durchmarsch = direkt weiter aufgestiegen). Echt: Ebene 1/2 aus `HISTORY_SEED`, Ebene 3 ab
+2009/10, Ebene 4–8 ab 2013/14 aus `HIST_EXT` (dieselben Ligen wie im Spiel). Je 4 Läufe gemittelt:
+
+| 2. Saison noch da / Durchmarsch | E2 | E3 | E4 | E5 |
+|---|---|---|---|---|
+| echt | 69 % / 5 % | 78 % / 12 % | 64 % / 1 % | 77 % / 3 % |
+| alt (−8/+6 überall unter Ebene 1) | 55 % / 0 % | 39 % / 0 % | 44 % / 0 % | 47 % / 0 % |
+| neu (`STR_AUF_L`/`STR_AB_L`) | 69 % / 1 % | 80 % / 13 % | 63 % / 1 % | 73 % / 2 % |
+
+- **Ursache:** pauschal −8 beim Aufstieg, +6 beim Abstieg, ZUSÄTZLICH zum Grundabstand von 10 je Ebene, und die Stärke zieht nur
+  zu 30 % je Saison nach. Ein Meister kam ~18 Punkte unter dem neuen Ligaschnitt an, der Absteiger war eine Ebene tiefer gleich Favorit.
+- **Neu:** `STR_AUF_L`/`STR_AB_L` je Ebene L (in die auf- bzw. aus der abgestiegen wird), fehlt L → −8/+6. Ebene 2: 0/0, Ebene 3:
+  **−8 (= Bonus)**/0, Ebene 4: 0/0, Ebene 5: −3 (Bonus)/0. Die 3. Liga braucht den Bonus, weil dort die Vereinsgröße schon nicht
+  mehr wirkt (`STR_IDENT_LVL` 1) – ohne ihn blieben auch bei 0/0 nur 56 %.
+- **Verworfen:** ein Wert für alle Ebenen (0/0: E3 56 %, E5 65 %; −3/0: E4 72 % zu viel). Absteiger schwächen statt Aufsteiger
+  stärken (`STR_AB_2` −6, `STR_AUF_3` 0: E3 nur 62 %, E2 52 %) – trifft die Kurve schlechter und senkt den Durchmarsch unter echt.
+- **Durchlässigkeit** (`liga_realismus 214`): Start Ebene 4–6 → je Ebene ≤ 2 etwa doppelt so oft (alt ~40, neu ~85 von 775). Der
+  alte Stand hatte 0 % Durchmärsche (echt 12 % in der 3. Liga) – der Vergleichswert „echter Spielstand“ stammt aus diesem alten Modell.
+  Ebene 1 aus Ebene 4–6 unverändert selten (2–6 in 214 Saisons).
+- **Nebenwirkung:** Pokal Bundesligist gegen Zweitligist 68,6 → 66 % (echt 70,8), weil die 2. Liga ausgeglichener ist.
+  Bundesliga-Aufsteiger sofort ab 40 → 36 % (echt 37,7), Absteiger sofort rauf 35 → 30 % (echt 34). `tor_pruefung 14`,
+  `sensation_check`, `relegation_quote_check 120` grün, `dynastie_check 186` im Rauschen.
+- **Ebene 6–8 (Bodenligen) – GEWOLLT (Nutzer 01.12.2026: „dass Bodenligen selten nach unten abgeben, ist gewollt“):** Aufsteiger bleiben viel zu lange (nach 10 Saisons noch 46 % statt 11 %, Ebene 8 70 % statt
+  14 %). Struktur, nicht Stärke: Eine Bodenliga verliert nur ihren Letzten und nur, wenn ein Amateurpokal-Sieger nachrückt
+  (16 je Saison auf ~50 Bodenligen ≈ 0,3 Absteiger je Liga), echt steigen 2–3 je Landesliga ab.

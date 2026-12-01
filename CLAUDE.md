@@ -24,7 +24,7 @@ Neues Fachwissen kommt nach `docs/THEMA.md`, hier nur eine Zeile mit der Kurzreg
 | Aufstiegsrunden, Relegation | `docs/AUFSTIEGSRUNDEN.md` | nie in eine Ewige Tabelle; Gruppenspiel ≠ Duell; Plan rechnet mit `getPromotionInfo` wie die Simulation |
 | Tormodell gegen echte Daten | `docs/TORMODELL_PRUEFUNG.md` | nach jeder Änderung `node tools/tor_pruefung.cjs 14` + `node tools/sensation_check.cjs`; Schnitt, Verteilung UND Balance, alle acht Ebenen |
 | Kalibrierung Tormodell/Stärken | `docs/SPIELLOGIK_KALIBRIERUNG.md` | zehn verworfene Ansätze mit Zahlen – vorher lesen, nicht erneut probieren |
-| Ligabetrieb, Drift, Rekorde | `docs/LIGABETRIEB.md` | „nie 0 %“; Drift-Referenz = echter Spielstand mit 214 Saisons; Rekorde aus `seasonResults`, nie `matchdayHistory` (fastMode filtert) |
+| Ligabetrieb, Drift, Rekorde | `docs/LIGABETRIEB.md` | „nie 0 %“; Drift-Referenz = echter Spielstand mit 214 Saisons (altes Modell, 0 % Durchmärsche); Rekorde aus `seasonResults`, nie `matchdayHistory` (fastMode filtert); Auf-/Abstiegsstärke je Ebene `STR_AUF_L`/`STR_AB_L` → `aufsteiger_verweildauer.cjs` |
 | Headless-Sim, Ligagrößen-Bänder | `docs/HEADLESS_SIM.md` | Node-Shims statt Browser; Band-Änderung erst nach `trend` ≥ 100 Saisons, Modus statt Ø, `min` niedrig lassen |
 | Karte: Mini-Polygone | `docs/KARTE_NARBEN.md` | drei Erzeuger, überall `MINI_BREITE_M`, metrisch, Breite statt Fläche; `node tools/karte_narben.mjs` |
 | Historischer DFB-Pokal | `docs/POKAL_HISTORIE.md` | Maßstab = offizielle Ewige Tabelle (nur Hauptrunden, Quali raus, Wertung zählt, i.E. = U); `pokal_ewig_vergleich.mjs --ids` + `pokal_hist_test.cjs` |

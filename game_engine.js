@@ -888,8 +888,14 @@ const Engine = {
     STR_IDENT_LVL: 1,      // Wirkung faellt je Ebene unter der 2. Liga um diesen Anteil
     STR_IDENT_MIN: 0,      // ... bleibt aber nie ganz aus
     STR_BL_PLUS: 3,        // zusätzliche Grundstärke der Bundesliga gegenüber 109 − 10 × Ebene
-    STR_AUF_1: 4,          // Stärke-Abschlag beim Aufstieg in die Bundesliga (übrige Ebenen fest 8)
-    STR_AB_1: 0,           // Stärke-Zuschlag beim Abstieg aus der Bundesliga (übrige Ebenen fest 6)
+    // Stärke beim Ligawechsel: STR_AUF_L = Abschlag beim Aufstieg IN Ebene L, STR_AB_L = Zuschlag beim Abstieg AUS Ebene L.
+    // Fehlt eine Ebene, gilt −8/+6 (Altbestand). Ebene 2–5: tools/aufsteiger_verweildauer.cjs (Verweildauer gegen echt).
+    STR_AUF_1: 4,          // Bundesliga (tools/ligaabstand_messung.cjs)
+    STR_AB_1: 0,
+    STR_AUF_2: 0, STR_AB_2: 0,
+    STR_AUF_3: -8, STR_AB_3: 0,  // negativ = Bonus: Regionalliga-Meister kommen in der 3. Liga sonst kaum an (echt bleiben 78 % im 1. Jahr)
+    STR_AUF_4: 0, STR_AB_4: 0,
+    STR_AUF_5: -3, STR_AB_5: 0,
     STR_CAP: 122,          // Obergrenze der Staerke (vorher 99)
     // Standort (s. _standort): Einwohner je Verein der eigenen Gemeinde, gegen den Median der eigenen Ebene.
     STR_ORT: 0.7,          // Staerkepunkte je Zehnerpotenz Einwohner-je-Verein Vorsprung. Kalibriert mit tools/standort_sim.cjs:
@@ -3850,10 +3856,11 @@ const Engine = {
                 if(this.leagueStats[target.id]) this.leagueStats[target.id].moveIn++;
                 m.t.leagueId = target.id;
                 this.logMigration(m.t, m.oldId, target.id, m.type);
-                // Stärke beim Ligawechsel: Aufsteiger −8, Absteiger +6 (Altbestand); zwischen 1. und 2. Liga eigene Werte STR_AUF_1/STR_AB_1
+                // Stärke beim Ligawechsel: STR_AUF_L / STR_AB_L je Ebene L (in die auf- bzw. aus der abgestiegen wird), sonst −8/+6
                 // (Nutzer 15.11.2026: Bundesliga Favorit gegen die 2. Liga, Aufsteiger sollen aber nicht ständig untergehen – tools/ligaabstand_messung.cjs)
-                const zw12 = (m.type.includes('up') ? targetLvl : m.fromLvl) === 1;
-                if (m.type.includes('up')) m.t.strength = Math.max(1, m.t.strength - (zw12 ? this.STR_AUF_1 : 8)); else m.t.strength = Math.min(99, m.t.strength + (zw12 ? this.STR_AB_1 : 6));
+                const obenLvl = m.type.includes('up') ? targetLvl : m.fromLvl, auf = this['STR_AUF_' + obenLvl], ab = this['STR_AB_' + obenLvl];
+                if (m.type.includes('up')) m.t.strength = Math.max(1, m.t.strength - (auf == null ? 8 : auf));
+                else m.t.strength = Math.min(99, m.t.strength + (ab == null ? 6 : ab));
             } else this.log('info', `Kein Ziel: ${m.t.name} bleibt in ${this.leagues[m.oldId]?.name} (${m.type}, Ebene ${targetLvl}: ${target ? target.name : '–'})`);
         });
 
