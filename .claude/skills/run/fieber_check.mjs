@@ -32,6 +32,8 @@ async function lauf(name, ctxOpt) {
     page.on('pageerror', e => fehler.push(String(e)));
     page.on('dialog', d => d.accept());
     await page.route('http://bl.local/**', vonPlatte);
+    // Handy wie beim Nutzer: Wochenspielplan klein gezogen, sonst ist #content ohnehin höher als der Bildschirm
+    if (name === 'handy') await page.addInitScript(() => { try { localStorage.setItem('ba_mdfeed_h', '60'); } catch (e) {} });
     await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => typeof App !== 'undefined' && App.activeLeague && document.querySelectorAll('#league-list .league-item').length > 3, null, { timeout: 60000 });
     await warte(800);
@@ -50,9 +52,8 @@ async function lauf(name, ctxOpt) {
         const runden = [...document.querySelectorAll('#content svg text')].map(t => t.textContent).filter(t => /runde/i.test(t));
         const H = +document.querySelector('#content svg').getAttribute('viewBox').split(' ')[3];
         const n = Object.values(Engine.teams).filter(t => t.leagueId === '1').length;
-        // Handy zeichnet die kompakte Kurve (Zeilenhöhe wie _fieberSvg kompakt), Desktop 15 px
-        const mobil = matchMedia('(max-width:768px), (pointer:coarse)').matches;
-        const T = 26, zeile = mobil ? Math.max(6, Math.min(12, 230 / Math.max(1, n - 1))) : 15;
+        // Zeilenhöhe schreibt _fieberSvg ins SVG (Desktop wächst sie mit der Breite)
+        const T = 26, zeile = +document.querySelector('#content svg').dataset.zeile;
         const platz = yy => Math.round((yy - T) / zeile) + 1;
         const sel = App._fieberSel['1'];
         const letzte = lines.map(l => platz(+l.getAttribute('points').trim().split(' ').pop().split(',')[1]));
@@ -84,6 +85,44 @@ async function lauf(name, ctxOpt) {
     const sb = await page.evaluate(id => { const m = document.querySelector('.modal-content'); return { platz: /Platz (\d+)/.exec(m.innerText)?.[1], amtlich: String(Engine.teams[id].rank), linien: m.querySelectorAll('svg polyline').length, pts: (m.querySelector('svg polyline')?.getAttribute('points') || '').trim().split(' ').length, md: Engine.ligaMd('1') }; }, id);
     pruef('Steckbrief: Platz + eine Kurve', sb.platz === sb.amtlich && sb.linien === 1 && sb.pts === sb.md, sb);
     await page.screenshot({ path: path.join(SHOT, `${name}-steckbrief.png`), fullPage: false });
+    // Desktop: Kurve füllt die Breite (Vollbild) und zeichnet sich nach klein → groß neu, statt die Handy-Kurve aufzublasen
+    if (name === 'desktop') {
+        await page.locator('button', { hasText: 'Schließen' }).first().click();   // Steckbrief schließen
+        await warte(300);
+        const masse = () => page.evaluate(() => { const svg = document.querySelector('#fieber-kurve svg') || [...document.querySelectorAll('#content svg')].filter(s => s.querySelector('polyline')).pop(), c = document.getElementById('content'), box = svg.parentElement;
+            const t = [...svg.querySelectorAll('text')].find(e => e.textContent === 'Hinrunde');
+            return { svgB: Math.round(svg.getBoundingClientRect().width), contB: c.clientWidth, schrift: Math.round(t.getBoundingClientRect().height), kompakt: !svg.getAttribute('width'), quer: box.scrollWidth - box.clientWidth }; });
+        for (const w of [1400, 1920]) {
+            await page.setViewportSize({ width: w, height: 900 }); await warte(700);
+            const m = await masse();
+            pruef('Breite ' + w + ': Kurve füllt den Inhalt', m.svgB >= 0.9 * m.contB && m.quer <= 1 && !m.kompakt, m);
+        }
+        // wie beim Nutzer: im kleinen Fenster wird gezeichnet (Spieltag weiter, Reiter neu), dann wieder groß
+        await page.setViewportSize({ width: 600, height: 900 }); await warte(700);
+        await page.evaluate(() => App.loadLeague('1')); await warte(300);
+        await page.setViewportSize({ width: 1920, height: 900 }); await warte(700);
+        const m = await masse();
+        pruef('klein → groß: Desktop-Kurve neu gezeichnet, Schrift normal', !m.kompakt && m.schrift <= 20 && m.svgB >= 0.9 * m.contB, m);
+        await page.screenshot({ path: path.join(SHOT, 'desktop-1920-nach-resize.png'), fullPage: false });
+    }
+    // Handy: Aktionen zuklappen -> Vereinsliste füllt den frei gewordenen Platz (kein grauer Leerraum bis zur Aktionsleiste)
+    if (name === 'handy') {
+        if (await page.evaluate(() => !!document.querySelector('.modal-content'))) await page.locator('button', { hasText: 'Schließen' }).first().click();
+        await page.evaluate(() => { const b = document.getElementById('save-bar'); if (b.classList.contains('collapsed')) App._saveBarToggle(); document.getElementById('content').scrollTop = 0; });
+        await warte(300);
+        const hoeheAuf = await page.evaluate(() => document.getElementById('fieber-liste').getBoundingClientRect().height);
+        await page.evaluate(() => { App._saveBarToggle(); document.getElementById('content').scrollTop = 0; });
+        await warte(300);
+        const z = await page.evaluate(h0 => { const li = document.getElementById('fieber-liste'), c = document.getElementById('content');
+            // frei = Abstand Listenunterkante (+ 12 Rand + 16 Innenabstand) bis zum unteren Rand von #content (scrollHeight taugt nicht, nie < clientHeight)
+            const frei = Math.round(c.getBoundingClientRect().bottom - li.getBoundingClientRect().bottom - 12 - 16);
+            return { vorher: Math.round(h0), nachher: Math.round(li.getBoundingClientRect().height), frei, voll: li.scrollHeight <= li.clientHeight + 1 }; }, hoeheAuf);
+        // kein Leerraum unter der Liste, solange sie noch scrollen müsste
+        if (process.env.FIEBER_DEBUG) console.log('Aktionen zu:', JSON.stringify(z));
+        pruef('Aktionen zu: Vereinsliste füllt den Platz', z.frei <= 2 || z.voll, z);
+        await page.screenshot({ path: path.join(SHOT, 'handy-aktionen-zu.png'), fullPage: false });
+        await page.evaluate(() => App._saveBarToggle());
+    }
     const breit = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     pruef('Seite scrollt nicht waagerecht', breit <= 1, breit);
     pruef('keine JS-Fehler', !fehler.length, fehler);
