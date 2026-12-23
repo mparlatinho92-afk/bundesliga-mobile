@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.238.2, Prüfdatum **2026-12-01** (vorher 2026-12-01 @ v0.8.238.1).
+**Abgeglichen gegen:** v0.8.239, Prüfdatum **2026-12-23** (vorher 2026-12-01 @ v0.8.238.2).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -21,6 +21,7 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar / Entscheidung 
 Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
 
 - ✚ 1. FC Schweinfurt hat kleine Lücken in ihrer Historie. sogar zwischen Regionalliga-Saisons. gut 2000/2001 zeigt für die folge-saison verbleib unbekannt. aber der steckbrief zeigt nichts von den lücken. zumindest das diagramm soll jede lücke erklären. entweder fehlt der verein oder die liga. und der grund. steckbrief-saisons-tabelle saison-historie zeigt jeden nicht-sportlichen abstieg, egal ob verschwunden oder nicht.
+  - Stand v0.8.239 (23.12.2026): umgesetzt, wartet auf Bestätigung des Nutzers. Diagramm nennt jede Lücke mit Grund, Saison-Historie zeigt nicht-sportliche Abgänge, Landesliga Bayern Nord/Süd 2004–2012 ergänzt. Grenze: Tabellenletzte (Schweinfurt 2005, Insolvenz) sind aus den Tabellen nicht erkennbar.
 - ✚ Regionen-Tags im Vereins-Steckbrief. Ergänzung sämtlicher Logos
 - ✚ ganz offen option über den tabellen-seitenleiste: alle ligen auf ebenen zuklappen (nur ebenen 4 bis bodenligen), damit man schneller nach unten scrollen kann
 - ✚ Anregungen aus diesem Fremd-Projekt: Schwerpunkt: Speicherplatz https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e
@@ -29,6 +30,15 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ später im Spiel selbst, aber erst mal wir beim Coden: alle Ligen durchgehen, ob es noch weitere Relegationen und Aufstiegsrunden gibt.
 - ✚ ganz offen als option über den tabellen-seitenleiste: alle ligen auf ebenen zuklappen (nur ebenen 4 bis bodenligen), damit man schneller nach unten scrollen kann (Bereich: Aus dem Sheet – ungeprüft; im Sheet geändert, Original steht weiter in der Liste)
 - ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen
+- ✚ Browser-Cache merkt sich letzte Ansicht nach Neuladen der Seite
+- ✚ Reservemannschaften sollen nicht zu weit abdriften - in echt haben sie ja ein höheres Budget. Analysiere die Daten
+- ✚ Archiv-Saison zeigen nicht Relegationsplätze (Farbhintergrund und ganz rechts die Info)
+- ✚ Rangliste in der Liga-Ansicht. Schlechter Kontrast. Gelb auf Weiß
+- ✚ Ligazugehörigkeit im Steckbrief switchen zwischen Historisch, nur Simuliert oder beides. Beides ist Standard. Browser-Cache aber speichert die Einstellung
+- ✚ Relegations-Ansicht nach Ende der Saison sieht unschön aus. "C:\Projekte\Bundesliga-Fussballsimulation HTML\Screenshot 2026-12-20 125456.png"
+- ✚ Stärkeverlauf eines Vereins einsehbar
+- ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/
+- ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen. Wetterbedingt zieht sich durch das Land, niedrige Ligen eher als die Profi-Ligen, Norden eher als Süden. Regionalbedingt, z. B. Südwestdeutschland an KW 43 Wochenenede stärker gefährdet, Hessen mittelgefährdet, Norden gar nicht (Bereich: Aus dem Sheet – ungeprüft; im Sheet geändert, Original steht weiter in der Liste)
 
 ---
 

@@ -44,7 +44,7 @@ for (const [geraet, opt] of [['desktop', { viewport: { width: 1400, height: 900 
             if (!z.s.includes(WORT[f.art])) befund.push(`${geraet} ${id} ${f.y || 'laufend'}: „${z.s}“ statt „${WORT[f.art]}“`);
         }
         const soll = new Set(fs.map(f => f.y || '__akt'));
-        zeilen.z.forEach(x => { if (x.s && !soll.has(x.aktuell ? '__akt' : x.y)) befund.push(`${geraet} ${id} ${x.y}: unerwartet „${x.s}“`); });
+        zeilen.z.forEach(x => { if (x.s && (x.aktuell || parseInt(x.y) >= 2025) /* davor: _histRaus, luecken_check.mjs */ && !soll.has(x.aktuell ? '__akt' : x.y)) befund.push(`${geraet} ${id} ${x.y}: unerwartet „${x.s}“`); });
         zeilen.z.forEach(x => { if (x.w > zeilen.lw + 1) befund.push(`${geraet} ${id} ${x.y}: Zeile ${x.w}px breiter als Liste ${zeilen.lw}px`); });
         if (geraet === 'handy' && geprueft && !fs.shot) { fs.shot = 1; }
     }
