@@ -2450,18 +2450,12 @@ _renderArchivedSeason: function(lid, y, extraBar) {
         // niemand der Tabelle in der Folgesaison auf dieser Ebene, fehlt die Folgetabelle – dann keine Behauptung.
         // Wechselt die LIGA selbst die Ebene (Oberliga 1993/94 dritte, 1994/95 vierte Liga), ist ihre Folge-Ebene der Maßstab –
         // sonst hieße jeder, der in ihr bleibt, „Abstieg“ oder „Rückzug“ (Nutzer 30.10.2026). tools/liga_schicksal_scan.cjs: 67 Fälle
-        const fort = hasNext ? this._ligaFortsetzung(lid, sy, rec.rows, nextLid) : null;
-        const lvlF = lvl + (fort ? fort.d : 0);
+        const { fort, lvlF, bleibt, rueckzug } = this._archAusscheiden(lid, sy, rec.rows, hasNext ? nextLid : {}, avail);
         // Liga ohne Fortsetzung (Regionalliga Nord 1973/74): wer auf derselben Ebene unterkommt, ist nicht „geblieben“, sondern
         // wurde für die neue Liga zugelassen – gelb, Pfeil zur Seite. DDR 1990/91: Eingliederung in die gesamtdeutschen Ligen
         const aufgeloest = hasNext && !fort && !Object.values(nextLid).includes(lid);
         const ddrEnde = this._histGebiet(lid) === 'DDR' && sy >= 1990;
-        const bleibt = q => nextLid[q.id] != null && this._archLevelOf(nextLid[q.id]) <= lvlF;
         const folgeDa = rec && rec.rows && rec.rows.some(bleibt);
-        // Nur eine Liga, die es in DIESER Saison schon gab: wer schlechter war und in eine neu gegründete Liga kam (2. Bundesliga
-        // 1974, Regionalliga 1994 – Zulassung über mehrere Jahre), hat den Besseren nicht verdrängt – der hat sich nicht zurückgezogen
-        const neuGegruendet = q => avail && !avail.has(nextLid[q.id]);
-        const rueckzug = r => rec.rows.some(q => (q.g || '') === (r.g || '') && (q.rank || 0) > (r.rank || 0) && bleibt(q) && !neuGegruendet(q));
         // Europapokal-Startplatz dieser Saison (EUROPA_SEED, recherchiert je Saison – KEINE feste Regel:
         // 1963/64 vergab die Liga nur den Meisterplatz, 2023/24 gab es fuenf CL-Plaetze). Steht vor den
         // Auf-/Abstiegsfaellen, weil ein Europaplatz die Zeile sonst leer liesse.
@@ -2754,6 +2748,76 @@ _ligaFortsetzung: function(lid, sy, rows, nextLid) {
         || (HL[lid] && HL[f] && HL[lid].lastYear === sy && HL[f].firstYear === sy + 1 && HL[lid].gebiet === HL[f].gebiet
             && HL[lid].region === HL[f].region && HL[lid].kurz === HL[f].kurz);
     return gleich ? { lid: f, d } : null;
+},
+// Nicht-sportliches Ausscheiden – EINE Regel für Archiv-Tabelle und Steckbrief: wer die Liga verlässt, obwohl ein schlechter
+// Platzierter derselben Staffel drinbleibt, ist nicht abgestiegen. lvlF = Ebene der Liga in der Folgesaison. Nur Ligen, die es in
+// DIESER Saison schon gab (avail): wer schlechter war und in eine neu gegründete Liga kam (2. Bundesliga 1974, Regionalliga 1994 –
+// Zulassung über mehrere Jahre), hat den Besseren nicht verdrängt.
+_archAusscheiden: function(lid, sy, rows, nextLid, avail) {
+    const fort = this._ligaFortsetzung(lid, sy, rows, nextLid), lvlF = this._archLevelOf(lid) + (fort ? fort.d : 0);
+    const bleibt = q => nextLid[q.id] != null && this._archLevelOf(nextLid[q.id]) <= lvlF;
+    // 2. Bundesliga 1980/81: aus zwei Staffeln wurde eine, qualifiziert nach mehrjähriger Platzziffer – kein Rückzug (Ulm 5., Trier 8.)
+    const umbau = lid === '2' && sy === 1980;
+    const rueckzug = r => !umbau && rows.some(q => (q.g || '') === (r.g || '') && (q.rank || 0) > (r.rank || 0) && bleibt(q) && !(avail && !avail.has(nextLid[q.id])));
+    return { fort, lvlF, bleibt, rueckzug };
+},
+// Alle historischen Tabellen einer Saison (Startjahr) ohne Datenbank: {t: {lid: rows}, wo: {id: lid}, doppel: {lid: 1}} aus HISTORY_SEED
+// und HistExt; null, solange HistExt nicht entpackt ist
+_histTabellen: function(sy) {
+    const x = typeof HistExt !== 'undefined' && HistExt.loaded(); if (!x) return null;
+    let I = this._histTabIdx;
+    if (!I || I.x !== x) {
+        I = this._histTabIdx = { x, j: {} };
+        const add = (y, lid, rows, doppel) => { const s = parseInt(y), J = I.j[s] = I.j[s] || { t: {}, wo: {}, doppel: {} };
+            if (J.t[lid]) return; J.t[lid] = rows; if (doppel) J.doppel[lid] = doppel; rows.forEach(r => { J.wo[r.id] = lid; }); };
+        ((typeof HISTORY_SEED !== 'undefined' && HISTORY_SEED.seasons) || []).forEach(s => add(s.y, s.lid, s.table || []));
+        Object.values(x.byKey).forEach(r => add(r.y, r.lid, r.rows, r.doppel));
+    }
+    return I.j[sy] || { t: {}, wo: {}, doppel: {} };
+},
+// Steckbrief-Saisonhistorie vor dem Sim-Start: nicht-sportlicher Abgang nach Saison sy ({art:'raus'|'weg', tip}) oder null.
+// raus = steht danach tiefer, weg = in keiner Tabelle; Fusion, Ligaauflösung und das Ende der DDR sind keiner.
+_histRaus: function(id, lid, sy) {
+    if (!sy || sy + 1 >= (Engine.startYear || 2025)) return null;
+    const J = this._histTabellen(sy), N = this._histTabellen(sy + 1); if (!J || !J.t[lid]) return null;
+    const ddr = this._histGebiet(lid) === 'DDR'; if (ddr && sy >= 1990) return null;
+    const rows = J.t[lid], me = rows.find(r => r.id === id); if (!me) return null;
+    const next = {}; rows.forEach(r => { const n = N.wo[r.id]; if (n != null && this._histGebiet(n) === this._histGebiet(lid)) next[r.id] = n; });
+    const A = this._archAusscheiden(lid, sy, rows, next, new Set(Object.keys(J.t)));
+    if (A.bleibt(me) || !A.rueckzug(me)) return null;
+    const fu = HistExt.nachfolger(id); if (fu && fu.jahr === sy + 1) return null;
+    const ex = next[id] == null && HistExt.nachfolgerExtern(id); if (ex && parseInt(ex.jahr) === sy + 1) return null;
+    const pl = `Platz ${me.rank}, schlechter Platzierte blieben in der Liga`;
+    return next[id] != null ? { art: 'raus', tip: `kein sportlicher Abstieg, sondern Rückzug oder Lizenzentzug (${pl}) – danach ${this._archLeagueName(next[id], sy + 1)}` }
+        : { art: 'weg', tip: `kein sportlicher Abstieg (${pl}) – danach in keiner Tabelle: Rückzug, nicht erfasste Liga, Auflösung oder neuer Name` };
+},
+// Warum fehlt der Verein in den Jahren a..b? st = Saisons des Ligaverlaufs. Rückgabe {t} (Text für Diagramm, Info und Liste) je Jahr.
+// Maßstab sind die Mitabsteiger davor bzw. Mitaufsteiger danach: fehlen auch sie, ist die LIGA nicht erfasst, sonst fehlt nur der Verein.
+_histLuecke: function(id, y, vor, nach) {
+    const J = this._histTabellen(y); if (!J) return null;
+    const P = vor && this._histTabellen(vor.y), N = nach && this._histTabellen(nach.y);
+    const name = p => this._archLeagueName(p.lid, p.y);
+    if (vor && vor.y === y - 1 && P.doppel[vor.lid]) return { t: `Doppelsaison ${P.doppel[vor.lid]} – steht unter ${this._seasonStrOf(vor.y)}` };
+    const vg = HistExt.vorgaenger(id);
+    if (!vor && vg && vg.jahr > y) return { t: `Verein entstand ${vg.jahr} durch Fusion` };
+    if (!vor && !nach) return null;
+    // Anteil der Vereine einer Tabelle, die in Saison Z irgendwo stehen – kaum einer: die Liga selbst fehlt dort
+    const da = (rows, Z) => rows.filter(r => r.id !== id && Z.wo[r.id] != null);
+    const pruef = (p, Z, Zy) => {
+        const rows = (this._histTabellen(p.y).t[p.lid] || []); if (!rows.length) return null;
+        const drin = da(rows, Z);
+        if (drin.length < rows.length / 3) return Zy === 2020 ? 'corona' : 'selbst';
+        const L = this._archLevelOf(p.lid), tiefer = drin.filter(r => this._archLevelOf(Z.wo[r.id]) > L).length;
+        const weg = rows.filter(r => r.id !== id && Z.wo[r.id] == null).length;
+        return weg ? 'liga' : tiefer ? 'verein' : 'offen';
+    };
+    const g = vor ? pruef(vor, this._histTabellen(vor.y + 1), vor.y + 1) : pruef(nach, this._histTabellen(nach.y - 1), nach.y - 1);
+    if (g === 'corona' && y === 2020) return { t: 'Corona-Saison ohne eigene Tabelle' };
+    if (g === 'corona' || g === 'selbst') return { t: `Liga nicht erfasst (${name(vor || nach)})` };
+    const raus = vor && this._histRaus(id, vor.lid, vor.y), wie = raus ? `nach Rückzug aus ${name(vor)}: ` : '';
+    if (g === 'verein') return { t: `${wie || `nach Abstieg aus ${name(vor || nach)}: `}Verein in keiner Tabelle` };
+    if (!vor) return { t: `Liga nicht erfasst (vor Aufstieg in ${name(nach)})` };
+    return { t: wie ? wie + 'Liga nicht erfasst' : `Liga nicht erfasst (unter ${name(vor)})` };
 },
 _archLevelOf: function(lid) {
     const l = Engine.leagues[lid] || GAME_DATA.leagues[lid];

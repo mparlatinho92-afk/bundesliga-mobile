@@ -11,7 +11,7 @@
 // unterhalb der Regionalliga eine Ebene hoeher; Bayern/NRW-Umbau 2012). Die Saison wird trotzdem uebernommen – ein
 // Schalter in Rekorden und Ewiger Tabelle blendet sie aus (Nutzerentscheidung: Standard ist dazuzaehlen).
 // Vorgaenger nur bei EINDEUTIGEM Nachfolger (wie HIST_EXT.ligaNachfolger): Bayernliga bis 2008 (-> Nord UND Sued),
-// Landesliga Bayern Nord/Sued vor 2012, Verbandsliga Saar (Ebene 7) vor 2012 und Verbandsliga Schleswig-Holstein vor 2017 fehlen
+// (Landesliga Bayern Nord/Sued 2004-2012 stehen seit 12/2026 als eigene hist-Ligen drin, s. HIST_LIGEN), Verbandsliga Saar (Ebene 7) vor 2012 und Verbandsliga Schleswig-Holstein vor 2017 fehlen
 // deshalb bewusst. Die alte Verbandsliga Saar 2006-08 (oberste Saarliga, 2009 umbenannt in Saarlandliga) und die Mittelrheinliga
 // 2008-11 (damals Ebene 6 unter der NRW-Liga, wie die Niederrheinliga) schliessen die Naht zu f-archiv (docs/EBENE5_1994.md).
 //
@@ -107,6 +107,30 @@ const REGELN = {
     '8-3': { v: 'suedwest', re: /^bezirksliga( \(verband\))? \| .*nahe/, ebene: E8 },
     '8-4': { v: 'suedwest', re: /^bezirksliga( \(verband\))? \| .*westpfalz/, ebene: E8 },
 };
+// Historische Ligen OHNE eindeutigen Nachfolger (Landesliga Bayern Nord wurde 2012 Nordwest + Nordost): eigene hist-ID statt weglassen
+// (Nutzer 22.12.2026, 1. FC Schweinfurt 05: Lücken 2005–07 und 2009/10). 2008 eine Ebene tiefer -> zwei IDs wie Oberliga Bayern/Bayernliga.
+const HIST_LIGEN = {
+    'h5-bayernnord-landesliga': { name: 'Landesliga Bayern Nord', level: 5, gebiet: 'BRD' },
+    'h6-bayernnord-landesliga': { name: 'Landesliga Bayern Nord', level: 6, gebiet: 'BRD' },
+    'h5-bayernsued-landesliga': { name: 'Landesliga Bayern Süd', level: 5, gebiet: 'BRD' },
+    'h6-bayernsued-landesliga': { name: 'Landesliga Bayern Süd', level: 6, gebiet: 'BRD' },
+};
+Object.assign(REGELN, {
+    'h5-bayernnord-landesliga': { v: 'bayern', re: [[/^landesliga \| landesliga nord$/, 2001, 2007]], ebene: [[2001, 5]] },
+    'h6-bayernnord-landesliga': { v: 'bayern', re: [[/^landesliga \| landesliga nord$/, 2008, 2011]], ebene: [[2008, 6]] },
+    'h5-bayernsued-landesliga': { v: 'bayern', re: [[/^landesliga \| landesliga sud$/, 2001, 2007]], ebene: [[2001, 5]] },
+    // 2008/09 fehlt bewusst: die Quelle endet nach 4-5 Spieltagen (40 von 306 Spielen)
+    'h6-bayernsued-landesliga': { v: 'bayern', re: [[/^landesliga \| landesliga sud$/, 2009, 2011]], ebene: [[2008, 6]] },
+});
+const ligaVon = lid => GD.leagues[lid] || HIST_LIGEN[lid];
+// ERGÄNZEN: FBDE_NUR=lid,lid node tools/fbde_ebene58.mjs – liest nur diese Ligen und hängt sie an die bestehende fbde_ebene58.json an,
+// alle übrigen Zeilen bleiben Byte für Byte. Ein voller Neulauf verschiebt sonst fremde IDs (22.12.2026 gemessen: 33 Zeilen ohne jede
+// Regeländerung, weil der Abgleich inzwischen gegen neuere Daten läuft).
+const NUR = (process.env.FBDE_NUR || '').split(',').filter(Boolean);
+for (const l of NUR) if (!REGELN[l]) throw new Error('FBDE_NUR: keine Regel fuer ' + l);
+if (NUR.length) for (const l of Object.keys(REGELN)) if (!NUR.includes(l)) delete REGELN[l];
+const ALTBESTAND = NUR.length ? JSON.parse(fs.readFileSync(path.join(DIR, 'fbde_ebene58.json'), 'utf8')) : null;
+if (ALTBESTAND) ALTBESTAND.seasons = ALTBESTAND.seasons.filter(s => !NUR.includes(s.lid));
 const AUSSCHLUSS = /freizeit|7er|\bu ?[3-6]0|alte herren|frauen|reserve|kleinfeld|futsal|jugend/;
 const ebeneIn = (lid, y) => { let e = null; for (const [ab, lv] of REGELN[lid].ebene) if (y >= ab) e = lv; return e; };
 const regelPasst = (lid, t, y) => {
@@ -114,7 +138,7 @@ const regelPasst = (lid, t, y) => {
     const liste = r instanceof RegExp ? [[r]] : r;
     return liste.some(([re, von, bis]) => re.test(t) && (von == null || y >= von) && (bis == null || y <= bis)) && ebeneIn(lid, y) != null;
 };
-for (const lid of Object.keys(REGELN)) if (!GD.leagues[lid]) throw new Error('Regel fuer unbekannte Liga ' + lid);
+for (const lid of Object.keys(REGELN)) if (!ligaVon(lid)) throw new Error('Regel fuer unbekannte Liga ' + lid);
 
 // ---------- Quelle lesen ----------
 const csv = f => { const L = fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/); const h = L[0].split(';'); const ix = {}; h.forEach((n, i) => ix[n] = i); return { L, ix }; };
@@ -305,7 +329,7 @@ const TEAMS = Object.values(GD.teams);
 const kernIdx = {};
 TEAMS.forEach(t => { const k = kern(t.name).join(' ') + (t.isReserve ? '|R' : ''); (kernIdx[k] = kernIdx[k] || []).push(t.id); });
 const HIST_IDX = {};
-const alleHist = Object.assign({}, HC, FA.vereine, W45.vereine);
+const alleHist = Object.assign({}, HC, FA.vereine, W45.vereine, ALTBESTAND ? ALTBESTAND.vereine : {});
 Object.entries(alleHist).forEach(([id, n]) => { const k = kern(n).join(' ') + (istReserve(n) ? '|R' : ''); (HIST_IDX[k] = HIST_IDX[k] || []).push(id); });
 const KOMPAKT_T = {}, KOMPAKT_H = {};
 TEAMS.forEach(t => { const k = kompakt(t.name + (t.isReserve && !istReserve(t.name) ? ' II' : '')); (KOMPAKT_T[k] = KOMPAKT_T[k] || []).push(t.id); });
@@ -319,6 +343,7 @@ const zuruecksetzen = () => {
     SEED.seasons.forEach(s => s.table.forEach(r => merke(parseInt(s.y), r.id)));
     W45.seasons.forEach(s => [...s.table, ...(s.vr || []).flatMap(v => v.rows)].forEach(r => merke(parseInt(s.y), r.id)));
     FA.seasons.forEach(s => s.table.forEach(r => merke(parseInt(s.y), r.id)));
+    if (ALTBESTAND) ALTBESTAND.seasons.forEach(s => [...s.table, ...(s.vr || []).flatMap(v => v.rows)].forEach(r => merke(parseInt(s.y), r.id)));
 };
 // Eindeutige Aehnlichkeit wird uebernommen (Nutzer 10.10.2026: "eindeutige vereine uebernehmen, rest als neue vereine"):
 // genau EIN Spielverein mit Aehnlichkeit >= 0,6, gleicher Reserve-Eigenschaft und vertraeglicher Vereinsform. SPERRE: Paare, die
@@ -437,7 +462,7 @@ for (const key of Object.keys(zu).sort()) {
     table.forEach(r => delete r.sp); if (vr) vr.forEach(v => v.rows.forEach(r => delete r.sp));
     const s = { y: sy, lid, table, quelle: 'fussball.de' };
     if (vr) Object.assign(s, { vr, kumS, kumT: kumS });
-    if (ebeneIn(lid, y) !== GD.leagues[lid].level) s.fe = 1;                 // fruehere Ebene: Schalter in Rekorde/Ewige Tabelle
+    if (ebeneIn(lid, y) !== ligaVon(lid).level) s.fe = 1;                 // fruehere Ebene: Schalter in Rekorde/Ewige Tabelle
     const spz = table.map(r => r.s + r.u + r.n);
     if (st.some(o => o.rows.some(r => r.wertung === 'Quotient')) || (y === 2019 && Math.max(...spz) - Math.min(...spz) >= 2)) s.abbruch = 1;
     if (annulliert) s.an = 1;                                                   // 2020/21 annulliert – Geschmackssache, s. Kopf
@@ -483,9 +508,12 @@ for (const [lid, ss] of Object.entries(proLid)) {
 // ---------- Ausgabe ----------
 // Nebendatei: Rohnamen der Staffeln je Liga und Saison (staffel = damaliger Name, spielklasse schreibt fussball.de rückwirkend
 // mit heutigem Namen) – Stimme für tools/liga_namen_saison.mjs (Namen je Saison, Nutzer 30.10.2026). Ändert fbde_ebene58.json nicht.
-fs.writeFileSync(path.join(DIR, '_dryrun', 'fbde_staffelnamen.json'), JSON.stringify(Object.fromEntries(Object.keys(zu).sort().map(key =>
+if (!NUR.length) fs.writeFileSync(path.join(DIR, '_dryrun', 'fbde_staffelnamen.json'), JSON.stringify(Object.fromEntries(Object.keys(zu).sort().map(key =>
     [key, zu[key].map(o => ({ st: o.st, k: o.k, ph: o.ph, geb: (o.tg || '').split(' | ')[1] || '' }))])), null, 0));
-fs.writeFileSync(path.join(DIR, 'fbde_ebene58.json'), JSON.stringify({ stand: new Date().toISOString().slice(0, 10), quelle: QUELLE, annulliertUebernommen: ANNULLIERT_UEBERNEHMEN, ligen: {}, vereine: neueVereine, seasons }));
+fs.writeFileSync(path.join(DIR, 'fbde_ebene58.json'), JSON.stringify({ stand: new Date().toISOString().slice(0, 10), quelle: QUELLE, annulliertUebernommen: ANNULLIERT_UEBERNEHMEN, 
+    ligen: Object.fromEntries(Object.entries(HIST_LIGEN).map(([id, h]) => { const ys = [...(ALTBESTAND ? ALTBESTAND.seasons : []), ...seasons].filter(s => s.lid === id).map(s => parseInt(s.y));
+        return [id, { id, ...h, firstYear: Math.min(...ys), lastYear: Math.max(...ys), staffelnMax: 1 }]; }).filter(([, l]) => isFinite(l.firstYear))),
+    vereine: Object.assign({}, ALTBESTAND ? ALTBESTAND.vereine : {}, neueVereine), seasons: [...(ALTBESTAND ? ALTBESTAND.seasons : []), ...seasons] }));
 const B = [];
 const p = s => B.push(s);
 p(`fussball.de Ebene 5-8 – Probelauf ${new Date().toISOString().slice(0, 10)}  (Quelle ${QUELLE})`);
@@ -503,7 +531,7 @@ for (const lid of Object.keys(REGELN)) {
     const ss = (proLid[lid] || []).map(s => parseInt(s.y));
     const pr = Object.entries(probeLiga).filter(([k]) => k.startsWith(lid + '|')).reduce((a, [, v]) => ({ g: a.g + v.gleich, a: a.a + v.abw, o: a.o + v.ohne }), { g: 0, a: 0, o: 0 });
     const fehl = []; if (ss.length) for (let y = Math.min(...ss); y <= 2024; y++) if (!ss.includes(y) && !W45key.has(saison(y) + '|' + lid)) fehl.push(saison(y));
-    p(`  ${lid.padEnd(6)} ${GD.leagues[lid].name.padEnd(38)} ${String(ss.length).padStart(2)} Saisons ${ss.length ? saison(Math.min(...ss)) + '–' + saison(Math.max(...ss)) : ''}  fe ${(proLid[lid] || []).filter(s => s.fe).length}  Probe ${pr.g}/${pr.a}/${pr.o}${fehl.length ? '  Luecken: ' + fehl.join(' ') : ''}`);
+    p(`  ${lid.padEnd(6)} ${ligaVon(lid).name.padEnd(38)} ${String(ss.length).padStart(2)} Saisons ${ss.length ? saison(Math.min(...ss)) + '–' + saison(Math.max(...ss)) : ''}  fe ${(proLid[lid] || []).filter(s => s.fe).length}  Probe ${pr.g}/${pr.a}/${pr.o}${fehl.length ? '  Luecken: ' + fehl.join(' ') : ''}`);
 }
 p('');
 p('Gegenprobe – Liga-Saisons mit Abweichungen:');
@@ -522,10 +550,10 @@ p('Bruch in der Durchgaengigkeit (falsche Staffel?):');
 bruch.forEach(r => p('  ' + r));
 p('');
 p('Nicht zugeordnet, mehrdeutig: ' + frei.filter(o => o.mehrdeutig).map(o => `${saison(o.y)} ${o.v} "${o.st}" -> ${o.mehrdeutig.join('/')}`).join(' | '));
-fs.writeFileSync(path.join(DIR, '_dryrun', 'fbde_bericht.txt'), B.join('\n'));
-fs.writeFileSync(path.join(DIR, '_dryrun', 'fbde_vorschlaege.txt'), Object.entries(vorschlag).map(([v, k]) => `${v}  =>  ${k}`).join('\n'));
+fs.writeFileSync(path.join(DIR, '_dryrun', NUR.length ? 'fbde_bericht_nur.txt' : 'fbde_bericht.txt'), B.join('\n'));
+fs.writeFileSync(path.join(DIR, '_dryrun', (NUR.length ? 'nur_' : '') + 'fbde_vorschlaege.txt'), Object.entries(vorschlag).map(([v, k]) => `${v}  =>  ${k}`).join('\n'));
 console.log(B.slice(0, 8).join('\n'));
 console.log('-> tools/fbde_ebene58.json, Bericht tools/_dryrun/fbde_bericht.txt');
 // Mehrere hist-IDs mit gleichem Namenskern: gewaehlt wird die erste (Diagnose, s. Duisburg 48/99 <- Duisburger SV 1900)
-fs.writeFileSync(path.join(DIR, '_dryrun', 'fbde_mehrdeutig.json'), JSON.stringify(Object.fromEntries(Object.entries(mehrdeutig).map(([k, m]) => [k, Object.assign(m, { namen: m.alle.map(id => alleHist[id]) })])), null, 1));
-fs.writeFileSync(path.join(DIR, '_dryrun', 'fbde_aehnlich.txt'), Object.entries(aehnlichZu).map(([n, id]) => `${n}  ->  ${GD.teams[id].name} [${id}]`).sort().join('\n'));
+fs.writeFileSync(path.join(DIR, '_dryrun', (NUR.length ? 'nur_' : '') + 'fbde_mehrdeutig.json'), JSON.stringify(Object.fromEntries(Object.entries(mehrdeutig).map(([k, m]) => [k, Object.assign(m, { namen: m.alle.map(id => alleHist[id]) })])), null, 1));
+fs.writeFileSync(path.join(DIR, '_dryrun', (NUR.length ? 'nur_' : '') + 'fbde_aehnlich.txt'), Object.entries(aehnlichZu).map(([n, id]) => `${n}  ->  ${GD.teams[id].name} [${id}]`).sort().join('\n'));

@@ -5089,6 +5089,36 @@ const Engine = {
             this.saveGame(); // Guards + Summen persistieren → kein Doppel-Fold / kein Re-Push beim nächsten Laden
         }
         this._seedHistoryExt();
+        this._seedIdbPruefen();
+    },
+
+    // Stehen die Seed-Zeilen unter DIESER Kennung wirklich in der Datenbank? Die Merker (histTablesSeeded, histRelSeeded, aufIdb)
+    // reisen im Archiv mit, die Datenbank nicht: nach dem Import eines Stands aus einem anderen Browser/einer anderen Adresse – oder
+    // wenn ein zweiter Spielstand dieselben Schlüssel "y|lid" überschrieben hat – fehlten BL, 2. BL und DDR-Oberliga vor dem
+    // Sim-Start in jedem Steckbrief (Nutzerbefund 22.12.2026). Einmal je Laden; schreibt nur, wenn etwas fehlt.
+    _seedIdbPruefen: function() {
+        const A = this.archive, sid = this.saveId;
+        if (this._seedIdbFuer === A || typeof IDBStore === 'undefined' || !IDBStore._listSeasonKeysIdb) return Promise.resolve(false);
+        this._seedIdbFuer = A;
+        const S = HISTORY_SEED.seasons || [], lids = [...new Set(S.map(s => s.lid))];
+        const relJahre = typeof RELEGATION_SEED !== 'undefined' && RELEGATION_SEED ? Object.entries(RELEGATION_SEED.seasons || {}).filter(([, v]) => v.h && v.a).map(([y]) => y) : [];
+        return IDBStore.available().then(ok => ok && Promise.all([
+            Promise.all(lids.map(l => IDBStore._listSeasonKeysIdb(l))),
+            Promise.all(lids.map(l => IDBStore._getChampionsIdb(l))),
+            IDBStore.getRelegation(),
+        ])).then(erg => {
+            if (!erg || this.archive !== A || this.saveId !== sid) return false;   // blockiert oder inzwischen anderer Stand
+            const [tab, ch, rel] = erg, hatT = {}, hatC = {}, hatR = new Set(rel.map(r => r.y));
+            lids.forEach((l, i) => { hatT[l] = new Set(tab[i]); hatC[l] = new Set(ch[i].map(c => c.y)); });
+            const tabFehlt = S.some(s => !hatT[s.lid].has(s.y)), relFehlt = relJahre.some(y => !hatR.has(y));
+            const champs = [];
+            S.forEach(s => { if (!hatC[s.lid].has(s.y)) (s.table || []).forEach(r => { if (r.rank === 1 && r.s + r.u + r.n) champs.push({ lid: s.lid, y: s.y, id: r.id }); }); });
+            if (champs.length) IDBStore.appendSeason(champs, []);
+            if (tabFehlt) A.histTablesSeeded = null;
+            if (relFehlt) { A.histRelSeeded = null; A.aufIdb = null; }
+            if (tabFehlt || relFehlt) this._seedHistory();   // Summen sind über seededSeasons geschützt, nur die Datenbank wird neu beschrieben
+            return tabFehlt || relFehlt || champs.length > 0;
+        });
     },
 
     // Summen eines Vereins unter eine andere ID legen (DDR-Vorgänger → heutiger Nachfolger). Liegt dort schon ein

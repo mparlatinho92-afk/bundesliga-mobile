@@ -3,7 +3,13 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.238.2 (aktuell) - 02.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.239 (aktuell) - 23.12.2026</div>
+                    <div>&#8226; NEU: Ligaverlauf nennt zu jeder Lücke den Grund (Liga nicht erfasst, Verein in keiner Tabelle, Doppelsaison)</div>
+                    <div>&#8226; NEU: Saison-Historie zeigt nicht-sportliche Abgänge auch vor dem Sim-Start (Rückzug, verschwunden)</div>
+                    <div>&#8226; NEU: Landesliga Bayern Nord und Süd 2004/05 bis 2011/12 (Süd ohne 2008/09)</div>
+                    <div>&#8226; FIX: Historische Saisons fehlten nach dem Import eines Spielstands</div>
+                    <div>&#8226; FIX: SV Memmelsdorf war auf zwei Vereine verteilt</div>
+                    <div class="font-bold text-slate-400">v0.8.238.2 - 02.12.2026</div>
                     <div>&#8226; FIX: Saisonverlauf nutzt im Vollbild die ganze Breite und wird nach Fenster klein/groß nicht mehr riesig</div>
                     <div>&#8226; FIX: Handy: Vereinsliste im Saisonverlauf nutzt den Platz, wenn die Aktionen eingeklappt sind</div>
                     <div class="font-bold text-slate-400">v0.8.238.1 - 02.12.2026</div>
@@ -2623,20 +2629,23 @@ _sbBadges: function(rowsAsc, teamId, seasonDone) {
         // der Saison; laufende Saison: Rückzug steht bis zum Saisonwechsel am Verein (t.zg)
         const S = (typeof Engine !== 'undefined' && Engine.archive && Engine.archive.strafen) || {};
         const s = r.isCurrent ? (typeof Engine !== 'undefined' && Engine.teams[teamId] && Engine.teams[teamId].zg ? { art: 'zg' } : null)
-            : (S[r.year] || []).find(x => x.id === teamId && x.art !== 'abzug') || null;
+            : (S[r.year] || []).find(x => x.id === teamId && x.art !== 'abzug')
+                || (r.leagueId && this._histRaus ? this._histRaus(teamId, r.leagueId, parseInt(r.year)) : null);   // vor dem Sim-Start aus den Tabellen
         r.strafe = s;
     });
 },
 // Zeichen + Text einer Strafe in der Saisonhistorie (r.strafe aus _sbBadges)
 // [Zeichen, Kurzwort, Langtext (title), Farbe]
-_SB_STRAFE: { zg: ['↘', 'Rückzug', 'Rückzug während der Saison', 'var(--c-fix-down)'],
+_SB_STRAFE: { raus: ['↘', 'Rückzug', 'kein sportlicher Abstieg', 'var(--c-fix-down)'],
+              weg: ['?', 'verschwunden', 'danach in keiner Tabelle', 'var(--muted)'],
+              zg: ['↘', 'Rückzug', 'Rückzug während der Saison', 'var(--c-fix-down)'],
               zwang: ['⛔', 'Zwangsabstieg', 'Zwangsabstieg / Rückzug nach der Saison', 'var(--c-fix-down)'],
               verzicht: ['✋', 'Verzicht', 'Aufstiegsverzicht (Geld, Stadion oder Lizenz)', 'var(--muted)'],
               sperre: ['🔒', 'Aufstiegsverbot', 'kein Aufstiegsrecht – Reserve darf nicht neben oder über die erste Mannschaft', 'var(--muted)'],
               platz: ['⇄', 'Platz an Erste', 'Platz an die erste Mannschaft abgegeben (die Zweite wird zur Ersten)', 'var(--c-fix-down)'] },
 _sbStrafeHtml: function(s) {
     const d = s && this._SB_STRAFE[s.art]; if (!d) return '';
-    const lang = s.art === 'zwang' && s.tausch ? 'Zwangsabstieg – die Zweite wird zur Ersten' : d[2];
+    const lang = s.tip ? this._attr(s.tip) : s.art === 'zwang' && s.tausch ? 'Zwangsabstieg – die Zweite wird zur Ersten' : d[2];
     return `<span class="sb-strf" title="${lang}" style="flex:0 0 auto;font-size:10px;color:${d[3]};white-space:nowrap">${d[0]} ${d[1]}</span>`;
 },
 
@@ -2833,6 +2842,12 @@ _sbVerlaufRender: function() {
         else if (!historic && y >= D.simStart && (D.known[y] || Object.values(D.sizes).some(s => s[y]))) st.push({ y, los: true, vor });
         else st.push({ y, unknown: true, vor });
     }
+    // Jede Lücke bekommt ihren Grund (Nutzer: „entweder fehlt der verein oder die liga. und der grund“)
+    if (this._histLuecke) st.forEach((s, i) => {
+        if (!s.unknown || s.y >= D.simStart) return;
+        const nah = d => { for (let j = i + d; j >= 0 && j < st.length; j += d) if (st[j].L && st[j].y < D.simStart) return st[j]; return null; };
+        s.grund = this._histLuecke(D.team, s.y, nah(-1), nah(1));
+    });
     const inR = st.filter(s => s.L || s.vor.some(Boolean));
     if (!inR.length) {
         box.innerHTML = frame(`<div style="font-size:11px;color:var(--muted)">Seit dem Sim-Start in keiner Liga${st.some(s => s.los) ? ' (Amateurpokal)' : ''} – „ab 1963“ zeigt die Zeit davor.</div>`);
@@ -2907,10 +2922,11 @@ _sbVerlaufRender: function() {
         if (w >= 70 && h >= 10) g += `<text x="${f(x + w / 2)}" y="${f(c.top * k + h / 2 + 3)}" text-anchor="middle" font-size="9" fill="currentColor" fill-opacity=".7">${txt}</text>`;
     }));
     // Unbelegte Jahre abdecken statt die Linie hindurchzuziehen
-    runs(i => st[i].unknown ? 1 : null, r => {
+    runs(i => st[i].unknown ? (st[i].grund ? st[i].grund.t : 'keine Daten') : null, r => {
         const [x, w] = xw(r);
         g += `<rect x="${x}" y="${D0}" width="${w}" height="${H + DECKE}" style="fill:var(--panel)" fill-opacity=".55"/>`;
-        if (w >= 70) g += `<text x="${f(x + w / 2)}" y="${f(H / 2 + 3)}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".55">keine Daten</text>`;
+        const txt = [r.key, r.key.replace(/ \(.*| – .*/, ''), 'keine Daten'].find(t => w >= t.length * 5.3 + 8);
+        if (txt) g += `<text x="${f(x + w / 2)}" y="${f(H / 2 + 3)}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".55">${txt}</text>`;
     });
     // Damaliger Vereinsname mitten in seinen Zeitraum, gesetzt wie "keine Daten" (Nutzerwunsch 29.09.2026).
     // Nur Jahre mit Liga des Vereins selbst. Eine Aera ist oft schmaler als ihr Name (65 Saisons auf ~340 px:
@@ -2973,9 +2989,19 @@ _sbVerlaufRender: function() {
 
     const svg = `<svg id="sbvl-svg" width="${W}" height="${H + AX + DECKE}" viewBox="0 0 ${W} ${H + AX + DECKE}" style="display:block" onpointermove="App._sbVerlaufPick(event)" onclick="App._sbVerlaufPick(event)"><defs><pattern id="sbvl-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" stroke-opacity=".3" stroke-width="1.4"/></pattern></defs><g transform="translate(0 ${DECKE})">${g}<path d="${d}" fill="none" style="stroke:var(--c-link)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>${dots}${dv}<line id="sbvl-cur" x1="0" x2="0" y1="${D0}" y2="${H}" style="stroke:var(--c-link)" stroke-opacity=".9" stroke-width="1.5" visibility="hidden"/></g></svg>`;
     this._sbVLModel = { st, colW, team: D.team, cur: historic ? null : D.cur, vorId: VOR.map(v => v.id), vorName: VOR.map(v => this._sbName(v.id)) };
-    box.innerHTML = frame(`<div id="sbvl-wrap" style="overflow-x:auto;overflow-y:hidden;color:var(--text)">${svg}</div>${this._sbVerlaufLegende(VOR, st)}${aera.length ? `<div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);margin-top:3px"><svg width="8" height="12" style="flex-shrink:0"><line x1="4" x2="4" y1="0" y2="12" style="stroke:var(--c-gold)" stroke-width="1.2" stroke-dasharray="4 3"/></svg>Namenswechsel</div>` : ""}<div id="sbvl-info" style="font-size:11px;color:var(--muted);min-height:15px;margin-top:3px">Zeigen oder tippen für Details</div>`);
+    box.innerHTML = frame(`<div id="sbvl-wrap" style="overflow-x:auto;overflow-y:hidden;color:var(--text)">${svg}</div>${this._sbVerlaufLegende(VOR, st)}${aera.length ? `<div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);margin-top:3px"><svg width="8" height="12" style="flex-shrink:0"><line x1="4" x2="4" y1="0" y2="12" style="stroke:var(--c-gold)" stroke-width="1.2" stroke-dasharray="4 3"/></svg>Namenswechsel</div>` : ""}<div id="sbvl-info" style="font-size:11px;color:var(--muted);min-height:15px;margin-top:3px">Zeigen oder tippen für Details</div>${this._sbLueckenListe(st)}`);
     const wrap = document.getElementById('sbvl-wrap');
     if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+},
+
+// Lücken unter dem Diagramm mit Grund: „2005/06–2006/07 · Liga nicht erfasst (…)“. Gleicher Grund in Folge = eine Zeile.
+_sbLueckenListe: function(st) {
+    const L = [];
+    st.forEach(s => { if (!s.grund) return; const l = L[L.length - 1];
+        if (l && l.t === s.grund.t && l.bis === s.y - 1) l.bis = s.y; else L.push({ von: s.y, bis: s.y, t: s.grund.t }); });
+    if (!L.length) return '';
+    return `<div id="sbvl-luecken" style="font-size:10px;color:var(--muted);margin-top:3px;line-height:1.45"><b>Lücken</b>`
+        + L.map(l => `<div>${this._seasonStrOf(l.von)}${l.bis > l.von ? '–' + this._seasonStrOf(l.bis) : ''} · ${l.t}</div>`).join('') + '</div>';
 },
 
 _SBVL_VOR: ['#e0892b', '#8a63d2', '#2a9d8f'],
@@ -2999,7 +3025,7 @@ _sbVerlaufPick: function(e) {
     const s = M.st[i], alt = this._histClubName(M.team, this._seasonStrOf(s.y)), lauf = s.y === M.cur ? ' (laufend)' : '';
     const season = this._seasonStrOf(s.y) + (alt ? ` als ${alt}` : '');
     info.textContent = s.L ? `${season} · ${this._staffelName(s.lid, s.y, M.team)} · ${s.rank ? `Platz ${s.rank}${s.gr != null ? ` (${s.gr})` : ''} von ${s.n}${lauf}` : 'noch kein Spieltag'}`
-        : s.los ? `${season} · ohne Liga (Amateurpokal)${lauf}` : (s.vor || []).some(Boolean) ? season : `${season} · keine Daten`;
+        : s.los ? `${season} · ohne Liga (Amateurpokal)${lauf}` : (s.vor || []).some(Boolean) ? season : `${season} · ${s.grund ? s.grund.t : 'keine Daten'}`;
     (s.vor || []).forEach((v, j) => { if (v) info.textContent += ` · ${M.vorName[j]}: ${this._staffelName(v.lid, s.y, M.vorId[j])}${v.rank ? ` Platz ${v.rank} von ${v.n}` : ''}`; });
     const cur = document.getElementById('sbvl-cur');
     if (cur) { const x = Math.round((i + .5) * M.colW * 10) / 10; cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('visibility', 'visible'); }

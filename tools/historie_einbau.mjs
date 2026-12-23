@@ -88,6 +88,7 @@ if (W45) {
 // Ewiger Tabelle), an:1 = 2020/21 annulliert (probeweise drin, s. Kopf von tools/fbde_ebene58.mjs).
 const FB = fs.existsSync(path.join(DIR, 'fbde_ebene58.json')) ? JSON.parse(fs.readFileSync(path.join(DIR, 'fbde_ebene58.json'), 'utf8')) : null;
 if (FB) {
+    Object.assign(X.ligen, FB.ligen || {});   // historische Ligen ohne Nachfolger (Landesliga Bayern Nord 2004–12)
     for (const [id, nm] of Object.entries(FB.vereine)) X.vereine[id] = nm;
     const da = new Set(X.seasons.map(s => s.y + '|' + s.lid));
     FB.seasons.forEach(s => { if (!da.has(s.y + '|' + s.lid)) X.seasons.push({ y: s.y, lid: s.lid, table: s.table, vr: s.vr, kumS: s.kumS, kumT: s.kumT, abbruch: s.abbruch, fe: s.fe, an: s.an }); });
@@ -701,6 +702,8 @@ const HOCH_ALT = {};
     // Vorlaeufer der Landes-/Bezirksligen (26.10.2026): Ebene 6 und 7 vor 2008, nur historische IDs
     ableiten(l => l.startsWith('h') && ligen[l].level === 6 && ligen[l].gebiet !== 'DDR' && ligen[l].firstYear < 2008, 5, 'Ebene 6 1989-2008');
     ableiten(l => l.startsWith('h') && ligen[l].level === 7 && ligen[l].gebiet !== 'DDR' && ligen[l].firstYear < 2008, 6, 'Ebene 7 1994-2008');
+    // Landesliga Bayern Nord 2008-12: Ebene 6 unter der Bayernliga (Ebene 5)
+    ableiten(l => l.startsWith('h') && ligen[l].level === 6 && ligen[l].gebiet !== 'DDR' && ligen[l].firstYear >= 2008, 5, 'Ebene 6 ab 2008');
     log(`Liga darueber (HOCH_ALT): ${Object.keys(HOCH_ALT).length} Ligen`);
 }
 

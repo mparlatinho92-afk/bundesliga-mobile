@@ -74,3 +74,13 @@ Pruefung `.claude/skills/run/hist_check.mjs` Punkt 4e3.
 Das ist ein Spielplan, kein Ergebnis – wer `!== ''` prüft, zählt ihn als gespielt (so passiert in der ersten Null-Zeilen-Messung).
 Nur Zahlen gelten (`/^\d+$/`, wie die Gegenprobe oben mit `isNaN`). Eine leere Tabelle lässt sich dann NICHT nachrechnen.
 Zeilen mit 0 Spielen zählen seit v0.8.228.75 als Jahr ohne Spiele (wie Wikipedia), Messung `tools/nullzeilen_fbde.cjs`.
+
+## Ergänzen statt Neulauf: Landesliga Bayern Nord und Süd 2004–2012 (23.12.2026)
+
+Ligen ohne eindeutigen Nachfolger bekommen eine eigene hist-ID (`HIST_LIGEN` in `tools/fbde_ebene58.mjs`) statt wegzufallen:
+`h5-bayernnord-`/`h5-bayernsued-landesliga` (2004–08) und `h6-bayernnord-`/`h6-bayernsued-landesliga` (ab 2008). **Süd 2008/09 fehlt
+bewusst:** die Quelle endet nach 4–5 Spieltagen (40 von 306 Spielen), f-archiv hat die Saison nicht. Nord 2008/09 steht ohne den letzten
+Spieltag drin (33 von 34 Spielen). Vor jeder neuen Liga die Spielzahl je Saison ansehen. **Ein voller Neulauf von `fbde_ebene58.mjs` verschiebt 33 fremde Zeilen, auch ohne jede Regeländerung** (Einheit
+Kamenz, Dynamo Dresden II, VfB Solingen) – der Abgleich läuft gegen inzwischen neuere Daten. Darum neue Ligen nur anhängen:
+`FBDE_NUR=<lid>,<lid> node tools/fbde_ebene58.mjs` (3 s statt 200 s, alle übrigen Zeilen unverändert), danach `historie_einbau.mjs` und
+`historie_neuaufbau_vergleich.cjs` (muss 0 ID-Wechsel melden).

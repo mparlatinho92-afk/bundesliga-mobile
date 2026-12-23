@@ -1,3 +1,10 @@
+﻿## v0.8.239 (23.12.2026)
+- NEU: Ligaverlauf nennt zu jeder Lücke den Grund (Liga nicht erfasst, Verein in keiner Tabelle, Doppelsaison)
+- NEU: Saison-Historie zeigt nicht-sportliche Abgänge auch vor dem Sim-Start (Rückzug, verschwunden)
+- NEU: Landesliga Bayern Nord und Süd 2004/05 bis 2011/12 (Süd ohne 2008/09)
+- FIX: Historische Saisons fehlten nach dem Import eines Spielstands
+- FIX: SV Memmelsdorf war auf zwei Vereine verteilt
+
 ## v0.8.238.2 (02.12.2026)
 - FIX: Saisonverlauf nutzt im Vollbild die ganze Breite und wird nach Fenster klein/groß nicht mehr riesig
 - FIX: Handy: Vereinsliste im Saisonverlauf nutzt den Platz, wenn die Aktionen eingeklappt sind
@@ -2248,6 +2255,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 
