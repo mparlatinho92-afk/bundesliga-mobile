@@ -23,8 +23,8 @@ const r = await page.evaluate(() => {
         const sollDn = ids.filter(id => Engine.teams[id] && (!Engine.teams[id].leagueId || lvl(Engine.teams[id].leagueId) > lvl(lid))).length;
         App.viewHistoryOffset = hIdx; App.viewArchivedSeason = null; App.matchdayViewIdx = null; App.tableView = 'gesamt';
         App.loadLeague(lid);
-        const istUp = document.querySelectorAll('#content tr.row-fix-up, #content tr.row-var-up').length;
-        const istDn = document.querySelectorAll('#content tr.row-fix-down, #content tr.row-var-down').length;
+        const istUp = document.querySelectorAll('#content tr.row-fix-up, #content tr.row-var-up:not([data-rele])').length;
+        const istDn = document.querySelectorAll('#content tr.row-fix-down, #content tr.row-var-down:not([data-rele])').length;
         aus.ligen++;
         if (istUp !== sollUp || istDn !== sollDn) {
             aus.falsch++;

@@ -37,8 +37,8 @@ const soll = await page.evaluate(() => {
     return out;
 });
 const lz = () => page.evaluate(() => ({
-    up: document.querySelectorAll('table.ltab tr.row-fix-up, table.ltab tr.row-var-up').length,
-    down: document.querySelectorAll('table.ltab tr.row-fix-down, table.ltab tr.row-var-down').length,
+    up: document.querySelectorAll('table.ltab tr.row-fix-up, table.ltab tr.row-var-up:not([data-rele])').length,
+    down: document.querySelectorAll('table.ltab tr.row-fix-down, table.ltab tr.row-var-down:not([data-rele])').length,
     rz: [...document.querySelectorAll('table.ltab td.inf .itxt')].filter(e => /^↘ (Rückzug|Zwangsabstieg|Platz an die Erste)/.test(e.textContent)).length,
     hinweis: (document.querySelector('#content .hist-tausch') || {}).textContent || '' }));
 const letzte = Math.max(...soll.map(s => s.h));
