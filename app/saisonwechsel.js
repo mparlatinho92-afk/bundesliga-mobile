@@ -7,7 +7,7 @@
 Object.assign(App, {
 
 // zu: eingeklappte Gruppen je Sortierung (Schlüssel = Liga-ID bzw. Art) – bleibt beim Blättern durch die Saisons
-_swOpt: { sort: 'liga', zu: { liga: {}, art: {}, meister: {}, vp: {}, gr: {} } },
+_swOpt: { sort: 'liga', zu: { liga: {}, art: {}, meister: {}, vp: {}, gr: {}, rel: {} } },
 
 // Bewegungen nach Saison y (Format „2025/26“) → { y, next, moves[] } oder null, wenn y nicht im Fenster liegt
 _swBewegungen: function(y) {
@@ -72,6 +72,17 @@ _swBewegungen: function(y) {
     return { y, next, moves, meister, vp, vorN, nachN, pokalDa: !!(pk && pk.entrants && (!pk.y || pk.y === next)) };
 },
 
+// JSON-Export einer gespielten Saison (Abschluss- und Wechsel-Bericht). Je Verein der Nettowechsel, „zusätzlicher Absteiger“ = down
+_swExport: function(y) {
+    const d = this._swBewegungen(y); if (!d) return null;
+    const TYP = { rele_up: 'up_rele', rele_down: 'down_rele', ama_down: 'down_amateur', ama_up: 'up_amateur' };
+    const nm = l => l ? ((Engine.leagues[l] || {}).name || l) : 'Amateurpokal', stats = {};
+    Object.keys(Engine.leagues).forEach(l => { if (d.vorN[l] || d.nachN[l]) stats[l] = { name: nm(l), target: Engine.leagues[l].target, old: d.vorN[l] || 0, new: d.nachN[l] || 0 }; });
+    const R = ((Engine.archive && Engine.archive.relegation) || []).find(r => r.y === y);
+    return { season: y, stats, relegation: (R && R.results) || [],
+        migrations: d.moves.map(m => ({ team: m.name, id: m.id, from: nm(m.von), to: nm(m.nach), toId: m.nach, type: TYP[m.art] || m.art, sortId: m.von })) };
+},
+
 _SW_ART: {
     up:        { t: 'Aufsteiger',              ic: '▲', c: 'var(--c-fix-up)' },
     rele_up:   { t: 'Aufstieg über Relegation', ic: '⇄', c: '#00bcd4' },
@@ -117,7 +128,11 @@ _swHtml: function(y, sortFest, fest) {
         return `<div class="sw-gruppe${z ? ' zu' : ''}" data-k="${k}" data-s="${sort}"><div class="sw-kopf" onclick="App._swKlapp(this)"><span class="sw-klapp">${z ? '▸' : '▾'}</span> ${txt} <span style="color:var(--muted);font-weight:normal">(${n})</span></div><div class="sw-inhalt">${inhalt}</div></div>`; };
     let body = '';
     const nachRang = (a, b) => (a.rang || 999) - (b.rang || 999) || a.name.localeCompare(b.name);
-    if (sort === 'liga') {
+    if (sort === 'rel') {
+        // Relegation der Saison y aus dem Archiv – dieselbe Darstellung wie im Saisonabschlussbericht (Nutzer 24.12.2026)
+        const R = ((Engine.archive && Engine.archive.relegation) || []).find(r => r.y === y);
+        body = R && (R.results || []).length ? this._releBericht(R.results) : '';
+    } else if (sort === 'liga') {
         const g = {};
         d.moves.forEach(m => (g[m.von || ''] = g[m.von || ''] || []).push(m));
         Object.keys(g).sort((a, b) => (a ? lvl(a) : 100) - (b ? lvl(b) : 100) || lname(a).localeCompare(lname(b)))
@@ -200,14 +215,14 @@ _swHtml: function(y, sortFest, fest) {
         const aus = ls.filter(l => { const lg = L(l), n = d.nachN[l] || 0, mn = lg.min != null ? lg.min : lg.target, mx = lg.max != null ? lg.max : lg.target; return n < mn || n > mx; }).length;
         return `<div class="sw-summe" style="text-align:left;margin:4px 0">Größe vor → nach dem Wechsel ${y} → ${d.next}, rein/raus nach Richtung (<span style="color:var(--c-fix-down)">▼</span> von oben, <span style="color:var(--c-fix-up)">▲</span> von unten, ⇆ Staffel), rechts das Band der Liga. ${aus ? `<b style="color:var(--c-var-down,#ff9800)">${aus} von ${ls.length} Ligen außerhalb ihres Bandes.</b>` : `Alle ${ls.length} Ligen im Band.`} Liga antippen = Vereine.</div>`; };
     if (fest) return `<div class="sw-reiter">${alleBtn}</div>` + (sort === 'gr' ? grInfo() : '') + body;
-    return `<div class="sw-leiste">${pfeil(i - 1, '◀')}<b class="sw-titel">${y} → ${d.next}</b>${pfeil(i + 1, '▶')}</div>`
+    return `<div class="sw-leiste">${pfeil(i - 1, '◀')}<b class="sw-titel">${y} → ${d.next}</b>${pfeil(i + 1, '▶')}<button class="btn sw-pfeil sw-json" style="white-space:nowrap" title="Saison ${y} als JSON-Datei herunterladen" onclick="App.exportSeasonReport('${y}')">JSON</button></div>`
         + `<div class="sw-summe">${summe}</div>`
-        + `<div class="sw-reiter">${sBtn('liga', 'Nach Liga')}${sBtn('art', 'Nach Art')}${sBtn('gr', 'Ligagrößen')}${sBtn('meister', 'Meister')}${sBtn('vp', 'Verbandspokal')}`
-        + `<button class="btn sw-sort sw-alle" style="margin-left:auto" onclick="App._swAlle('${y}', this)">${keys.length && keys.every(k => zu[k || '-']) ? '▾ Alle auf' : '▸ Alle zu'}</button></div>`
+        + `<div class="sw-reiter">${sBtn('rel', 'Relegation')}${sBtn('liga', 'Nach Liga')}${sBtn('art', 'Nach Art')}${sBtn('gr', 'Ligagrößen')}${sBtn('meister', 'Meister')}${sBtn('vp', 'Verbandspokal')}`
+        + (sort === 'rel' ? '' : alleBtn) + '</div>'
         + (sort === 'vp' ? `<div class="sw-summe" style="text-align:left;margin:4px 0">Qualifiziert für den DFB-Pokal ${d.next}: ${d.vp.length} Verbandspokal-Startplätze (Bayern, Niedersachsen und Westfalen je zwei). Der Verbandspokal selbst wird nicht ausgespielt, nur seine Sieger.</div>` : '')
         + (sort === 'gr' ? grInfo() : '')
         + (sort === 'meister' ? `<div class="sw-summe" style="text-align:left;margin:4px 0">${d.meister.length} Meister der Saison ${y}, daneben ihr Weg in die Saison ${d.next}.</div>` : '')
-        + (body || `<div style="padding:12px 4px;color:var(--muted);font-size:12px">${sort === 'vp' ? (d.pokalDa ? 'Keine Verbandspokal-Qualifikanten.' : 'Für diese Saison ist keine Pokal-Auslosung gespeichert.') : sort === 'meister' ? 'Keine Meister im Schnappschuss.' : 'Keine Ligabewegungen.'}</div>`);
+        + (body || `<div style="padding:12px 4px;color:var(--muted);font-size:12px">${sort === 'vp' ? (d.pokalDa ? 'Keine Verbandspokal-Qualifikanten.' : 'Für diese Saison ist keine Pokal-Auslosung gespeichert.') : sort === 'rel' ? 'Für diese Saison ist keine Relegation gespeichert.' : sort === 'meister' ? 'Keine Meister im Schnappschuss.' : 'Keine Ligabewegungen.'}</div>`);
 },
 
 // Eine Gruppe auf-/zuklappen (Kopf angetippt) – ohne Neuzeichnen, Zustand in _swOpt.zu

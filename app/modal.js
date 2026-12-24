@@ -3,7 +3,16 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.239.1 (aktuell) - 24.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.240 (aktuell) - 24.12.2026</div>
+                    <div>&#8226; FIX: Vergangene Saisons zeigen Relegationsplätze mit Farbe und Ausgang</div>
+                    <div>&#8226; NEU: Relegation im Saisonabschlussbericht neu gestaltet</div>
+                    <div>&#8226; NEU: Wechsel-Bericht zeigt die Relegation jeder gespielten Saison</div>
+                    <div>&#8226; NEU: JSON-Export im Wechsel-Bericht für jede gespielte Saison</div>
+                    <div>&#8226; FIX: JSON-Export nennt die abgeschlossene Saison und die richtigen Zielligen</div>
+                    <div>&#8226; NEU: Saison und Reiter bleiben nach dem Neuladen erhalten</div>
+                    <div>&#8226; FIX: Goldene Schrift im hellen Design lesbar</div>
+                    <div>&#8226; FIX: Überschrift und Reiter im Saisonabschlussbericht auf dem Handy nicht mehr abgeschnitten</div>
+                    <div class="font-bold text-slate-400">v0.8.239.1 - 24.12.2026</div>
                     <div>&#8226; NEU: Landesliga Bayern Süd 2008/09 komplett mit allen 306 Spielen</div>
                     <div>&#8226; FIX: Landesliga Bayern Nord 2008/09 mit letztem Spieltag und Punktabzug für Mönchröden</div>
                     <div class="font-bold text-slate-400">v0.8.239 - 23.12.2026</div>
@@ -1769,10 +1778,13 @@ showChangelog: function() {
     this.openModal('Changelog', html);
 },
 
-exportSeasonReport: function() {
-    const report = this._lastReport;
+// y = Saison, ohne y die zuletzt abgeschlossene. Immer aus den Schnappschüssen (_swExport): die Umzugsliste der Engine kennt spätere
+// Staffelausgleiche nicht und nannte bei einzelnen Vereinen die falsche Zielliga (24.12.2026).
+// Saison = die ABGESCHLOSSENE (nach dem Wechsel liefert getFormattedSeason schon die neue – so hieß die Datei bis 12/2026 falsch)
+exportSeasonReport: function(y) {
+    const H = Engine.history || [], report = H.length ? this._swExport(y || H[H.length - 1].year) : null;
     if(!report) return;
-    const season = Engine.getFormattedSeason();
+    const season = report.season;
     const data = { season: season, migrations: report.migrations, stats: report.stats, relegation: report.relegation };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -1789,6 +1801,27 @@ showRules: function() {
     this.openModal("Regelwerk", html, false);
 },
 
+// Reiter „Relegation“ im Saisonabschlussbericht: je Duell Heim | Ergebnis | Gast in festen Spalten, Sieger fett, darunter die Folge;
+// Direktaufsteiger gesammelt in einer Karte
+_releBericht: function(liste) {
+    const T = id => Engine.teams[id] || GAME_DATA.teams[id] || {}, esc = s => String(s).replace(/</g, '&lt;');
+    const wp = id => T(id).thumb ? `<img src="${T(id).thumb}" class="wp" loading="lazy">` : '';
+    const ART = { '1.BL/2.BL': ['Relegation Bundesliga', 'bleibt in der Bundesliga', 'steigt in die Bundesliga auf'],
+                  '2.BL/3.L': ['Relegation 2. Bundesliga', 'bleibt in der 2. Bundesliga', 'steigt in die 2. Bundesliga auf'],
+                  'Aufstieg 3.L': ['Aufstiegsspiele zur 3. Liga', 'steigt in die 3. Liga auf', 'steigt in die 3. Liga auf'] };
+    const duelle = liste.filter(r => r.hId && r.aId).map(r => {
+        const k = String(r.match).split(':')[0], a = ART[k] || [k, '', ''], m = /^(\d+:\d+) \(([^,]+), ([^)]+)\)(.*)$/.exec(r.result || '');
+        const seite = (id, c) => `<span class="rele-t ${c}${r.winnerId === id ? ' rele-w' : ''}" onclick="App.showSteckbrief('${id}')">${c === 'rele-h' ? '' : wp(id)}<span class="rele-n">${esc(T(id).name || id)}</span>${c === 'rele-h' ? wp(id) : ''}</span>`;
+        const folge = r.winnerId === r.hId ? a[1] : a[2];
+        return `<div class="rele-k" style="border-left-color:${r.color || 'gold'}"><div class="rele-kopf">${esc(a[0])}</div>
+            <div class="rele-p">${seite(r.hId, 'rele-h')}<b class="rele-e">${m ? m[1] : esc(r.result || '')}</b>${seite(r.aId, 'rele-a')}</div>
+            <div class="rele-fuss">${m ? `${m[2]} · ${m[3]}${m[4]}` : ''}${folge ? `${m ? ' – ' : ''}${esc(T(r.winnerId).name || r.winner)} ${folge}` : ''}</div></div>`;
+    }).join('');
+    const direkt = liste.filter(r => !(r.hId && r.aId));
+    return duelle + (direkt.length ? `<div class="rele-k" style="border-left-color:var(--c-fix-up)"><div class="rele-kopf">Direkt in die 3. Liga</div>`
+        + direkt.map(r => `<div class="rele-d"><span class="rele-t rele-w" onclick="App.showSteckbrief('${r.winnerId}')">${wp(r.winnerId)}<span class="rele-n">${esc(r.winner)}</span></span><span class="rele-l">${esc(r.match)}</span></div>`).join('') + '</div>' : '');
+},
+
 showSeasonEnd: function() {
     if(Engine.currentMatchday < Engine.totalMatchdays) {
         if(!confirm("Saison nicht beendet. Trotzdem abschließen?")) return;
@@ -1796,23 +1829,10 @@ showSeasonEnd: function() {
     const res = Engine.processSeasonTransition();
     Engine.saveGame();
 
-    const tThumb = id => { const s = id && (Engine.teams[id]?.thumb || GAME_DATA.teams[id]?.thumb); return s ? `<img src="${s}" width="20" height="20" style="object-fit:contain;vertical-align:middle;margin-right:5px;flex-shrink:0;">` : ''; };
-    let releHtml = "";
-    res.relegation.forEach(r => {
-        const isMatch = r.hId && r.aId;
-        releHtml += `<div class="relegation-card" style="border-left-color:${r.color||'gold'}">
-            <div style="font-size:12px;opacity:0.6;">${r.match}</div>
-            ${isMatch
-                ? `<div style="display:flex;align-items:center;gap:8px;margin:6px 0;">${tThumb(r.hId)}<b style="font-size:18px;">${r.result}</b>${tThumb(r.aId)}</div>`
-                : `<div style="font-size:18px;font-weight:bold;margin:4px 0;">${r.result}</div>`}
-            <div style="font-size:13px;">Sieger: ${tThumb(r.winnerId)}${r.winner}</div>
-        </div>`;
-    });
-
+    const releHtml = this._releBericht(res.relegation);
     // Ligabewegungen: dieselbe Ansicht wie ···-Menü → Saisonwechsel (app/saisonwechsel.js, sortiert, Saisonwähler)
     const logHtml = `<div id="sw-box" class="sw-box">${this._swHtml()}</div>`;
 
-    this._lastReport = res;
     // Ligagrößen: vorher → nachher je Liga mit Zu-/Abfluss nach Richtung und Band (app/saisonwechsel.js, Reiter „Ligagrößen“)
     const statsHtml = "<div style='text-align:right;margin-bottom:8px;'><button class='btn btn-info' onclick='App.exportSeasonReport()'>⬇ JSON Export</button></div>"
         + `<div class="sw-box" data-fest="gr">${this._swHtml(null, 'gr', true)}</div>`;
@@ -1823,7 +1843,7 @@ showSeasonEnd: function() {
         <div id="view-log" style="display:none;">${logHtml}</div>
         <div id="view-stats" style="display:none;">${statsHtml}</div>
     `;
-    this.openModal("Saisonabschlussbericht", null, true);
+    this.openModal("Saison\u00ADabschluss\u00ADbericht", null, true);   // weiche Trennstellen fürs Handy
     this.updateStatus();
     this.loadLeague(this.activeLeague);
 },
@@ -2515,7 +2535,7 @@ showSteckbrief: function(teamId) {
         + `</div></div>` : '';
 
     const anyBadge = rows.some(r => r.badges.length);
-    const legend = anyBadge ? `<span style="font-size:9px;font-weight:normal"><span style="color:#ffd700">M</span> <span style="color:#4caf50">N↑</span> <span style="color:#f44336">A↓</span> <span style="color:#ff9800">R</span> <span style="color:#9c6af7">P</span></span>` : '';
+    const legend = anyBadge ? `<span style="font-size:9px;font-weight:normal"><span style="color:var(--c-gold)">M</span> <span style="color:#4caf50">N↑</span> <span style="color:#f44336">A↓</span> <span style="color:#ff9800">R</span> <span style="color:#9c6af7">P</span></span>` : '';
     // SAISON-HISTORIE kompakt paginiert (Seiten 1,2,3 …) statt alle Zeilen am Stück
     this._sbHist = { rows: sorted, page: 0, per: 12, team: teamId };
     const histPages = Math.max(1, Math.ceil(sorted.length / this._sbHist.per));
@@ -3043,7 +3063,7 @@ _sbVerlaufToggle: function(on) {
 // Eine Zeile der Steckbrief-Saison-Historie (wiederverwendbar: Erst-Render + Pager)
 _sbHistRowHtml: function(r) {
     const LC = {1:'#cc0000',2:'#cc4400',3:'#bb7700',4:'#446600',5:'#1a7a35',6:'#006688',7:'#1a4fa8',8:'#555',99:'#777'};
-    const BC = { M:'#ffd700', N:'#4caf50', A:'#f44336', R:'#ff9800', P:'#9c6af7' };
+    const BC = { M:'var(--c-gold)', N:'#4caf50', A:'#f44336', R:'#ff9800', P:'#9c6af7' };
     const BA = { N:'↑', A:'↓' };
     const lv = GAME_DATA.leagues[r.leagueId]?.level || (this._archLevelOf ? this._archLevelOf(r.leagueId) : 99);   // historische Ligen haben keine GAME_DATA-Ebene
     const bg = r.isCurrent ? 'var(--row-cur-bg)' : '';

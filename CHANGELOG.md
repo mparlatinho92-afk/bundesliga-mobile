@@ -1,4 +1,14 @@
-﻿## v0.8.239.1 (24.12.2026)
+﻿## v0.8.240 (24.12.2026)
+- FIX: Vergangene Saisons zeigen Relegationsplätze mit Farbe und Ausgang
+- NEU: Relegation im Saisonabschlussbericht neu gestaltet
+- NEU: Wechsel-Bericht zeigt die Relegation jeder gespielten Saison
+- NEU: JSON-Export im Wechsel-Bericht für jede gespielte Saison
+- FIX: JSON-Export nennt die abgeschlossene Saison und die richtigen Zielligen
+- NEU: Saison und Reiter bleiben nach dem Neuladen erhalten
+- FIX: Goldene Schrift im hellen Design lesbar
+- FIX: Überschrift und Reiter im Saisonabschlussbericht auf dem Handy nicht mehr abgeschnitten
+
+## v0.8.239.1 (24.12.2026)
 - NEU: Landesliga Bayern Süd 2008/09 komplett mit allen 306 Spielen
 - FIX: Landesliga Bayern Nord 2008/09 mit letztem Spieltag und Punktabzug für Mönchröden
 
@@ -2259,6 +2269,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

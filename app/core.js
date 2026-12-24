@@ -100,7 +100,7 @@ const App = {
         else if (saved === '__aufstieg__') { this.showAufstieg(); }
         else if (saved === '__amdm__' && this.showAmateurDM) { this.showAmateurDM(); }
         else if (saved === '__pyramide__') { this.showPyramide(); }
-        else if (saved && (Engine.leagues[saved] || this._histLeague(saved))) { this.loadLeague(saved); }
+        else if (saved && (Engine.leagues[saved] || this._histLeague(saved))) { this._ansichtHolen(saved); this.loadLeague(saved); }
         else { this.loadLeague(first); }
         this.updateStatus();
         // Reload mitten in einer Live-Konferenz (depth 4): mit denselben vorsimulierten Daten neu öffnen
