@@ -20,6 +20,8 @@ const auf = async id => {
 const s = await auf('1fcschweinfurt05_17');
 soll(/^Lücken\n2020\/21 · Doppelsaison 2019–21[^\n]*$/.test(s.liste), 'Schweinfurt 05: einzige Lücke ist die Doppelsaison: ' + JSON.stringify(s.liste));
 soll(s.raus.includes('2003/04 raus'), 'Schweinfurt 05: 2003/04 kein sportlicher Abstieg: ' + s.raus);
+const p = await auf('fcpipinsried_49');   // Landesliga Süd 2008/09 aus FuPa (tools/fupa_pdf.json)
+soll(/Lücken/.test(p.liste) && !/2008\/09/.test(p.liste), 'Pipinsried: 2008/09 ist keine Lücke mehr');
 const w = await auf('wuerzburgerfv04_37');
 soll(/Verein in keiner Tabelle/.test(w.liste) && /Liga nicht erfasst/.test(w.liste), 'Würzburger FV: beide Gründe (Verein fehlt / Liga fehlt)');
 // Stichprobe: 25 Spielvereine quer durch die Pyramide, jede Lücke mit Grund, kein Querscrollen
