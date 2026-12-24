@@ -22,7 +22,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Bundesliga Mobile v0.8.240</title>
+    <title>Bundesliga Mobile v0.8.241</title>
     <!-- Homescreen-Icon / PWA (Android + iOS) -->
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -89,7 +89,7 @@
            breite Wappen werden eingepasst statt die Spalte zu sprengen (keine
            dominanten Einzelwappen / "Pandora"). */
         img.wp   { width: 40px; height: 32px; object-fit: contain; vertical-align: middle; }
-        img.wp-s { width: 38px; height: 24px; object-fit: contain; object-position: center; vertical-align: middle; flex-shrink: 0; }
+        i.wp-s { display: inline-block; } img.wp-s, i.wp-s { width: 38px; height: 24px; object-fit: contain; object-position: center; vertical-align: middle; flex-shrink: 0; }
         td.wpc { width: 1%; white-space: nowrap; padding: 3px 6px; text-align: center; }
         td.tm  { padding-left: 6px; }
         #league-title { margin: 0; min-width: 0; flex: 1 1 auto; font-size: clamp(15px, 2.2vw, 20px); display: flex; align-items: center; overflow: hidden; }
@@ -171,6 +171,11 @@
             .sw-zeile { flex-wrap:wrap; }
             .sw-ziel { max-width:none; flex:1 1 100%; padding-left:24px; text-align:left; }
             .sw-von { display:inline; }
+        }
+        @media (min-width:769px) and (pointer:fine) {   /* Desktop: Ziel direkt neben dem Verein, Liste mittig (Nutzer 24.12.2026: Lücke) */
+            .sw-gruppe { max-width:760px; margin-left:auto; margin-right:auto; }
+            .sw-zeile { gap:8px; } .sw-zeile .sw-name, .sw-gr-kopf .sw-name { flex:0 0 235px; }
+            .sw-liga { width:200px; } .sw-ziel { flex:1 1 0; max-width:none; text-align:left; }
         }
         .dots-item:hover { background: #2a2a3a; }
         .dots-item.dots-danger { color: #f88; }
@@ -353,11 +358,11 @@
         .rele-t img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; } .rele-w { font-weight: bold; }
         .rele-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
         .rele-e { font-size: 20px; min-width: 52px; text-align: center; } .rele-p + .rele-fuss { text-align: center; }
-        .rele-d { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; } .rele-l { flex-shrink: 0; }
+        .rele-d { display: grid; grid-template-columns: minmax(0,1fr) 52px minmax(0,1fr); align-items: center; gap: 12px; padding: 4px 0; } .rele-auf { text-align: center; color: var(--c-fix-up); }
         @media (max-width: 600px) {   /* Handy: Wappen über dem Namen, Name bricht um statt abzuschneiden */
-            .rele-p { align-items: start; gap: 8px; } .rele-e { line-height: 24px; }
+            .rele-k { padding: 10px; } .rele-p { align-items: start; gap: 2px; } .rele-e { line-height: 24px; min-width: 44px; }
             .rele-p .rele-t { flex-direction: column; text-align: center; justify-content: flex-start; gap: 4px; } .rele-p .rele-h { flex-direction: column-reverse; justify-content: flex-end; }
-            .rele-n { white-space: normal; overflow-wrap: anywhere; max-width: 100%; font-size: 14px; } .rele-l { max-width: 45%; text-align: right; flex-shrink: 1; }
+            .rele-n { white-space: normal; overflow-wrap: anywhere; max-width: 100%; font-size: 13px; } .rele-d { grid-template-columns: minmax(0,1.5fr) 16px minmax(0,1fr); gap: 6px; } .rele-d .rele-t { gap: 5px; }
         }
         .stat-table th { background: #222; }
         .stat-table td { border-bottom: 1px solid #333; padding: 8px; }
@@ -433,6 +438,21 @@
         /* Stat-Ansichten (Sieger/Relegation): Liste + Rangliste/Bilanz nebeneinander (Desktop) */
         .statcols { display: flex; align-items: flex-start; }
         .statcols-main { flex: 1; overflow: hidden; min-width: 0; }
+        /* Relegations-Ansicht (Nutzer 24.12.2026: „riesige Lücke … Bilanz hängt am Rand wie abgeschnitten“): begrenzte Breite, mittig,
+           Heim | Ergebnis | Gast wie die Spielliste, Bilanz als eigene Karte daneben */
+        .rel-view { max-width: 1080px; margin: 0 auto; padding: 14px; gap: 18px; box-sizing: border-box; }
+        .rel-view .statcols-side { width: 28%; max-width: 280px; min-width: 210px; box-sizing: border-box; padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
+        .sg-view { max-width: 820px; } .rel-view.sg-view .statcols-side { min-width: 250px; } .sg-view th:first-child, .sg-view td.sg-saison { width: 84px; box-sizing: border-box; white-space: nowrap; }
+        .rel-s { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--border); }
+        .rel-y { width: 66px; flex-shrink: 0; font-size: 12px; font-weight: bold; color: var(--muted); }
+        .rel-ds { flex: 1; min-width: 0; }
+        .rel-d { display: grid; grid-template-columns: minmax(0,1fr) 104px minmax(0,1fr); align-items: center; gap: 10px; padding: 3px 0; font-size: 13px; }
+        .rel-t { display: flex; align-items: center; gap: 7px; min-width: 0; cursor: pointer; } .rel-t:hover .rel-n { text-decoration: underline; }
+        .rel-h { flex-direction: row-reverse; } .rel-t img, .rel-t i { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
+        .rel-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .rel-l { font-size: 10px; color: var(--muted); flex-shrink: 0; font-weight: normal; } .rel-w { color: var(--c-gold); font-weight: bold; }
+        .rel-e { text-align: center; } .rel-e b { display: block; font-size: 15px; } .rel-e small { display: block; font-size: 10px; color: var(--muted); }
+        .rel-auf { color: #4caf50; font-weight: bold; } .rel-dir { color: var(--muted); font-size: 12px; }
         .statcols-side { width: 190px; flex-shrink: 0; padding: 12px; border-left: 1px solid var(--border); background: var(--panel-3); }
 
         /* Liga-Navigation (live + Archiv): Knöpfe erben die Seitenschrift – <button> fiel sonst auf Arial zurück (breiter
@@ -597,6 +617,9 @@
             /* Stat-Ansichten mobil: Rangliste/Bilanz unter die Liste stapeln statt schmale Spalten zu quetschen */
             .statcols { display: block; }
             .statcols-side { width: auto; border-left: none; border-top: 1px solid var(--border); }
+            .rel-view { padding: 8px; } .sg-view th:first-child, .sg-view td.sg-saison { width: 62px; } .rel-view .statcols-side, .rel-view.sg-view .statcols-side { width: auto; min-width: 0; max-width: none; margin-top: 12px; }
+            .rel-s { display: block; padding: 7px 2px; } .rel-y { width: auto; text-align: center; font-size: 11px; }
+            .rel-d { grid-template-columns: minmax(0,1fr) 84px minmax(0,1fr); gap: 6px; } .rel-l { display: none; }
             .fdot { width: 6px; height: 6px; }
             .pokal-teiln-liga { min-width: calc(50% - 8px); flex: 0 0 calc(50% - 8px); }
             .pokal-teiln.mit-stand .pokal-teiln-liga { flex: 1 1 100%; }   /* Häkchen „Stand zeigen“: Rundenmarke braucht Platz, sonst nur „F…“ */
@@ -959,7 +982,7 @@
 <script src="game_engine.js"></script>
 <script src="app/save_worker.js"></script>
 <script>
-    const VERSION = '0.8.240';
+    const VERSION = '0.8.241';
 </script>
 <script src="app/dfb_logo.js"></script>
 <script src="app/core.js"></script>

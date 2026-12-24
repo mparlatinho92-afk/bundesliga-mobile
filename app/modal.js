@@ -3,7 +3,14 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.240 (aktuell) - 24.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.241 (aktuell) - 24.12.2026</div>
+                    <div>&#8226; FIX: Relegationsbilanz zählt nur noch Vereine, die in der jeweiligen Saison in dieser Liga spielten, und nur ihre Duelle für diese Liga</div>
+                    <div>&#8226; NEU: Relegations-Ansicht und Siegerliste mit neuem Layout – Ergebnis zwischen den Vereinen, Bilanz und Rangliste als eigene Karte</div>
+                    <div>&#8226; NEU: Saisonwechsel und Abschlussbericht ohne große Lücke – Ziel-Liga steht direkt neben dem Verein</div>
+                    <div>&#8226; FIX: Lange Vereinsnamen im Abschlussbericht brechen am Handy nicht mehr mitten im Wort um</div>
+                    <div>&#8226; FIX: Fünf Vereine in alten Aufstiegsrunden hatten keinen Namen (z. B. VfL Wolfsburg II, TuS Koblenz)</div>
+                    <div>&#8226; FIX: Geteilte Saisons (nur Meister- oder Abstiegsrunde) stellen keine Punkterekorde mehr, der Wert je Spiel steht daneben</div>
+                    <div class="font-bold text-slate-400">v0.8.240 - 24.12.2026</div>
                     <div>&#8226; FIX: Vergangene Saisons zeigen Relegationsplätze mit Farbe und Ausgang</div>
                     <div>&#8226; NEU: Relegation im Saisonabschlussbericht neu gestaltet</div>
                     <div>&#8226; NEU: Wechsel-Bericht zeigt die Relegation jeder gespielten Saison</div>
@@ -1802,7 +1809,7 @@ showRules: function() {
 },
 
 // Reiter „Relegation“ im Saisonabschlussbericht: je Duell Heim | Ergebnis | Gast in festen Spalten, Sieger fett, darunter die Folge;
-// Direktaufsteiger gesammelt in einer Karte
+// Direktaufsteiger gesammelt in einer Karte, in denselben Spalten (Verein | ▲ | Liga)
 _releBericht: function(liste) {
     const T = id => Engine.teams[id] || GAME_DATA.teams[id] || {}, esc = s => String(s).replace(/</g, '&lt;');
     const wp = id => T(id).thumb ? `<img src="${T(id).thumb}" class="wp" loading="lazy">` : '';
@@ -1819,7 +1826,7 @@ _releBericht: function(liste) {
     }).join('');
     const direkt = liste.filter(r => !(r.hId && r.aId));
     return duelle + (direkt.length ? `<div class="rele-k" style="border-left-color:var(--c-fix-up)"><div class="rele-kopf">Direkt in die 3. Liga</div>`
-        + direkt.map(r => `<div class="rele-d"><span class="rele-t rele-w" onclick="App.showSteckbrief('${r.winnerId}')">${wp(r.winnerId)}<span class="rele-n">${esc(r.winner)}</span></span><span class="rele-l">${esc(r.match)}</span></div>`).join('') + '</div>' : '');
+        + direkt.map(r => `<div class="rele-d"><span class="rele-t rele-h rele-w" onclick="App.showSteckbrief('${r.winnerId}')"><span class="rele-n">${esc(r.winner)}</span>${wp(r.winnerId)}</span><span class="rele-auf">▲</span><span class="rele-l">${esc(r.match)}</span></div>`).join('') + '</div>' : '');
 },
 
 showSeasonEnd: function() {

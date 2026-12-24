@@ -1845,7 +1845,7 @@ _renderSiegerliste: function(lid) {
     const teil = this._teilnehmerLiga([lid], this._navSaison());   // Archiv lädt noch → null, die Chronik zieht nach
     const rankHtml = top.map((v, i) => `<div class="${teil && teil.has(v.id) ? 'akt-row' : ''}" style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px;">
         <span style="opacity:0.4;width:14px;text-align:right;flex-shrink:0;">${i+1}.</span>
-        ${v.thumb?`<img src="${v.thumb}" width="16" height="16" style="object-fit:contain;flex-shrink:0;">`:''}
+        ${v.thumb?`<img src="${v.thumb}" width="16" height="16" style="object-fit:contain;flex-shrink:0;">`:'<i style="width:16px;flex-shrink:0"></i>'}
         <span onclick="App.showSteckbrief('${v.id}')" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">${v.name}</span>
         <span style="color:var(--c-gold);font-weight:bold;flex-shrink:0;">${v.count}×</span>
     </div>`).join('') || '<div style="opacity:0.4;font-size:11px">–</div>';
@@ -1854,7 +1854,7 @@ _renderSiegerliste: function(lid) {
     const header = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 15px;background:var(--panel-2);border-bottom:1px solid var(--border);"><span id="sieger-count" style="opacity:0.5;font-size:12px;">…</span>${this._aktLegende(this._navSaison())}<div style="flex:1;"></div>${sortBtn}</div>`;
 
     // Volle Meister-Chronik async aus IndexedDB (Fallback: gekappte Archiv-Chronik) → _fillSiegerChronik nach Insert
-    return header + `<div class="statcols">
+    return header + `<div class="statcols rel-view sg-view">
         <div class="statcols-main"><table><thead><tr><th>Saison</th><th>Sieger</th></tr></thead><tbody id="sieger-chron"><tr><td colspan="2" style="opacity:0.5;padding:12px">Chronik lädt…</td></tr></tbody></table></div>
         <div class="statcols-side">
             <div style="font-size:10px;opacity:0.4;letter-spacing:1px;margin-bottom:8px;">RANGLISTE</div>
@@ -1883,7 +1883,7 @@ _fillSiegerChronik: function(lid) {
         entries.sort((a, b) => sort === 'desc' ? yr(b.season) - yr(a.season) : yr(a.season) - yr(b.season));
         const cnt = document.getElementById('sieger-count'); if (cnt) cnt.textContent = entries.length + ' Einträge';
         tb.innerHTML = entries.length
-            ? entries.map(e => `<tr${teil.has(e.id) ? ' class="akt"' : ''}><td class="sg-saison" onclick="App._siegerSaisonGo('${lid}','${e.season}')" title="Abschlusstabelle ${e.season}">${e.season}</td><td style="display:flex;align-items:center;gap:8px;">${e.thumb?`<img src="${e.thumb}" class="wp-s" loading="lazy">`:''}<span onclick="App.showSteckbrief('${e.id}')" style="cursor:pointer" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">${e.name}</span>${e.st ? `<span style="color:var(--muted);font-size:11px">${e.st}</span>` : ''}${e.auf ? `<span style="color:${e.auf.farbe};font-size:11px;white-space:nowrap;margin-left:auto;padding-left:8px"${e.auf.tip ? ` title="${e.auf.tip.replace(/"/g, '&quot;')}"` : ''}>${e.auf.txt}${e.auf.tip ? ' <span style="opacity:0.6">ℹ</span>' : ''}</span>` : ''}</td></tr>`).join('')
+            ? entries.map(e => `<tr${teil.has(e.id) ? ' class="akt"' : ''}><td class="sg-saison" onclick="App._siegerSaisonGo('${lid}','${e.season}')" title="Abschlusstabelle ${e.season}">${e.season}</td><td style="display:flex;align-items:center;gap:8px;">${e.thumb?`<img src="${e.thumb}" class="wp-s" loading="lazy">`:'<i class="wp-s"></i>'}<span onclick="App.showSteckbrief('${e.id}')" style="cursor:pointer" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">${e.name}</span>${e.st ? `<span style="color:var(--muted);font-size:11px">${e.st}</span>` : ''}${e.auf ? `<span style="color:${e.auf.farbe};font-size:11px;white-space:nowrap;margin-left:auto;padding-left:8px"${e.auf.tip ? ` title="${e.auf.tip.replace(/"/g, '&quot;')}"` : ''}>${e.auf.txt}${e.auf.tip ? ' <span style="opacity:0.6">ℹ</span>' : ''}</span>` : ''}</td></tr>`).join('')
             : '<tr><td colspan="2" style="opacity:0.5;padding:12px">Keine Daten</td></tr>';
     };
     const teilP = this._teilnehmerLigaAsync([lid], this._navSaison());
@@ -2157,37 +2157,41 @@ _ewRegler: function(tabId) {   // tabId: Standard 'ew-tab', Amateurpokal 'ap-ew'
     lage();
 },
 
-// Relegations-Ansicht: BILANZ (Summen) synchron, Saison-für-Saison-Chronik async aus IndexedDB
-_renderRelegation: function(lid) {
-    const sort = this._siegerSort || 'desc';
-    // BILANZ (ALL-TIME) synchron: Team-Set aus der (gekappten) Chronik, Zahlen aus relStats
-    const relS = (Engine.archive && Engine.archive.relStats) || {};
-    const capped = (Engine.archive && Engine.archive.relegation) || [];
-    const relIds = new Set();
-    capped.forEach(s => (s.results || []).forEach(e => { if ((e.lH === lid || e.lA === lid || e.lW === lid) && e.hId && e.aId) { relIds.add(e.hId); relIds.add(e.aId); } }));
-    const topRel = [...relIds].map(id => ({ id, played: (relS[id] || {}).played || 0, won: (relS[id] || {}).won || 0, lost: (relS[id] || {}).lost || 0 }))
-        .filter(r => r.played > 0).sort((a, b) => b.played - a.played || b.won - a.won).slice(0, 8);
-    const relRankHtml = topRel.map((v, i) => {
+// BILANZ der Relegations-Ansicht aus derselben Chronik wie die Liste (Nutzer 24.12.2026: „die Regionalliga Nord hat 6x 1860 München“).
+// Ein Verein zählt nur für die Liga, in der er in DIESER Saison spielte (lH/lA) – vorher standen auch die Gegner drin, dazu mit ihren
+// Duellen aus allen Ligen (relStats; der Steckbrief zeigt sie weiter). Alte Aufstiegsduelle ohne bekannte Herkunftsliga tragen das
+// Aufstiegsziel als Liga (_seedHistory): dort spielte der Verein gerade nicht, sie zählen hier nicht.
+_relBilanzHtml: function(seasons, lid) {
+    const B = {};
+    const zaehl = (e, id, l) => { if (l !== lid || (e.aufstieg && l === e.lW)) return;
+        const r = B[id] || (B[id] = { id, played: 0, won: 0, lost: 0 }); r.played++; e.winnerId === id ? r.won++ : r.lost++; };
+    seasons.forEach(s => s.results.forEach(e => { if (e.hId && e.aId) { zaehl(e, e.hId, e.lH); zaehl(e, e.aId, e.lA); } }));
+    const top = Object.values(B).sort((a, b) => b.played - a.played || b.won - a.won).slice(0, 8);
+    return top.map((v, i) => {
         const nm = (Engine.teams[v.id] || GAME_DATA.teams[v.id] || {}).name
             || (typeof HISTORIC_CLUBS !== 'undefined' && HISTORIC_CLUBS[v.id])
             || (typeof AUFSTIEG_SEED !== 'undefined' && (AUFSTIEG_SEED.vereine || {})[v.id]) || v.id;
         const th = (Engine.teams[v.id] || GAME_DATA.teams[v.id] || {}).thumb;
         return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px;">
             <span style="opacity:0.4;width:14px;text-align:right;flex-shrink:0;">${i+1}.</span>
-            ${th?`<img src="${th}" width="16" height="16" style="object-fit:contain;flex-shrink:0;">`:''}
+            ${th?`<img src="${th}" width="16" height="16" style="object-fit:contain;flex-shrink:0;">`:'<i style="width:16px;flex-shrink:0"></i>'}
             <span onclick="App.showSteckbrief('${v.id}')" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">${nm}</span>
             <span style="flex-shrink:0;font-weight:bold;" title="${v.played} Teilnahmen: ${v.won} gewonnen / ${v.lost} verloren"><span style="color:var(--text)">${v.played}×</span> <span style="color:#4caf50;font-size:11px">${v.won}↑</span> <span style="color:#f44336;font-size:11px">${v.lost}↓</span></span>
         </div>`;
-    }).join('');
+    }).join('') || '<div style="opacity:0.4;font-size:11px">–</div>';
+},
 
+// Relegations-Ansicht: Gerüst; Chronik und Bilanz füllt _fillRelegationChronik async aus IndexedDB
+_renderRelegation: function(lid) {
+    const sort = this._siegerSort || 'desc';
     const sortBtn = `<button onclick="App._toggleSiegerSort()" class="btn" style="padding:3px 10px;font-size:12px;">${sort === 'desc' ? '▼ Neueste zuerst' : '▲ Älteste zuerst'}</button>`;
     const header = `<div style="display:flex;align-items:center;gap:8px;padding:8px 15px;background:var(--panel-2);border-bottom:1px solid var(--border);"><span id="rel-count" style="opacity:0.5;font-size:12px;">…</span><div style="flex:1;"></div>${sortBtn}</div>`;
 
-    return header + `<div class="statcols">
+    return header + `<div class="statcols rel-view">
         <div class="statcols-main" id="rel-chron"><div style="padding:12px;opacity:0.5">Chronik lädt…</div></div>
         <div class="statcols-side">
-            <div style="font-size:10px;opacity:0.4;letter-spacing:1px;margin-bottom:8px;">BILANZ (ALL-TIME)</div>
-            ${relRankHtml || '<div style="opacity:0.4;font-size:11px">–</div>'}
+            <div style="font-size:10px;opacity:0.4;letter-spacing:1px;margin-bottom:8px;" title="Nur Vereine, die in der jeweiligen Saison in dieser Liga spielten, und nur ihre Duelle für diese Liga">BILANZ (ALL-TIME)</div>
+            <div id="rel-bilanz"></div>
         </div>
     </div>`;
 },
@@ -2208,12 +2212,9 @@ _fillRelegationChronik: function(lid) {
     };
     const ligaOf = l => l ? this._ligaShort(l) : '';   // Aufstiegsduelle kennen die abgebende Liga nicht
     const yr = s => parseInt((s || '').split('/')[0]) || 0;
-    const teamChip = (id, lFrom, y) => {
-        const thumb = (Engine.teams[id] || GAME_DATA.teams[id] || {}).thumb;
-        return `<span onclick="App.showSteckbrief('${id}')" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;min-width:0" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">`
-            + `${thumb?`<img src="${thumb}" width="16" height="16" style="object-fit:contain;flex-shrink:0">`:''}`
-            + `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nameOf(id, y)}</span>`
-            + (ligaOf(lFrom) ? `<span style="opacity:0.45;font-size:10px;flex-shrink:0">${ligaOf(lFrom)}</span>` : '') + '</span>';
+    const team = (id, l, y, cls) => {
+        const thumb = (Engine.teams[id] || GAME_DATA.teams[id] || {}).thumb, liga = ligaOf(l);
+        return `<span class="rel-t ${cls}" onclick="App.showSteckbrief('${id}')">${thumb ? `<img src="${thumb}" alt="">` : '<i></i>'}<span class="rel-n">${nameOf(id, y)}</span>${liga ? `<span class="rel-l">${liga}</span>` : ''}</span>`;
     };
     const render = (rel) => {
         if (document.getElementById('rel-chron') !== el) return; // Ansicht inzwischen gewechselt
@@ -2223,27 +2224,16 @@ _fillRelegationChronik: function(lid) {
             .filter(s => s.results.length)
             .sort((a, b) => sort === 'desc' ? yr(b.y) - yr(a.y) : yr(a.y) - yr(b.y));
         const cnt = document.getElementById('rel-count'); if (cnt) cnt.textContent = seasons.length + ' Saison' + (seasons.length === 1 ? '' : 's') + ' mit Relegation';
+        const bil = document.getElementById('rel-bilanz'); if (bil) bil.innerHTML = this._relBilanzHtml(seasons, lid);
         if (!seasons.length) { el.innerHTML = '<div style="padding:20px;opacity:0.5;">Noch keine Relegationsdaten (greift ab dieser Version prospektiv).</div>'; return; }
-        let body = '';
-        seasons.forEach(s => {
-            let rows = '';
-            s.results.forEach(e => {
-                const win = e.winnerId;
-                if (e.hId && e.aId) {
-                    const homeWin = win === e.hId;
-                    const h = `<span style="${homeWin?'color:var(--c-gold);font-weight:bold':''}">${teamChip(e.hId, e.lH, s.y)}</span>`;
-                    const a = `<span style="${!homeWin?'color:var(--c-gold);font-weight:bold':''}">${teamChip(e.aId, e.lA, s.y)}</span>`;
-                    rows += `<div style="display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12px;flex-wrap:wrap">
-                        <span style="flex:1;min-width:0;display:flex;align-items:center;gap:6px">${h}<span style="opacity:0.4">vs</span>${a}</span>
-                        <span style="flex-shrink:0;font-weight:bold;color:var(--text)">${e.result || ''}</span></div>`;
-                } else {
-                    rows += `<div style="display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12px">
-                        <span style="flex:1;min-width:0;display:flex;align-items:center;gap:6px"><span style="color:#4caf50;font-weight:bold">${teamChip(win, e.lW, s.y)}</span></span>
-                        <span style="flex-shrink:0;color:var(--muted)">${e.result || e.match || ''}</span></div>`;
-                }
-            });
-            body += `<div style="padding:6px 15px;border-bottom:1px solid var(--border)"><div style="font-size:11px;font-weight:bold;opacity:0.6;margin-bottom:2px">${s.y}</div>${rows}</div>`;
-        });
+        // Aufbau wie die Spielliste: Heim | Ergebnis | Gast, Gesamtstand groß, Hin-/Rückspiel und Elfmeterschießen klein darunter
+        const body = seasons.map(s => `<div class="rel-s"><div class="rel-y">${s.y}</div><div class="rel-ds">${s.results.map(e => {
+            const win = e.winnerId;
+            if (!e.hId || !e.aId) return `<div class="rel-d">${team(win, e.lW, s.y, 'rel-h rel-auf')}<span class="rel-e rel-auf">▲</span><span class="rel-dir">${(e.result || e.match || '').replace(/^▲\s*/, '')}</span></div>`;
+            const her = l => e.aufstieg && l === e.lW ? '' : l;   // Herkunftsliga unbekannt: dort steht das Aufstiegsziel (_seedHistory)
+            const m = (e.result || '').match(/^\s*(\d+:\d+)\s*(.*)$/);
+            return `<div class="rel-d">${team(e.hId, her(e.lH), s.y, 'rel-h' + (win === e.hId ? ' rel-w' : ''))}<span class="rel-e"><b>${m ? m[1] : e.result || '–'}</b>${m && m[2] ? `<small>${m[2]}</small>` : ''}</span>${team(e.aId, her(e.lA), s.y, win === e.aId ? 'rel-w' : '')}</div>`;
+        }).join('')}</div></div>`).join('');
         el.innerHTML = body;
     };
     if (typeof IDBStore !== 'undefined') IDBStore.getRelegation().then(render).catch(() => render(null));

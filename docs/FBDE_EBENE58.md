@@ -85,3 +85,5 @@ der letzte Spieltag, ebenfalls aus FuPa ergänzt (samt 3 Punkten Abzug für Mön
 Kamenz, Dynamo Dresden II, VfB Solingen) – der Abgleich läuft gegen inzwischen neuere Daten. Darum neue Ligen nur anhängen:
 `FBDE_NUR=<lid>,<lid> node tools/fbde_ebene58.mjs` (3 s statt 200 s, alle übrigen Zeilen unverändert), danach `historie_einbau.mjs` und
 `historie_neuaufbau_vergleich.cjs` (muss 0 ID-Wechsel melden).
+
+**Geteilte Saisons (24.12.2026):** Tabellen mit `vr`, die nur die Meister-/Abstiegsrunde enthalten (< 26 Spiele, 20 Saisons, z. B. Regionalliga Nord 2021/22), zählen in den Rekorden nur je Spiel (Art `m`). Ändert sich, WELCHE Saisons zählen, `_REC_REGEL` erhöhen – sonst behalten alte Spielstände den falschen Wert. Prüfung `rekorde_geteilt_check.mjs`.

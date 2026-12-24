@@ -896,6 +896,7 @@ const Engine = {
     STR_AUF_3: -8, STR_AB_3: 0,  // negativ = Bonus: Regionalliga-Meister kommen in der 3. Liga sonst kaum an (echt bleiben 78 % im 1. Jahr)
     STR_AUF_4: 0, STR_AB_4: 0,
     STR_AUF_5: -3, STR_AB_5: 0,
+    STR_AUF_6: 8, STR_AUF_7: 8, STR_AUF_8: 8,   // = Altbestand, nur zum Messen benannt
     STR_CAP: 122,          // Obergrenze der Staerke (vorher 99)
     // Standort (s. _standort): Einwohner je Verein der eigenen Gemeinde, gegen den Median der eigenen Ebene.
     STR_ORT: 0.7,          // Staerkepunkte je Zehnerpotenz Einwohner-je-Verein Vorsprung. Kalibriert mit tools/standort_sim.cjs:
@@ -925,6 +926,10 @@ const Engine = {
     STR_GED_CL: 0,         // Zusatzhoehe fuer Bundesliga-Platz 2-4 (Champions League). 0: schon 0,25-0,5 bildete ein Kartell der Ersten vier (nur 9-10 verschiedene Meister statt 13)
     STR_GED_MAX_L1: 40,    // Gedaechtnis-Bonus in Liga 1 gekappt (sonst STR_GED_MAX). Mit 20 kam der Titelbonus nicht an; 40 auch in Liga 2 blockierte die Aufstiegsplaetze (Durchlaessigkeit)
     STR_AERA_EBENE: 1,    // nur Liga 1: in der 2. Liga zog sie Kleine von Ebene 4-6 nach oben (harte Nebenbedingung)
+    STR_KADER: 0,          // Kaderstaerke Ebene 5-8 (Amplitude, s. _kader). 0 = aus (Entwurf, nicht freigegeben)
+    STR_KADER_L4: 0,       // ... Regionalliga
+    STR_KADER_L3: 0,       // ... 3. Liga
+    STR_KADER_LEN: 5,      // Saisons zwischen zwei Stuetzstellen
     STR_FORM_SLOW: 0.25,    // Anteil der Tagesform, der BLEIBEND ist (0 = wie vor v0.8.150)
     STR_FORM_LEN: 5,       // Spieltage zwischen zwei Stuetzstellen - Laenge eines Laufs
     STR_FORM_SD: 0.496,      // gemessene Streuung von _form; haelt die Gesamtstreuung konstant
@@ -1851,6 +1856,25 @@ const Engine = {
         return (a + (b - a) * w) * 2 - 1;
     },
 
+    // KADERSTAERKE (Entwurf 24.12.2026): ab der 3. Liga waren alle Vereine einer Liga fast gleich stark – Regionalliga-Meister 65 statt
+    // 75 Punkte, Letzter 30 statt 22 (tools/liga_spreizung.cjs). Symmetrische Schwankung ueber STR_KADER_LEN Saisons, je Liga auf
+    // Mittelwert 0 zentriert, zustandslos wie _aera: kein Verein hat sie dauerhaft, deshalb kein Foerderband.
+    _kader: function() {
+        const amp = lv => lv === 3 ? this.STR_KADER_L3 : lv === 4 ? this.STR_KADER_L4 : lv >= 5 ? this.STR_KADER : 0;
+        const out = {}, je = {};
+        const L = Math.max(1, this.STR_KADER_LEN);
+        for (const id in this.teams) {
+            const t = this.teams[id], lg = this.leagues[t.leagueId], a = lg ? amp(lg.level) : 0;
+            if (!a) continue;
+            const x = (this.currentSeasonOffset || 0) + this._aeraHash(id, -2) * L, k = Math.floor(x / L), f = (x - k * L) / L;
+            const u = this._aeraHash(id, 1000 + k), v = this._aeraHash(id, 1001 + k);
+            out[id] = ((u + (v - u) * f) * 2 - 1) * a;
+            (je[t.leagueId] = je[t.leagueId] || []).push(id);
+        }
+        for (const lid in je) { const m = je[lid].reduce((s, id) => s + out[id], 0) / je[lid].length; je[lid].forEach(id => { out[id] -= m; }); }
+        return out;
+    },
+
     // ERFOLGSGEDAECHTNIS: wie hoch hat ein Verein in den letzten Jahrzehnten gespielt?
     // Hoehe einer Saison = Pyramidenstufe + Tabellenplatz als durchgehende Skala (BL-Meister ~8,9,
     // BL-Letzter 8,0, Zweitliga-Meister ~7,9). Gedaechtnis = gewichteter Mittelwert ueber STR_GED_FENSTER
@@ -1994,6 +2018,7 @@ const Engine = {
                 ids.forEach(id => { ortOf[id] -= m; });
             }
         }
+        const kad = this._kader();
         Object.values(this.teams).forEach(t => {
             if (!t.leagueId || !this.leagues[t.leagueId]) {
                 // Erstvergabe streut um die Basis; danach normale Drift dorthin. Ein frisch abgestiegener
@@ -2031,7 +2056,7 @@ const Engine = {
             // Verein, ein kleines heisst vor allem kleine Stadt - die Mannschaft kann trotzdem
             // gut sein.
             // STR_BL_PLUS: zusätzlicher Abstand der Bundesliga zur 2. Liga (Nutzer 15.11.2026, Pokal BL gegen 2. BL echt 71 %, tools/ligaabstand_messung.cjs)
-            let base = Math.min(this.STR_CAP, 109 - (lvl * 10) + (lvl === 1 ? this.STR_BL_PLUS : 0) + (identOf[t.id] || 0) * wirk + (ortOf[t.id] || 0));
+            let base = Math.min(this.STR_CAP, 109 - (lvl * 10) + (lvl === 1 ? this.STR_BL_PLUS : 0) + (identOf[t.id] || 0) * wirk + (ortOf[t.id] || 0) + (kad[t.id] || 0));
             if (!t.strength) t.strength = base;
             t.strength = Math.min(this.STR_CAP, Math.round((t.strength * 0.7) + (base * 0.3)));
         });
@@ -4702,6 +4727,9 @@ const Engine = {
     // Bestwert steht je Spiel gerechnet als Alternative daneben (Slot q, Art a/n/d am Ende). Schon gesetzte Werte aus solchen Saisons
     // werden vorher entfernt und aus ALLEN übrigen Tabellen (Datenbank + HistExt) neu gemessen – ein Höchstwert lässt sich sonst nicht
     // zurücknehmen. Platzierung (rk) und Meisterserien bleiben: die Wertung nach Quotient war amtlich.
+    // Regelstand: erhöhen, wenn sich ändert, WELCHE Saisons zählen – bestehende Stände werten dann neu (24.12.2026: geteilte Saisons,
+    // „wenigste Punkte eines Meisters: Oldenburg 39 aus 18 Spielen“)
+    _REC_REGEL: 1,
     _REC_ZAEHL_T: ['pts', 'ptsL', 'ppg', 'w', 'gf', 'ga', 'dif'],
     _REC_ZAEHL_L: ['pts', 'ppg', 'w', 'gf', 'ga'],
     _REC_ZAEHL_LIGA: ['cPts', 'cPtsL', 'lead', 'gfS'],
@@ -4709,7 +4737,7 @@ const Engine = {
         const R = this._recStore();
         if (!R || !R.bf || this._recBfRunning || typeof HistExt === 'undefined' || !HistExt.available()) return;
         const ver = HistExt.version();
-        if (R.bfH === ver) return;
+        if (R.bfH === ver && R.bfR === this._REC_REGEL) return;
         this._recBfRunning = true;
         const tabs = [];
         const scan = typeof IDBStore !== 'undefined' && IDBStore.scanSeasonTables ? IDBStore.scanSeasonTables(t => tabs.push(t)) : Promise.resolve();
@@ -4719,8 +4747,9 @@ const Engine = {
             const G = GAME_DATA.leagues, FE = R.fe = { l: {}, t: {} };
             const T = (S, id) => S[id] || (S[id] = {});
             const yr = s => parseInt(s) || 0;
-            const art = {};   // 'y|lid' -> a (abgebrochen) / n (annulliert) / d (Doppelsaison)
-            for (const k in x.byKey) { const t = x.byKey[k]; if (t.an) art[k] = 'n'; else if (t.doppel) art[k] = 'd'; else if (t.abbruch) art[k] = 'a'; }
+            const art = {};   // 'y|lid' -> a (abgebrochen) / n (annulliert) / d (Doppelsaison) / m (geteilte Saison, nur Platzierungsrunde)
+            for (const k in x.byKey) { const t = x.byKey[k]; if (t.an) art[k] = 'n'; else if (t.doppel) art[k] = 'd'; else if (t.abbruch) art[k] = 'a';
+                else if (t.vr && Math.max(...t.rows.map(r => (r.s || 0) + (r.u || 0) + (r.n || 0))) < 26) art[k] = 'm'; }   // Tabelle enthält nur die Meister-/Abstiegsrunde
             // 1. Werte aus unvollständigen Saisons entfernen
             let weg = 0;
             const raus = (o, k, key) => { if (o[k] && art[key]) { delete o[k]; weg++; } };
@@ -4785,7 +4814,7 @@ const Engine = {
                     if (tmp.cPtsL) alt(lo, 'cPtsL', je(tmp.cPtsL[0], tmp.cPtsL[3]), -1, [tab.y, tmp.cPtsL[2], tmp.cPtsL[3], uv]);
                 } else this._recLigaTabelle(lo, tab.y, tab.rows || []);
             }
-            R.bfH = ver;
+            R.bfH = ver; R.bfR = this._REC_REGEL;
             this._archiveDirty = true;
             this.log('info', `Rekorde: ${n} Tabellen nachgezogen, ${nFe} auf früherer Ebene getrennt, ${nUv} unvollständige Saisons nur je Spiel (${weg} Werte daraus entfernt)`);
         }, () => { this._recBfRunning = false; });

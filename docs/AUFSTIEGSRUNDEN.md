@@ -109,3 +109,5 @@ Stelle jetzt ueber `IDBStore.getRelegation()`, nicht ueber das Archiv.
   gezogen, Gewicht n/(n+10): **72 % / 37 %**, Aufstiegsspiel (gleichklassig, keine Daten) 50 %. Umsetzung `RELE_KLASSE`: Stärkezuschlag nur
   in Relegationsspielen (bl Erstligist, zl Drittligist), geeicht IN der Saison. Falle: Wiederholen am Saisonende unterschätzt die Wirkung.
 Prüfung `node tools/relegation_saison_check.cjs 25` (`--kaputt`), Quoten `node tools/relegation_quote_check.cjs 150` (`--kaputt` ohne Zuschlag), Browser `.claude/skills/run/relegation_ui_check.mjs` (`--selbsttest`).
+
+**Bilanz der Relegations-Ansicht (24.12.2026):** aus derselben Chronik wie die Liste (`_relBilanzHtml`), ein Verein zählt nur für die Liga, in der er in der Saison spielte (`lH`/`lA`). `relStats` gilt ligaübergreifend und gehört nur in den Steckbrief – dort herausgelesen standen Gegner mit fremden Duellen in der Bilanz („Regionalliga Nord: 6× 1860 München“). Nach Vereins-Zusammenführungen alte IDs in `ERSATZ` (`tools/aufstieg_einbau.mjs`) nachtragen. Prüfung `relegation_bilanz_check.mjs` (`--selbsttest`).

@@ -238,6 +238,21 @@ Modell blieb sie mit festem `GOAL_DRAW` zu flach (23,6 → 19,8).
 
 ---
 
+## Offener Entwurf: Ligen ab Ebene 3 zu ausgeglichen (24.12.2026, abgeschaltet)
+
+**Befund** (`node tools/liga_spreizung.cjs 30`, Punkte je Spiel, echt ab 2008/09): Streuung innerhalb der Liga Ebene 4 0,27 statt 0,41, Ebene 5–8
+0,27 statt 0,46–0,50; Regionalliga-Meister 1,90 statt 2,21, Letzter 0,91 statt 0,65. In Saison 1 ist die Stärke-Streuung je Liga nur 0,2 Punkte,
+die Tabelle also fast reiner Zufall. Sichtbar in den Rekorden: „wenigste Punkte eines Meisters“ kommt fast immer aus der Simulation.
+
+**Entwurf** `_kader` (`STR_KADER`, `_L4`, `_L3`, alle 0 = aus), gemessen mit je einem Lauf:
+- 36/38/17 trifft die Streuung auf Ebene 3–8. Ohne größeren Aufsteiger-Abschlag steigen nur noch 9–12 % sofort wieder ab (vorher 33 %);
+  die Schwankungsdauer (`STR_KADER_LEN` 1/2/5) ändert daran nichts. `STR_AUF_3..8` = 3/17/12/26/26/26 (Mitte zweier Messläufe) holt das zurück.
+- Drift nach 214 Saisons bleibt ähnlich, Ebene 4–6 → Bundesliga bleibt selten (0–2 je Startebene), aber Ebene 5/6 → 2. Liga steigt von 31/27 auf 50–61/74–103.
+- **Tormodell fällt durch** (15 Abweichungen): zu viele Kantersiege, Ebene 6 mit 6+ Toren 9,5 statt 6,3 %, Ebene 4 3,23 statt 3,04 Tore.
+  Der Schwanz kam bisher ohne Stärkeunterschied aus dem Einbruch-Würfel. Wer die Streuung einschaltet, muss ihn ab Ebene 4 neu eichen.
+
+---
+
 ## Harte Nebenbedingungen des Nutzers
 
 Beide sind gemessen, nicht geschätzt, und beide haben eine Version verändert.

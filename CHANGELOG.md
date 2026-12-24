@@ -1,4 +1,12 @@
-﻿## v0.8.240 (24.12.2026)
+﻿## v0.8.241 (24.12.2026)
+- FIX: Relegationsbilanz zählt nur noch Vereine, die in der jeweiligen Saison in dieser Liga spielten, und nur ihre Duelle für diese Liga
+- NEU: Relegations-Ansicht und Siegerliste mit neuem Layout – Ergebnis zwischen den Vereinen, Bilanz und Rangliste als eigene Karte
+- NEU: Saisonwechsel und Abschlussbericht ohne große Lücke – Ziel-Liga steht direkt neben dem Verein
+- FIX: Lange Vereinsnamen im Abschlussbericht brechen am Handy nicht mehr mitten im Wort um
+- FIX: Fünf Vereine in alten Aufstiegsrunden hatten keinen Namen (z. B. VfL Wolfsburg II, TuS Koblenz)
+- FIX: Geteilte Saisons (nur Meister- oder Abstiegsrunde) stellen keine Punkterekorde mehr, der Wert je Spiel steht daneben
+
+## v0.8.240 (24.12.2026)
 - FIX: Vergangene Saisons zeigen Relegationsplätze mit Farbe und Ausgang
 - NEU: Relegation im Saisonabschlussbericht neu gestaltet
 - NEU: Wechsel-Bericht zeigt die Relegation jeder gespielten Saison
@@ -2269,6 +2277,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

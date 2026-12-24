@@ -26,7 +26,17 @@ const lade = f => (0, eval)(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(
 ['game_data.js', 'app/history_data.js', 'app/history_ext.js'].forEach(lade);
 const GD = globalThis.GAME_DATA, HC = globalThis.HISTORIC_CLUBS, REL = globalThis.RELEGATION_SEED;
 const HEXT = globalThis.HIST_EXT;
-const D = JSON.parse(fs.readFileSync(path.join(DIR, 'wiki_aufstiegsrunden_ids.json'), 'utf8'));
+// Vereins-IDs, die seit der Zuordnung zusammengeführt wurden: ohne Ersatz stand die rohe Kennung in der Relegations-Ansicht
+// („hist_wk_vflwolfsburgii“, 24.12.2026). Beleg: Platz in der Abschlusstabelle derselben Saison (Koblenz Regionalliga Südwest
+// 1967/68 Zweiter, Edenkoben 1988/89 und Stahl Brandenburg 1993/94 Oberliga-Meister, Norderstedt 1992/93 Zweiter, Wolfsburg II Meister).
+const ERSATZ = {
+    hist_fa_tusneuendorf: 'tuskoblenz_160',
+    hist_fa_svedenkoben: 'hist_fb_spvggedenkoben_nv',
+    hist_fa_1scnorderstedt: 'eintrachtnorderstedt_480',
+    hist_fa_bsvbrandenburg: 'bsgstahlbrandenburg_816',
+    hist_wk_vflwolfsburgii: 'hist_fa_vflwolfsburga',
+};
+const D = JSON.parse(fs.readFileSync(path.join(DIR, 'wiki_aufstiegsrunden_ids.json'), 'utf8'), (k, v) => (typeof v === 'string' && ERSATZ[v]) || v);
 
 const saison = y => y === 1999 ? '1999/2000' : `${y}/${String(y + 1).slice(-2)}`;
 const relJahre = new Set(Object.keys(REL.seasons || {}).map(y => parseInt(y)));

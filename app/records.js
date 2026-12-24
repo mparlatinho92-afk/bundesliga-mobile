@@ -70,7 +70,7 @@ Object.assign(App, {
     // Alternative aus UNVOLLSTÄNDIGEN Saisons (abgebrochen/annulliert/Doppelsaison, Engine._recordHistExtNachlauf, Slot q):
     // je Spiel gerechnet und nur gezeigt, wenn sie den Rekord aus den vollständigen Saisons je Spiel schlägt – sonst Lärm.
     // c = Hauptrekord, spI = Index seiner Spielzahl (null: ist schon je Spiel), q = [Wert je Spiel, y, …, sp, Art].
-    _REC_ART: { a: 'abgebrochene Saison', n: 'annullierte Saison', d: 'Doppelsaison' },
+    _REC_ART: { a: 'abgebrochene Saison', n: 'annullierte Saison', d: 'Doppelsaison', m: 'geteilte Saison' },
     _recQ: function(c, spI, q, dir, einheit, wo, lid) {
         if (!q) return '';
         const haupt = c ? (spI == null ? c[0] : c[0] / (c[spI] || 1)) : null;
