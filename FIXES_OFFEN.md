@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.240, Prüfdatum **2026-12-24** (vorher 2026-12-24 @ v0.8.239.1).
+**Abgeglichen gegen:** v0.8.241, Prüfdatum **2026-12-24** (vorher 2026-12-24 @ v0.8.240).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -28,12 +28,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ später im Spiel selbst, aber erst mal wir beim Coden: alle Ligen durchgehen, ob es noch weitere Relegationen und Aufstiegsrunden gibt.
 - ✚ ganz offen als option über den tabellen-seitenleiste: alle ligen auf ebenen zuklappen (nur ebenen 4 bis bodenligen), damit man schneller nach unten scrollen kann (Bereich: Aus dem Sheet – ungeprüft; im Sheet geändert, Original steht weiter in der Liste)
 - ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen
-- ✚ Browser-Cache merkt sich letzte Ansicht nach Neuladen der Seite
 - ✚ Reservemannschaften sollen nicht zu weit abdriften - in echt haben sie ja ein höheres Budget. Analysiere die Daten
-- ✚ Archiv-Saison zeigen nicht Relegationsplätze (Farbhintergrund und ganz rechts die Info)
-- ✚ Rangliste in der Liga-Ansicht. Schlechter Kontrast. Gelb auf Weiß
 - ✚ Ligazugehörigkeit im Steckbrief switchen zwischen Historisch, nur Simuliert oder beides. Beides ist Standard. Browser-Cache aber speichert die Einstellung
-- ✚ Relegations-Ansicht nach Ende der Saison sieht unschön aus. "C:\Projekte\Bundesliga-Fussballsimulation HTML\Screenshot 2026-12-20 125456.png"
 - ✚ Stärkeverlauf eines Vereins einsehbar
 - ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/
 - ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen. Wetterbedingt zieht sich durch das Land, niedrige Ligen eher als die Profi-Ligen, Norden eher als Süden. Regionalbedingt, z. B. Südwestdeutschland an KW 43 Wochenenede stärker gefährdet, Hessen mittelgefährdet, Norden gar nicht (Bereich: Aus dem Sheet – ungeprüft; im Sheet geändert, Original steht weiter in der Liste)
@@ -90,6 +86,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - Vereinsgröße ohne Stadion: der Nutzer will das Stadion als Maß später ganz ablösen
   - Tempo und Muster der Vereinswege an den fussball.de-Saisons und den historischen Saisons kalibrieren
   - nach ~40 Saisons ist die echte Historie vergessen, dann bleibt nur das Stadion als dauerhafter Unterschied
+- Ligen ab Ebene 3 sind ausgeglichener als echt (Regionalliga-Meister 1,90 statt 2,21 Punkte je Spiel). Entwurf `_kader` liegt abgeschaltet im Code; vorher Tormodell ab Ebene 4 neu eichen (zu viele Kantersiege) und Durchmarsch zur 2. Liga bremsen – Zahlen in `docs/SPIELLOGIK_KALIBRIERUNG.md`
 
 ### Karte
 - Rest-Inseln (Geretsried, Heiligenstedten, Lam, Buchholz, Rastpfuhl); nach 40 Saisons entstehen etwa 2 neue, weil `_heimatBalance` keine Nachbarschaft kennt
@@ -269,3 +266,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 | Scraper-Lücken 2009/10–2011/12 | v0.8.203 |
 | Klartext-Pokalsieger als hist_-Vereine | `hist_rapidwien` in `app/history_data.js` |
 | 1. FC Schweinfurt hat kleine Lücken in ihrer Historie. sogar zwischen Regionalliga-Saisons. gut 2000/2001 zeigt für die folge-saison verbleib unbekannt. aber der steckbrief zeigt nichts von den lücken. zumindest das diagramm soll jede lücke erklären. entweder fehlt der verein oder die liga. und der grund. steckbrief-saisons-tabelle saison-historie zeigt jeden nicht-sportlichen abstieg, egal ob verschwunden oder nicht. (aus dem Sheet) | v0.8.239, vom Nutzer bestätigt 24.12.2026. Bleibt: 2020/21 = Doppelsaison 2019–21; Tabellenletzte (2005, Insolvenz) sind aus den Tabellen nicht als Rückzug erkennbar |
+| Browser-Cache merkt sich letzte Ansicht nach Neuladen der Seite (aus dem Sheet) | v0.8.240, 24.12.2026: Saison und Reiter bleiben nach dem Neuladen; vom Nutzer angesehen |
+| Archiv-Saison zeigen nicht Relegationsplätze (Farbhintergrund und ganz rechts die Info) (aus dem Sheet) | v0.8.240, 24.12.2026: Relegationsplätze farbig mit Info, 50er-Fenster und Archiv; vom Nutzer angesehen |
+| Rangliste in der Liga-Ansicht. Schlechter Kontrast. Gelb auf Weiß (aus dem Sheet) | v0.8.240, 24.12.2026: Goldton im hellen Design dunkler; vom Nutzer angesehen |
+| Relegations-Ansicht nach Ende der Saison sieht unschön aus. "C:\Projekte\Bundesliga-Fussballsimulation HTML\Screenshot 2026-12-20 125456.png" (aus dem Sheet) | v0.8.240 neu aufgebaut, v0.8.241 auch Direktaufsteiger und Saisonwechsel ohne Lücke, 24.12.2026; vom Nutzer angesehen |
