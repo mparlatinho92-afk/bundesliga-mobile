@@ -119,8 +119,8 @@ Object.assign(REGELN, {
     'h5-bayernnord-landesliga': { v: 'bayern', re: [[/^landesliga \| landesliga nord$/, 2001, 2007]], ebene: [[2001, 5]] },
     'h6-bayernnord-landesliga': { v: 'bayern', re: [[/^landesliga \| landesliga nord$/, 2008, 2011]], ebene: [[2008, 6]] },
     'h5-bayernsued-landesliga': { v: 'bayern', re: [[/^landesliga \| landesliga sud$/, 2001, 2007]], ebene: [[2001, 5]] },
-    // 2008/09 fehlt bewusst: die Quelle endet nach 4-5 Spieltagen (40 von 306 Spielen)
-    'h6-bayernsued-landesliga': { v: 'bayern', re: [[/^landesliga \| landesliga sud$/, 2009, 2011]], ebene: [[2008, 6]] },
+    // 2008/09 endet bei fussball.de nach 4-5 Spieltagen -> FuPa (tools/fupa_pdf.json)
+    'h6-bayernsued-landesliga': { v: 'bayern', re: [[/^landesliga \| landesliga sud$/, 2008, 2011]], ebene: [[2008, 6]] },
 });
 const ligaVon = lid => GD.leagues[lid] || HIST_LIGEN[lid];
 // ERGÄNZEN: FBDE_NUR=lid,lid node tools/fbde_ebene58.mjs – liest nur diese Ligen und hängt sie an die bestehende fbde_ebene58.json an,
@@ -148,25 +148,28 @@ const PHASEN = /^(Hauptrunde|Vorrunde|Aufstiegsrunde|Abstiegsrunde|Qualifikation
 const RUNDENZUSATZ = / (vorrundengruppe \d+|vorrunde( gruppe)? ?\d*|aufstiegsrunde|abstiegsrunde|qualifikationsrunde|meisterrunde)$/;
 // Staffeln, die fussball.de nicht mehr anbietet, aus FuPa (tools/fupa_ergaenzung.mjs) – gleiche Spalten, laufen durch dieselbe Zuordnung
 const FUPA = fs.existsSync(path.join(DIR, 'fupa_ergaenzung.json')) ? JSON.parse(fs.readFileSync(path.join(DIR, 'fupa_ergaenzung.json'), 'utf8')).staffeln : [];
+// dazu von Hand gelieferte FuPa-Staffeln mit Einzelspielen (tools/fupa_pdf.json); ersetzt = unvollstaendige fussball.de-Staffel, die entfaellt
+FUPA.push(...JSON.parse(fs.readFileSync(path.join(DIR, 'fupa_pdf.json'), 'utf8')).staffeln);
+const ERSETZT = new Set(FUPA.map(s => s.ersetzt).filter(Boolean));
 for (const v of VERBAENDE) {
     const { L, ix } = csv(path.join(QUELLE, v, 'tabellen.csv'));
     const kopf = Object.keys(ix).sort((a, b) => ix[a] - ix[b]);
     for (const s of FUPA.filter(s => s.verband === v)) {
         // liefert fussball.de die Staffel spaeter doch (gleiche Saison + Staffelname), gewinnt fussball.de
-        const z0 = s.zeilen[0], schon = L.some(x => { const c = x.split(';'); return c[ix.saison] === z0.saison && c[ix.staffel] === z0.staffel && c[ix.phase] === z0.phase; });
+        const z0 = s.zeilen[0], schon = L.some(x => { const c = x.split(';'); return !ERSETZT.has(c[ix.staffel_id]) && c[ix.saison] === z0.saison && c[ix.staffel] === z0.staffel && c[ix.phase] === z0.phase; });
         if (!schon) for (const z of s.zeilen) L.push(kopf.map(k => String(z[k] ?? '')).join(';'));
     }
     for (let i = 1; i < L.length; i++) {
         // Rundenmodus mit eigener Phase (Bayern Landesliga Nordwest/Nordost 2021/22): Vorrunde + Runden werden mitgelesen, der Rundenzusatz
         // fuer die Namensregel abgeschnitten; behalten werden sie nur in Saisons mit mindestens zwei Vorrunden-Gruppen (s. unten)
-        const c = L[i].split(';'); if (c.length < 15 || !PHASEN.test(c[ix.phase])) continue;
+        const c = L[i].split(';'); if (c.length < 15 || !PHASEN.test(c[ix.phase]) || ERSETZT.has(c[ix.staffel_id])) continue;
         const y = jahrVon(c[ix.saison]); if (y > 2024) continue;   // 2025/26 ist die laufende Saison des Spiels
         const sid = c[ix.staffel_id], ph = c[ix.phase];
         const t = fold(c[ix.spielklasse] + ' | ' + c[ix.staffel]);
         const o = staffeln[sid] || (staffeln[sid] = { sid, v, y, k: c[ix.spielklasse], st: c[ix.staffel], ph, t: ph === 'Hauptrunde' ? t : t.replace(RUNDENZUSATZ, ''),
             tg: fold(c[ix.spielklasse] + ' | ' + (c[ix.gebiet] || '')), rows: [] });
         o.rows.push({ platz: +c[ix.platz], nm: c[ix.mannschaft], sp: +c[ix.spiele], s: +c[ix.g], u: +c[ix.u], n: +c[ix.v], gf: +c[ix.tore], ga: +c[ix.gegentore],
-            p: +c[ix.punkte], wertung: c[ix.wertung], zg: /zur.ckgezogen/.test(c[ix.hinweis]) || / zg\.?$/.test(c[ix.mannschaft]) });
+            p: +c[ix.punkte], abz: /^Punktabzug/.test(c[ix.hinweis]), wertung: c[ix.wertung], zg: /zur.ckgezogen/.test(c[ix.hinweis]) || / zg\.?$/.test(c[ix.mannschaft]) });
     }
 }
 
@@ -258,6 +261,9 @@ let spieleGelesen = 0;
 const annulliert = new Set(Object.values(zu).flat().flatMap(o => o.rows.filter(r => r.zg && r.sp === 0).map(r => o.sid + '|' + r.nm)));
 for (const v of VERBAENDE) {
     const { L, ix } = csv(path.join(QUELLE, v, 'spiele.csv'));
+    const kopf = Object.keys(ix).sort((a, b) => ix[a] - ix[b]);
+    for (const s of FUPA.filter(s => s.verband === v && s.spiele)) for (const [, heim, gast, tore_heim, tore_gast] of s.spiele)
+        L.push(kopf.map(k => String({ heim, gast, tore_heim, tore_gast, staffel_id: s.zeilen[0].staffel_id }[k] ?? '')).join(';'));
     for (let i = 1; i < L.length; i++) {
         const c = L[i].split(';'); const sid = c[ix.staffel_id]; if (!benutzt.has(sid)) continue;
         if (annulliert.has(sid + '|' + c[ix.heim]) || annulliert.has(sid + '|' + c[ix.gast])) continue;
@@ -443,7 +449,7 @@ for (const key of Object.keys(zu).sort()) {
             const nm = putz(r.nm);
             const id = idJeName[nm] || (idJeName[nm] = idVon(r.nm, y, o.v));
             merke(y, id);
-            return { rank: start + i + 1, id, s: r.s, u: r.u, n: r.n, gf: r.gf, ga: r.ga, nm, sp: r.sp };
+            return { rank: start + i + 1, id, s: r.s, u: r.u, n: r.n, gf: r.gf, ga: r.ga, nm, sp: r.sp, ...(r.abz ? { p: r.p } : {}) };
         }); };
     let table = [], vr = null, kumS = 0;
     if (rundenmodus) {

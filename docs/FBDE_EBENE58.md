@@ -78,9 +78,10 @@ Zeilen mit 0 Spielen zählen seit v0.8.228.75 als Jahr ohne Spiele (wie Wikipedi
 ## Ergänzen statt Neulauf: Landesliga Bayern Nord und Süd 2004–2012 (23.12.2026)
 
 Ligen ohne eindeutigen Nachfolger bekommen eine eigene hist-ID (`HIST_LIGEN` in `tools/fbde_ebene58.mjs`) statt wegzufallen:
-`h5-bayernnord-`/`h5-bayernsued-landesliga` (2004–08) und `h6-bayernnord-`/`h6-bayernsued-landesliga` (ab 2008). **Süd 2008/09 fehlt
-bewusst:** die Quelle endet nach 4–5 Spieltagen (40 von 306 Spielen), f-archiv hat die Saison nicht. Nord 2008/09 steht ohne den letzten
-Spieltag drin (33 von 34 Spielen). Vor jeder neuen Liga die Spielzahl je Saison ansehen. **Ein voller Neulauf von `fbde_ebene58.mjs` verschiebt 33 fremde Zeilen, auch ohne jede Regeländerung** (Einheit
+`h5-bayernnord-`/`h5-bayernsued-landesliga` (2004–08) und `h6-bayernnord-`/`h6-bayernsued-landesliga` (ab 2008). **Süd 2008/09**
+endet bei fussball.de nach 4–5 Spieltagen (40 von 306 Spielen) und kommt deshalb aus FuPa (`tools/fupa_pdf.json`, PDF des Nutzers,
+Tabelle aus allen 306 Spielen exakt nachgerechnet; `ersetzt` schaltet die unvollständige Staffel ab). Nord 2008/09 fehlte
+der letzte Spieltag, ebenfalls aus FuPa ergänzt (samt 3 Punkten Abzug für Mönchröden, `hinweis: Punktabzug` → amtliche Punkte `p`). Vor jeder neuen Liga die Spielzahl je Saison ansehen. **Ein voller Neulauf von `fbde_ebene58.mjs` verschiebt 33 fremde Zeilen, auch ohne jede Regeländerung** (Einheit
 Kamenz, Dynamo Dresden II, VfB Solingen) – der Abgleich läuft gegen inzwischen neuere Daten. Darum neue Ligen nur anhängen:
 `FBDE_NUR=<lid>,<lid> node tools/fbde_ebene58.mjs` (3 s statt 200 s, alle übrigen Zeilen unverändert), danach `historie_einbau.mjs` und
 `historie_neuaufbau_vergleich.cjs` (muss 0 ID-Wechsel melden).

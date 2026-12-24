@@ -1,4 +1,8 @@
-﻿## v0.8.239 (23.12.2026)
+﻿## v0.8.239.1 (24.12.2026)
+- NEU: Landesliga Bayern Süd 2008/09 komplett mit allen 306 Spielen
+- FIX: Landesliga Bayern Nord 2008/09 mit letztem Spieltag und Punktabzug für Mönchröden
+
+## v0.8.239 (23.12.2026)
 - NEU: Ligaverlauf nennt zu jeder Lücke den Grund (Liga nicht erfasst, Verein in keiner Tabelle, Doppelsaison)
 - NEU: Saison-Historie zeigt nicht-sportliche Abgänge auch vor dem Sim-Start (Rückzug, verschwunden)
 - NEU: Landesliga Bayern Nord und Süd 2004/05 bis 2011/12 (Süd ohne 2008/09)
@@ -2255,6 +2259,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

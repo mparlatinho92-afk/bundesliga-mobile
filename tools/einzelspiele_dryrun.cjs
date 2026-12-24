@@ -141,6 +141,10 @@ async function leseWiki() {
 const PHASEN = /^(Hauptrunde|Vorrunde|Aufstiegsrunde|Abstiegsrunde|Qualifikationsrunde|Meisterrunde)$/;   // wie tools/fbde_ebene58.mjs
 async function leseFbde() {
     const c = staffelSammler('fbde');
+    // Von Hand gelieferte FuPa-Staffeln mit Einzelspielen; die unvollstaendige fussball.de-Staffel (ersetzt) entfaellt (wie fbde_ebene58.mjs)
+    const PDF = JSON.parse(fs.readFileSync(path.join(__dirname, 'fupa_pdf.json'), 'utf8')).staffeln, ersetzt = new Set(PDF.map(s => s.ersetzt));
+    for (const s of PDF) { const z = s.zeilen[0];
+        for (const [, h, a, th, tg] of s.spiele) c.add('fbde:' + z.staffel_id, saisonY(z.saison), s.verband + ' · ' + z.spielklasse + ' · ' + z.staffel, h, a, th, tg, ''); }
     for (const v of fs.readdirSync(G)) {
         const p = path.join(G, v, 'spiele.csv');
         if (v === 'wikipedia' || !fs.existsSync(p)) continue;
@@ -152,6 +156,7 @@ async function leseFbde() {
             if ((/zur.ckgezogen/.test(o.hinweis || '') || / zg\.?$/.test(o.mannschaft || '')) && +o.spiele === 0) annulliert.add(o.staffel_id + '|' + o.mannschaft);
         });
         await leseCsv(p, o => {
+            if (ersetzt.has(o.staffel_id)) return;
             if (o.spiel_id) { if (gesehen.has(o.spiel_id)) return; gesehen.add(o.spiel_id); }   // doppelt gelieferte Zeilen
             if (annulliert.has(o.staffel_id + '|' + o.heim) || annulliert.has(o.staffel_id + '|' + o.gast)) return;
             // Relegation ist keine Ligasaison; Vorrunde/Runden nur im Rundenmodus (Zuordnung dann nur gegen Runden-Tabellen, s. zuordnungen)

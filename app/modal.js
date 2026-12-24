@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.239 (aktuell) - 23.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.239.1 (aktuell) - 24.12.2026</div>
+                    <div>&#8226; NEU: Landesliga Bayern Süd 2008/09 komplett mit allen 306 Spielen</div>
+                    <div>&#8226; FIX: Landesliga Bayern Nord 2008/09 mit letztem Spieltag und Punktabzug für Mönchröden</div>
+                    <div class="font-bold text-slate-400">v0.8.239 - 23.12.2026</div>
                     <div>&#8226; NEU: Ligaverlauf nennt zu jeder Lücke den Grund (Liga nicht erfasst, Verein in keiner Tabelle, Doppelsaison)</div>
                     <div>&#8226; NEU: Saison-Historie zeigt nicht-sportliche Abgänge auch vor dem Sim-Start (Rückzug, verschwunden)</div>
                     <div>&#8226; NEU: Landesliga Bayern Nord und Süd 2004/05 bis 2011/12 (Süd ohne 2008/09)</div>

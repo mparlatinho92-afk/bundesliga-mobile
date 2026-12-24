@@ -20,8 +20,6 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar / Entscheidung 
 
 Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
 
-- ✚ 1. FC Schweinfurt hat kleine Lücken in ihrer Historie. sogar zwischen Regionalliga-Saisons. gut 2000/2001 zeigt für die folge-saison verbleib unbekannt. aber der steckbrief zeigt nichts von den lücken. zumindest das diagramm soll jede lücke erklären. entweder fehlt der verein oder die liga. und der grund. steckbrief-saisons-tabelle saison-historie zeigt jeden nicht-sportlichen abstieg, egal ob verschwunden oder nicht.
-  - Stand v0.8.239 (23.12.2026): umgesetzt, wartet auf Bestätigung des Nutzers. Diagramm nennt jede Lücke mit Grund, Saison-Historie zeigt nicht-sportliche Abgänge, Landesliga Bayern Nord/Süd 2004–2012 ergänzt. Grenze: Tabellenletzte (Schweinfurt 2005, Insolvenz) sind aus den Tabellen nicht erkennbar.
 - ✚ Regionen-Tags im Vereins-Steckbrief. Ergänzung sämtlicher Logos
 - ✚ ganz offen option über den tabellen-seitenleiste: alle ligen auf ebenen zuklappen (nur ebenen 4 bis bodenligen), damit man schneller nach unten scrollen kann
 - ✚ Anregungen aus diesem Fremd-Projekt: Schwerpunkt: Speicherplatz https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e
@@ -270,3 +268,4 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 | Einzelspiel-Rekorde Bundesliga 2003–10 und DDR-Oberliga | v0.8.195, Lieferung 10.10.2026 |
 | Scraper-Lücken 2009/10–2011/12 | v0.8.203 |
 | Klartext-Pokalsieger als hist_-Vereine | `hist_rapidwien` in `app/history_data.js` |
+| 1. FC Schweinfurt hat kleine Lücken in ihrer Historie. sogar zwischen Regionalliga-Saisons. gut 2000/2001 zeigt für die folge-saison verbleib unbekannt. aber der steckbrief zeigt nichts von den lücken. zumindest das diagramm soll jede lücke erklären. entweder fehlt der verein oder die liga. und der grund. steckbrief-saisons-tabelle saison-historie zeigt jeden nicht-sportlichen abstieg, egal ob verschwunden oder nicht. (aus dem Sheet) | v0.8.239, vom Nutzer bestätigt 24.12.2026. Bleibt: 2020/21 = Doppelsaison 2019–21; Tabellenletzte (2005, Insolvenz) sind aus den Tabellen nicht als Rückzug erkennbar |
