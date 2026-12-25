@@ -1,7 +1,7 @@
-// Saisonergebnisse in Blöcken (ba_res_v66, Engine._resSchreiben/_resLesen, Tempo Stufe 2, 28.10.2026), template.html:
+// Saisonergebnisse in Blöcken (ba_res_v66, Engine._resBauen/_resLesen, Tempo Stufe 2, 28.10.2026), template.html:
 // Neuladen, älterer Auto-Save über neueren Blöcken, Export/Import, Saisonwechsel, fremde Kennung, alter Spielstand mit r, Tempo.
 //   node .claude/skills/run/save_bloecke_check.mjs [port]
-//   node .claude/skills/run/save_bloecke_check.mjs --selbsttest   _resSchreiben verliert den letzten Block – muss durchfallen
+//   node .claude/skills/run/save_bloecke_check.mjs --selbsttest   _resBauen verliert den letzten Block – muss durchfallen
 import { chromium } from 'playwright';
 const SELBST = process.argv.includes('--selbsttest');
 const PORT = process.argv.slice(2).find(a => /^\d+$/.test(a)) || 3334;
@@ -18,13 +18,13 @@ const vorbereiten = () => page.evaluate(SELBST => {
     window.__fp = () => { const R = Engine.seasonResults; let h = 0; const s = JSON.stringify(R); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return { n: R.length, h }; };
     window.__lean = () => JSON.parse(Engine._decodeSave(localStorage.getItem('ba_save_v66')));
     window.__res = () => JSON.parse(localStorage.getItem('ba_res_v66') || 'null');
-    if (SELBST) { const o = Engine._resSchreiben; Engine._resSchreiben = function () { const n = o.apply(this, arguments); if (this._resC && this._resC.c.length > 1) { this._resC.c.pop(); localStorage.setItem('ba_res_v66', JSON.stringify({ v: 1, sid: this._resC.sid, y: this._resC.y, n: this._resC.n, c: this._resC.c })); } return n; }; }
+    if (SELBST) { const o = Engine._hauptSchreiben; Engine._hauptSchreiben = function () { o.apply(this, arguments); const B = JSON.parse(localStorage.getItem('ba_res_v66') || 'null'); if (B && B.c.length > 1) { B.c.pop(); localStorage.setItem('ba_res_v66', JSON.stringify(B)); } }; }
 }, SELBST);
 const neuLaden = async () => { await page.reload(); await bereit(); await vorbereiten(); };
 
 await page.goto(URL); await bereit(); await vorbereiten();
 // 1) 10 Spieltage: Blöcke statt r, Anzahl stimmt
-let r = await page.evaluate(() => { for (let i = 0; i < 10; i++) Engine.playNextMatchday(); const L = __lean(), B = __res();
+let r = await page.evaluate(() => { for (let i = 0; i < 10; i++) Engine.playNextMatchday(); Engine.saveAbschluss(); const L = __lean(), B = __res();
     return { fp: __fp(), rc: L.rc, hatR: 'r' in L, B: B && { sid: B.sid === Engine.saveId, y: B.y, n: B.n, bloecke: B.c.length } }; });
 console.log('10 Spieltage:', JSON.stringify(r));
 soll(r.rc === r.fp.n && !r.hatR && r.B && r.B.sid && r.B.n === r.fp.n, `Blöcke/rc falsch ${JSON.stringify(r)}`);
@@ -82,7 +82,7 @@ r = await page.evaluate(() => {
     while (Engine.playNextMatchday()) {}
     const t = performance.now(); Engine.saveGame(); const saveEnde = performance.now() - t;
     const nEnde = Engine.seasonResults.length;
-    Engine.processSeasonTransition(); Engine.saveGame(); Engine.loadGame();
+    Engine.processSeasonTransition(); Engine.saveGame(); Engine.saveAbschluss(); Engine.loadGame();
     return { saveEnde: Math.round(saveEnde), nEnde, nachWechsel: Engine.seasonResults.length, B: __res() && { n: __res().n, y: __res().y }, y: Engine.currentSeasonOffset };
 });
 console.log('Saisonwechsel:', JSON.stringify(r));

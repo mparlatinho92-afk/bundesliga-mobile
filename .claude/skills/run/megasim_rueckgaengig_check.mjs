@@ -3,7 +3,7 @@
 //  B) Sicherung verfällt nach dem nächsten Spieltag (↩ ist dann wieder „Spieltag rückgängig“)
 //  C) Import eines älteren Exports derselben Kennung schneidet die späteren Saisons aus der Chronik
 //   node .claude/skills/run/megasim_rueckgaengig_check.mjs [port]
-//   node .claude/skills/run/megasim_rueckgaengig_check.mjs --selbsttest   IDBStore.deleteAb wirkungslos – A und C müssen durchfallen
+//   node .claude/skills/run/megasim_rueckgaengig_check.mjs --selbsttest   IDBStore.deleteAb wirkungslos – C muss durchfallen (A heilt seit 24.12.2026 _chronikHeilen beim Neuladen)
 import { chromium } from 'playwright';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -33,6 +33,8 @@ const multiSim = async n => {
     antwort = String(n);
     await page.evaluate(() => App.megaSim());
     await page.waitForFunction(() => document.getElementById('megasim-summary').style.display === 'block', null, { timeout: 300000 });
+    // Chronik folgt erst auf Archiv + Spieltag-Save (Engine._archivFertig, 24.12.2026)
+    await page.waitForFunction(() => !Engine._saveBild && !Engine._archivLaeuft && !((Engine._idbPending || {}).tables || []).length, null, { timeout: 60000 }); await page.waitForTimeout(500);
 };
 
 await page.goto(`http://localhost:${PORT}/template.html`); await bereit();
