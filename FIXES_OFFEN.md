@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.242, Prüfdatum **2026-12-25** (vorher 2026-12-24 @ v0.8.241).
+**Abgeglichen gegen:** v0.8.243, Prüfdatum **2026-12-25** (vorher 2026-12-25 @ v0.8.242).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -33,7 +33,6 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ Stärkeverlauf eines Vereins einsehbar
 - ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/
 - ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen. Wetterbedingt zieht sich durch das Land, niedrige Ligen eher als die Profi-Ligen, Norden eher als Süden. Regionalbedingt, z. B. Südwestdeutschland an KW 43 Wochenenede stärker gefährdet, Hessen mittelgefährdet, Norden gar nicht (Bereich: Aus dem Sheet – ungeprüft; im Sheet geändert, Original steht weiter in der Liste)
-- ✚ im Steckbrief im ligen-verlauf klar relegation zeigen und auch scheitern
 
 ---
 
@@ -113,6 +112,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| im Steckbrief im ligen-verlauf klar relegation zeigen und auch scheitern (aus dem Sheet) | v0.8.243, 25.12.2026: Saison-Historie mit R✓/R✗ aus den echten Duellen und Aufstiegsrunden neben M, N↑, A↓ (_sbBadges, _sbReleLaden), N↑/A↓ auch in früheren Ligen ohne Ligareformen (_histWechsel), Ligaverlauf mit Relegationspunkten. Prüfungen verlauf_relegation_check.mjs, historie_wechsel_check.mjs |
 | Relegations-Reiter und Siegerliste lassen 2025/26 aus, 2026/27 zählt doppelt (Nutzer 24.12.2026) | v0.8.242, 25.12.2026: Neuladen kurz nach dem Saisonwechsel verlor die Saison (Spielstand und Archiv werden jetzt zusammen geschrieben), ein Auto-Save aus der Vorsaison zählte sie doppelt; alte Stände werden beim Laden abgeglichen (_chronikHeilen). Prüfung chronik_wege_check.mjs; vom Nutzer am eigenen Spielstand bestätigt |
 | Saison-Fieberkurve. Als Tab in der Ligaansicht. Auswahl mehrerer Vereine (aus dem Sheet) | v0.8.237, 29.11.2026: Reiter „Verlauf“ (app/league.js _renderFieberkurve/_fieberSvg) – Platz je Spieltag für bis zu 8 Vereine, Wappen + Name verlinken den Steckbrief, Zonenbänder, Hin-/Rückrunde bzw. weitere Runden; Steckbrief: Platz in der LIGA-Zeile + eigener Saisonverlauf zum Aufklappen (_sbFieberHtml). Browser-Prüfung .claude/skills/run/fieber_check.mjs (Handy + Desktop, Selbsttest fällt durch). v0.8.237.1, 01.12.2026: am Handy Kurve zuerst in voller Breite, Vereine zweispaltig in scrollbarer Liste (Nutzer: Auswahl zu überladen, Entwurf D) |
 | Performance-Probleme. Mega-Sim 250 Jahre. Laptop wird laut und langsam (den USB-Kühler hatte ich in diesem Moment aus. Musste den Browser komplett schließen. Erst dann hat sich der Laptop beruhigt (aus dem Sheet) | v0.8.236, 23.11.2026: Nicht nachstellbar – 250 Saisons im Browser gleichbleibend ≈ 200 ms/Saison, Heap ohne Leck, danach Leerlauf ≈ 0 % CPU (.claude/skills/run/megasim_perf_mess.mjs, frisch und ab Nutzer-Export); laut Nutzer laufen 250 Saisons inzwischen flüssig (Ø 133 ms, 0:35). Lautstärke = ein voll ausgelasteter Kern während des Laufs. Rest: ~0,5 s Nachlauf am Ende – jetzt Zusammenfassung vor dem Save (0,1 s statt 0,54 s), ein Save statt zwei (megasim_abschluss_mess.mjs). Dazu Multi-Sim rückgängig (Sicherung vor jedem Lauf, megasim_rueckgaengig_check.mjs) und beim Messen gefunden: Spielplan/Rückzüge nach Import (v0.8.235.2), Chronik nach Import zurückgeschnitten |
