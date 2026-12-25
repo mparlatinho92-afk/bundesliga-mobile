@@ -22,7 +22,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Bundesliga Mobile v0.8.243</title>
+    <title>Bundesliga Mobile v0.8.243.1</title>
     <!-- Homescreen-Icon / PWA (Android + iOS) -->
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -69,6 +69,8 @@
         .hist-sb-kopf { padding: 9px 12px; font-size: 14px; font-weight: bold; }
         .hist-sb-epoche { padding: 7px 12px 7px 20px; font-size: 13px; background: var(--panel-2); }
         .hist-sb-epoche small { display: block; font-size: 10px; color: var(--muted); font-weight: normal; overflow: hidden; text-overflow: ellipsis; }
+        .sb-ebenen-alle { padding: 6px 12px; font-size: 12px; color: var(--muted); }
+        .sb-ebene { padding: 5px 12px; font-size: 12px; color: var(--muted); background: var(--panel-2); }
         .hist-sb-pfeil { width: 12px; flex-shrink: 0; color: var(--muted); }
         .hist-sb-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
         .hist-sb-zahl { font-size: 10px; color: var(--muted); flex-shrink: 0; }
@@ -78,7 +80,7 @@
         .league-item.hist-sb-liga .league-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
         .hist-sb-jahre { font-size: 10px; color: var(--muted); margin-left: 6px; flex-shrink: 0; }
         @media (max-width:768px), (pointer:coarse) {
-            .hist-sb-kopf, .hist-sb-epoche, .league-item.hist-sb-liga { min-height: 40px; }
+            .hist-sb-kopf, .hist-sb-epoche, .league-item.hist-sb-liga, .sb-ebenen-alle, .sb-ebene { min-height: 40px; box-sizing: border-box; }
         }
         .league-level { display: inline-block; font-size: 10px; font-weight: bold; padding: 2px 3px; border-radius: 3px; margin-right: 5px; color: #000; vertical-align: middle; flex-shrink: 0; }
         /* Feste Box wie Tabellen-Wappen (40x32) → einheitliche Footprint, Namen buendig (kicker/fussball.de-Harmonie) */
@@ -982,7 +984,7 @@
 <script src="game_engine.js"></script>
 <script src="app/save_worker.js"></script>
 <script>
-    const VERSION = '0.8.243';
+    const VERSION = '0.8.243.1';
 </script>
 <script src="app/dfb_logo.js"></script>
 <script src="app/core.js"></script>

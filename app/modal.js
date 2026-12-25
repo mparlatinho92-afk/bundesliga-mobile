@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.243 (aktuell) - 25.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.243.1 (aktuell) - 25.12.2026</div>
+                    <div>&#8226; NEU: Seitenleiste – Ligen ab Ebene 4 zuklappbar, alle auf einmal oder je Ebene</div>
+                    <div>&#8226; FIX: Seitenleiste bleibt am Handy beim Auf- und Zuklappen offen</div>
+                    <div class="font-bold text-slate-400">v0.8.243 - 25.12.2026</div>
                     <div>&#8226; NEU: Saison-Historie zeigt gewonnene und verlorene Relegationen (R✓ R✗)</div>
                     <div>&#8226; NEU: Saison-Historie mit Auf- und Abstieg auch in früheren Ligen, Ligareformen zählen nicht</div>
                     <div>&#8226; NEU: Ligaverlauf mit Punkten für Relegation und Aufstiegsrunde</div>

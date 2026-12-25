@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function closeDrawer() { sidebar.classList.remove('open'); overlay.classList.remove('visible'); }
     btnMenu.addEventListener('click', () => sidebar.classList.contains('open') ? closeDrawer() : openDrawer());
     overlay.addEventListener('click', closeDrawer);
-    document.getElementById('league-list').addEventListener('click', () => { if (window.innerWidth <= 768) closeDrawer(); });
+    document.getElementById('league-list').addEventListener('click', e => { if (window.innerWidth <= 768 && !(e.target.closest && e.target.closest('.hist-sb'))) closeDrawer(); });   // Auf-/Zuklappen lässt die Leiste offen
     document.addEventListener('click', (e) => {
         if (!e.target.closest('#gs-wrap'))   App._gsClose();
         if (!e.target.closest('#dots-wrap')) App._dotsClose();
@@ -368,16 +368,29 @@ const App = {
             return 0;
         });
         let prevLevel = null;
+        // Ebene 4 bis Bodenligen zuklappbar (Nutzer 25.12.2026): ganz oben alle auf einmal, je Ebene ein Kopf. Zugeklappt bleibt nur die gewählte Liga stehen
+        const zu = this._ebenenZu(), klapp = [...new Set(sorted.map(l => l.level))].filter(v => v >= this._SB_KLAPP_AB), alleZu = klapp.every(v => zu.has(v));
+        const kopf = (cls, offen, text, zahl, onclick) => {
+            const d = document.createElement('div');
+            d.className = 'hist-sb ' + cls;
+            d.innerHTML = `<span class="hist-sb-pfeil">${offen ? '▾' : '▸'}</span><span class="hist-sb-txt">${text}</span><span class="hist-sb-zahl">${zahl}</span>`;
+            d.onclick = onclick;
+            return d;
+        };
+        if (klapp.length) list.insertBefore(kopf('sb-ebenen-alle', !alleZu, `Ebene ${klapp[0]}–${klapp[klapp.length - 1]} ${alleZu ? 'aufklappen' : 'zuklappen'}`, '', () => this._ebenenSetzen(alleZu ? [] : klapp)), list.firstChild);
         sorted.forEach(l => {
             if(prevLevel !== null && l.level !== prevLevel) {
                 const sep = document.createElement('div');
                 sep.style.cssText = 'border-top:1px solid var(--border);margin:0;opacity:0.25;';
                 list.appendChild(sep);
             }
+            if (l.level !== prevLevel && klapp.includes(l.level)) list.appendChild(kopf('sb-ebene', !zu.has(l.level), `Ebene ${l.level}`, sorted.filter(x => x.level === l.level).length,
+                () => { const z = this._ebenenZu(); z.has(l.level) ? z.delete(l.level) : z.add(l.level); this._ebenenSetzen([...z]); }));
             prevLevel = l.level;
             const div = document.createElement('div');
             // In einer Vorgänger-Saison (historische ID) bleibt die heutige Liga markiert – es ist dieselbe Liga
             const aktiv = this.activeLeague === l.id || (typeof HistExt !== 'undefined' && HistExt.ligaNachfolger && HistExt.ligaNachfolger(this.activeLeague) === l.id);
+            if (!aktiv && zu.has(l.level)) return;
             div.className = `league-item ${aktiv ? 'active' : ''}`;
             div.dataset.level = l.level;
             const c = LEVEL_COLORS[(l.level-1) % LEVEL_COLORS.length];
@@ -425,6 +438,19 @@ const App = {
         this._fitSidebarLabels();
     },
 
+    // Zugeklappte Ebenen der Seitenleiste (localStorage ba_sb_ebenen); Standard: alle offen
+    _SB_KLAPP_AB: 4,
+    _ebenenZu: function() {
+        let o = [];
+        try { o = JSON.parse(localStorage.getItem('ba_sb_ebenen') || '[]'); } catch (e) {}
+        return new Set(Array.isArray(o) ? o : []);
+    },
+    _ebenenSetzen: function(ebenen) {
+        try { localStorage.setItem('ba_sb_ebenen', JSON.stringify(ebenen)); } catch (e) {}
+        const l = document.getElementById('league-list'), top = l ? l.scrollTop : 0;
+        this.renderSidebar();
+        if (l) l.scrollTop = top;
+    },
     // Aufklapp-Zustand der Historien-Gruppe: 'all' = Gruppe selbst, Epochen-IDs darunter (localStorage ba_sb_hist).
     _histSbOffen: function() {
         let o = [];
