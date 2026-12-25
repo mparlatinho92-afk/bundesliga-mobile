@@ -2785,6 +2785,20 @@ _histRaus: function(id, lid, sy) {
     return next[id] != null ? { art: 'raus', tip: `kein sportlicher Abstieg, sondern Rückzug oder Lizenzentzug (${pl}) – danach ${this._archLeagueName(next[id], sy + 1)}` }
         : { art: 'weg', tip: `kein sportlicher Abstieg (${pl}) – danach in keiner Tabelle: Rückzug, nicht erfasste Liga, Auflösung oder neuer Name` };
 },
+// Auf- oder Abstieg nach einer Saison vor dem Sim-Start: 'N' | 'A' | '' (geblieben, Reform, DDR-Ende) oder null (Folgesaison unbekannt).
+// Gleicher Maßstab wie die Archiv-Tabelle: Ebene der Folgesaison gegen lvlF – rutscht die ganze Liga eine Ebene tiefer (Regionalliga
+// 2008, Oberliga 1994), ist das kein Abstieg. Doppelsaison 2019–21: verglichen wird mit 2021/22. Nutzer 25.12.2026
+_histWechsel: function(id, lid, sy) {
+    if (!sy || !lid || sy + 1 >= (Engine.startYear || 2025)) return null;
+    const J = this._histTabellen(sy); if (!J || !J.t[lid]) return null;
+    const N = this._histTabellen(sy + (J.doppel[lid] ? 2 : 1)), geb = this._histGebiet(lid);
+    if (geb === 'DDR' && sy >= 1990) return '';   // Eingliederung in die gesamtdeutschen Ligen
+    const rows = J.t[lid], next = {};
+    rows.forEach(r => { const n = N.wo[r.id]; if (n != null && this._histGebiet(n) === geb) next[r.id] = n; });
+    if (next[id] == null) return null;
+    const { lvlF } = this._archAusscheiden(lid, sy, rows, next, new Set(Object.keys(J.t))), nl = this._archLevelOf(next[id]);
+    return nl < lvlF ? 'N' : nl > lvlF ? 'A' : '';
+},
 // Warum fehlt der Verein in den Jahren a..b? st = Saisons des Ligaverlaufs. Rückgabe {t} (Text für Diagramm, Info und Liste) je Jahr.
 // Maßstab sind die Mitabsteiger davor bzw. Mitaufsteiger danach: fehlen auch sie, ist die LIGA nicht erfasst, sonst fehlt nur der Verein.
 _histLuecke: function(id, y, vor, nach) {

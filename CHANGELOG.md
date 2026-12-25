@@ -1,4 +1,9 @@
-﻿## v0.8.242 (25.12.2026)
+﻿## v0.8.243 (25.12.2026)
+- NEU: Saison-Historie zeigt gewonnene und verlorene Relegationen (R✓ R✗)
+- NEU: Saison-Historie mit Auf- und Abstieg auch in früheren Ligen, Ligareformen zählen nicht
+- NEU: Ligaverlauf mit Punkten für Relegation und Aufstiegsrunde
+
+## v0.8.242 (25.12.2026)
 - FIX: Saison fehlte in Relegation und Siegerliste nach Neuladen kurz nach dem Saisonwechsel
 - FIX: Saison zählte doppelt nach Laden eines Auto-Saves aus der Vorsaison
 - NEU: Spielstände werden beim Laden abgeglichen und repariert
@@ -2282,6 +2287,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

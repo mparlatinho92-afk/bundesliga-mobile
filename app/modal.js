@@ -3,7 +3,11 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.242 (aktuell) - 25.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.243 (aktuell) - 25.12.2026</div>
+                    <div>&#8226; NEU: Saison-Historie zeigt gewonnene und verlorene Relegationen (R✓ R✗)</div>
+                    <div>&#8226; NEU: Saison-Historie mit Auf- und Abstieg auch in früheren Ligen, Ligareformen zählen nicht</div>
+                    <div>&#8226; NEU: Ligaverlauf mit Punkten für Relegation und Aufstiegsrunde</div>
+                    <div class="font-bold text-slate-400">v0.8.242 - 25.12.2026</div>
                     <div>&#8226; FIX: Saison fehlte in Relegation und Siegerliste nach Neuladen kurz nach dem Saisonwechsel</div>
                     <div>&#8226; FIX: Saison zählte doppelt nach Laden eines Auto-Saves aus der Vorsaison</div>
                     <div>&#8226; NEU: Spielstände werden beim Laden abgeglichen und repariert</div>
@@ -2546,7 +2550,7 @@ showSteckbrief: function(teamId) {
         + `</div></div>` : '';
 
     const anyBadge = rows.some(r => r.badges.length);
-    const legend = anyBadge ? `<span style="font-size:9px;font-weight:normal"><span style="color:var(--c-gold)">M</span> <span style="color:#4caf50">N↑</span> <span style="color:#f44336">A↓</span> <span style="color:#ff9800">R</span> <span style="color:#9c6af7">P</span></span>` : '';
+    const legend = anyBadge ? `<span style="font-size:9px;font-weight:normal"><span style="color:var(--c-gold)">M</span> <span style="color:#4caf50">N↑</span> <span style="color:#f44336">A↓</span> <span style="color:#ff9800" title="Relegation oder Aufstiegsrunde: ✓ gewonnen, ✗ verloren">R✓ R✗</span> <span style="color:#9c6af7">P</span></span>` : '';
     // SAISON-HISTORIE kompakt paginiert (Seiten 1,2,3 …) statt alle Zeilen am Stück
     this._sbHist = { rows: sorted, page: 0, per: 12, team: teamId };
     const histPages = Math.max(1, Math.ceil(sorted.length / this._sbHist.per));
@@ -2639,8 +2643,10 @@ _stadionHtml: function(t, dark) {
     return `<div style="margin-top:6px"><div style="font-size:11px;color:${cM}">STADION${vs.length > 1 ? ` (${vs.length})` : ''}</div>${rows}</div>`;
 },
 
-// Saison-Badges (M/N↑/A↓/R/P) auf rowsAsc (aufsteigend nach Jahr) setzen
-_sbBadges: function(rowsAsc, teamId, seasonDone) {
+// Saison-Badges (P/M/R✓/R✗/N↑/A↓) auf rowsAsc (aufsteigend nach Jahr) setzen. R = echtes Relegationsduell oder Aufstiegsrunde (rel aus
+// _sbReleLaden), auch gescheitert; bis 25.12.2026 geraten („Platz 16 und dringeblieben“)
+_sbBadges: function(rowsAsc, teamId, seasonDone, rel) {
+    const R = rel || this._sbReleAus([teamId], [])[teamId], ebene = x => x.isAmateur ? 99 : this._archLevelOf(x.leagueId);
     rowsAsc.forEach((r, i) => {
         const curLvl = GAME_DATA.leagues[r.leagueId]?.level;
         const next = rowsAsc[i + 1];
@@ -2648,8 +2654,15 @@ _sbBadges: function(rowsAsc, teamId, seasonDone) {
         const b = [];
         if (r.pokalWin && r.pokalWin === teamId) b.push('P');
         if (decided && r.rank === 1) b.push('M');
-        else if (decided && curLvl <= 2 && r.rank === 16 && (!next || next.leagueId === r.leagueId)) b.push('R');
-        if (next && next.leagueId !== r.leagueId) {
+        const jahr = r.isCurrent ? 0 : parseInt(r.year), e = R[jahr];
+        r.rele = null;
+        if (e) {
+            const a = this._sbReleAusgang(e, ebene(r), next && (next.isCurrent || parseInt(next.year) === jahr + 1) ? ebene(next) : 0);
+            b.push(a.sieg ? 'R+' : 'R-'); r.rele = `${e.txt}: ${a.t}`;
+        }
+        const hw = r.isCurrent || r.isAmateur || !this._histWechsel ? null : this._histWechsel(teamId, r.leagueId, parseInt(r.year));
+        if (hw != null) b.push(hw);   // vor dem Sim-Start: auch frühere Ligen, Ligareformen zählen nicht
+        else if (next && next.leagueId !== r.leagueId) {
             const nxtLvl = GAME_DATA.leagues[next.leagueId]?.level;
             // Pyramide verlassen (Liga → Amateurpokal) zählt als Abstieg, die Rückkehr als Aufstieg.
             // Ohne diese beiden Fälle bliebe genau der auffälligste Wechsel der Historie unmarkiert,
@@ -2709,7 +2722,7 @@ _fillFullHistory: function(teamId, seasonDone) {
     const yr = s => parseInt((s || '').split('/')[0]) || 0;
     const leagueIds = Object.keys(Engine.archive.ewige).filter(lid => Engine.archive.ewige[lid][teamId]);
     if (!leagueIds.length) return;
-    IDBStore.getTeamSeasons(teamId, leagueIds).then(idb => {
+    Promise.all([IDBStore.getTeamSeasons(teamId, leagueIds), this._sbReleLaden([teamId])]).then(([idb, rel]) => {
         if (!idb || !idb.length) return;
         if (!this._sbHist || this._sbHist.team !== teamId) return; // anderer Steckbrief inzwischen offen
         // window-Rows (mit Pokaldaten) nach Jahr indizieren – haben Vorrang
@@ -2727,7 +2740,7 @@ _fillFullHistory: function(teamId, seasonDone) {
         const asc = Object.values(byYear).sort((a, b) => ord(a) - ord(b));
         if (asc.length <= win.length) return; // nichts dazugewonnen
         this._sbVizeSetzen(this._sbVizeJeLiga(asc, seasonDone));
-        this._sbBadges(asc, teamId, seasonDone);
+        this._sbBadges(asc, teamId, seasonDone, rel[teamId]);
         const sorted = asc.reverse();
         this._sbHist = { rows: sorted, page: 0, per: 12, team: teamId };
         // Liste, Pager-Buttons und Count neu aufbauen
@@ -2797,7 +2810,8 @@ _sbVerlauf: function(teamId) {
         ls.forEach(l => lids.add(l));
         return [...ls];
     });
-    Promise.all([hol(teamId, [...lids]), ...vIds.map((id, j) => hol(id, vLids[j]))]).then(([idb, ...vr]) => {
+    Promise.all([this._sbReleLaden([teamId, ...vIds]), hol(teamId, [...lids]), ...vIds.map((id, j) => hol(id, vLids[j]))]).then(([rel, idb, ...vr]) => {
+        D.rel = rel;
         D.vor = vIds.map((id, j) => {
             const m = {};
             for (const y in vr[j].mine) m[yr(y)] = vr[j].mine[y];
@@ -2806,6 +2820,63 @@ _sbVerlauf: function(teamId) {
         });
         fill(idb);
     });
+},
+
+// Relegationen und Aufstiegsrunden der Vereine ids für den Ligaverlauf: {id: {jahr: {sieg, auf, eig, geg, sim, txt}}}. auf = 1 Aufstiegs-
+// kandidat, null = klärt _sbReleAusgang. Duelle aus der Datenbank (alle Saisons) + archive (jüngste, noch nicht geschrieben); Gruppen aus AUFSTIEG_SEED.
+_sbReleLaden: function(ids) {
+    const holen = typeof IDBStore !== 'undefined' && IDBStore.getRelegation ? IDBStore.getRelegation().catch(() => []) : Promise.resolve([]);
+    return holen.then(rows => this._sbReleAus(ids, rows));
+},
+// dasselbe ohne Warten: rows = Zeilen der Datenbank, [] = nur archive.relegation (die jüngsten Saisons)
+_sbReleAus: function(ids, rows) {
+    const out = {}, yr = s => parseInt(String(s || '').split('/')[0]) || 0;
+    ids.forEach(id => { out[id] = {}; });
+    const nm = (id, y) => this._histClubName(id, this._seasonStrOf(y)) || (Engine.teams[id] || {}).name || (typeof AUFSTIEG_SEED !== 'undefined' && (AUFSTIEG_SEED.vereine || {})[id]) || this._sbName(id);
+    ((typeof AUFSTIEG_SEED !== 'undefined' && AUFSTIEG_SEED.runden) || []).forEach(r => (r.gr || []).forEach(g => g.forEach(z => {
+        if (!out[z.i]) return;
+        const alt = out[z.i][r.y];
+        if (!alt || z.a) out[z.i][r.y] = { sieg: !!z.a, auf: 1, gr: 1, txt: `Aufstiegsrunde ${r.ziel === '1' ? 'zur Bundesliga' : r.ziel === '2' ? 'zur 2. Bundesliga' : 'zur 3. Liga'}, Platz ${z.r}` };
+    })));
+    const lv = l => l ? this._archLevelOf(l) : 99;
+    const da = new Set(rows.map(r => r.y));
+    rows.concat(((Engine.archive && Engine.archive.relegation) || []).filter(r => !da.has(r.y))).forEach(r => (r.results || []).forEach(e => {
+        if (!e.hId || !e.aId) return;
+        const y = yr(r.y);
+        [[e.hId, e.lH, e.lA], [e.aId, e.lA, e.lH]].forEach(([id, l, lg]) => {
+            if (!out[id]) return;
+            if (out[id][y] && out[id][y].gr) return;   // Duell vor/nach einer Aufstiegsrunde: die Runde zählt (Saarbrücken 1965 gewann nur die Qualifikation)
+            out[id][y] = { sieg: e.winnerId === id, auf: e.aufstieg && l !== e.lW ? 1 : null, eig: lv(l), geg: lv(lg), sim: y >= Engine.startYear, naht: y === Engine.startYear - 1,
+                txt: `Relegation ${nm(e.hId, y)} – ${nm(e.aId, y)} ${String(e.result || '').replace(/<[^>]*>/g, ' ')}`.trim() };
+        });
+    }));
+    return out;
+},
+// Ausgang einer Relegation: {auf: Aufstiegskandidat oder Verteidiger, sieg, t}. Gespielte Saisons kennen die Ligen beider Vereine; bei
+// historischen Duellen sind sie nur geschätzt, dort entscheidet die Ebene der Folgesaison (geblieben + verloren = Aufstieg verpasst).
+_sbReleAusgang: function(e, L, danach) {
+    L = L || 99;
+    if (e.naht) danach = 0;   // die Startsaison hat eine eigene Ligaeinteilung, sie sagt nichts über den Ausgang davor
+    let auf = e.auf;
+    if (auf == null) {
+        const ligen = e.eig >= e.geg;
+        auf = e.sim || !danach ? ligen : e.sieg ? (danach < L || (danach > L && ligen)) : (danach === L || (danach < L && ligen));
+    }
+    // gewonnen und doch nicht oben: Zwangsabstieg oder Rückzug nach der Saison
+    const doch = e.sim && e.sieg && danach && (auf ? danach >= L : danach > L);
+    const t = doch ? (auf ? 'gewonnen, trotzdem nicht aufgestiegen' : 'gewonnen, trotzdem abgestiegen') : auf ? (e.sieg ? 'aufgestiegen' : danach && danach < L ? 'verloren, trotzdem aufgestiegen' : 'Aufstieg verpasst')
+        : (e.sieg ? 'Klasse gehalten' : danach && danach <= L ? 'verloren, Klasse trotzdem gehalten' : 'abgestiegen');
+    return { auf: !!auf, sieg: e.sieg, t };
+},
+// Punkt auf der Verlaufslinie: Farben wie ⇄ in den Tabellen (grün Aufstieg, orange Klassenerhalt), gefüllt = geschafft, hohl = gescheitert
+_sbRelePunkt: function(x, y, a) {
+    const c = a.auf ? 'var(--c-var-up)' : 'var(--c-var-down)';
+    return `<circle class="sbvl-rele" cx="${x}" cy="${y}" r="2.1" style="fill:${a.sieg ? c : 'var(--panel)'};stroke:${c}" stroke-width="1.2"/>`;
+},
+_sbReleLegende: function(arten) {
+    const T = [['11', 'Aufstieg geschafft'], ['10', 'Aufstieg verpasst'], ['01', 'Klasse gehalten'], ['00', 'abgestiegen']].filter(([k]) => arten.has(k));
+    return T.length ? '<div id="sbvl-rele-leg" style="display:flex;flex-wrap:wrap;gap:1px 9px;font-size:10px;color:var(--muted);margin-top:3px"><span>Relegation:</span>'
+        + T.map(([k, t]) => `<span style="display:inline-flex;align-items:center;gap:3px"><svg width="7" height="7" style="flex-shrink:0">${this._sbRelePunkt(3.5, 3.5, { auf: k[0] === '1', sieg: k[1] === '1' })}</svg>${t}</span>`).join('') + '</div>' : '';
 },
 
 // Zeichnet den Ligaverlauf aus _sbVLData. Ausschnitt: Ebene 1 bis zur tiefsten im Zeitraum gespielten
@@ -3018,12 +3089,26 @@ _sbVerlaufRender: function() {
             if (!Q[i - 1] && !Q[i + 1]) dv += `<circle cx="${p[0]}" cy="${p[1]}" r="1.6" fill="${this._SBVL_VOR[j % 3]}"/>`; });
         if (pd) dv += `<path d="${pd}" fill="none" stroke="${this._SBVL_VOR[j % 3]}" stroke-width="1.4" stroke-dasharray="3 2" stroke-linejoin="round"/>`;
     });
+    // Relegation und Aufstiegsrunde: kleiner Punkt auf der Linie der jeweiligen Saison
+    const relArten = new Set();
+    let dr = '';
+    st.forEach((s, i) => {
+        const n = st[i + 1] || {}, REL = D.rel || {};
+        const setz = (id, L, danach, p) => {
+            const e = (REL[id] || {})[s.y]; if (!e || !p) return null;
+            const a = this._sbReleAusgang(e, L, danach);
+            relArten.add((a.auf ? '1' : '0') + (a.sieg ? '1' : '0')); dr += this._sbRelePunkt(p[0], p[1], a);
+            return `${e.txt}: ${a.t}`;
+        };
+        s.rele = setz(D.team, s.L, n.L || (n.los ? 99 : 0), P[i]);
+        s.vor.forEach((v, j) => { if (v && v.rank) v.rele = setz(VOR[j].id, v.L, ((n.vor || [])[j] || {}).L || 0, [f((i + .5) * colW), f((cells[i].c[v.L - 1].top + v.rank - .5) * k)]); });
+    });
     const lp = P[P.length - 1];
     if (lp && st[st.length - 1].y === D.cur && !historic) dots += `<circle cx="${lp[0]}" cy="${lp[1]}" r="2.6" style="fill:var(--panel);stroke:var(--c-link)" stroke-width="1.4"/>`;
 
-    const svg = `<svg id="sbvl-svg" width="${W}" height="${H + AX + DECKE}" viewBox="0 0 ${W} ${H + AX + DECKE}" style="display:block" onpointermove="App._sbVerlaufPick(event)" onclick="App._sbVerlaufPick(event)"><defs><pattern id="sbvl-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" stroke-opacity=".3" stroke-width="1.4"/></pattern></defs><g transform="translate(0 ${DECKE})">${g}<path d="${d}" fill="none" style="stroke:var(--c-link)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>${dots}${dv}<line id="sbvl-cur" x1="0" x2="0" y1="${D0}" y2="${H}" style="stroke:var(--c-link)" stroke-opacity=".9" stroke-width="1.5" visibility="hidden"/></g></svg>`;
+    const svg = `<svg id="sbvl-svg" width="${W}" height="${H + AX + DECKE}" viewBox="0 0 ${W} ${H + AX + DECKE}" style="display:block" onpointermove="App._sbVerlaufPick(event)" onclick="App._sbVerlaufPick(event)"><defs><pattern id="sbvl-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" stroke-opacity=".3" stroke-width="1.4"/></pattern></defs><g transform="translate(0 ${DECKE})">${g}<path d="${d}" fill="none" style="stroke:var(--c-link)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>${dots}${dv}${dr}<line id="sbvl-cur" x1="0" x2="0" y1="${D0}" y2="${H}" style="stroke:var(--c-link)" stroke-opacity=".9" stroke-width="1.5" visibility="hidden"/></g></svg>`;
     this._sbVLModel = { st, colW, team: D.team, cur: historic ? null : D.cur, vorId: VOR.map(v => v.id), vorName: VOR.map(v => this._sbName(v.id)) };
-    box.innerHTML = frame(`<div id="sbvl-wrap" style="overflow-x:auto;overflow-y:hidden;color:var(--text)">${svg}</div>${this._sbVerlaufLegende(VOR, st)}${aera.length ? `<div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);margin-top:3px"><svg width="8" height="12" style="flex-shrink:0"><line x1="4" x2="4" y1="0" y2="12" style="stroke:var(--c-gold)" stroke-width="1.2" stroke-dasharray="4 3"/></svg>Namenswechsel</div>` : ""}<div id="sbvl-info" style="font-size:11px;color:var(--muted);min-height:15px;margin-top:3px">Zeigen oder tippen für Details</div>${this._sbLueckenListe(st)}`);
+    box.innerHTML = frame(`<div id="sbvl-wrap" style="overflow-x:auto;overflow-y:hidden;color:var(--text)">${svg}</div>${this._sbVerlaufLegende(VOR, st)}${this._sbReleLegende(relArten)}${aera.length ? `<div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);margin-top:3px"><svg width="8" height="12" style="flex-shrink:0"><line x1="4" x2="4" y1="0" y2="12" style="stroke:var(--c-gold)" stroke-width="1.2" stroke-dasharray="4 3"/></svg>Namenswechsel</div>` : ""}<div id="sbvl-info" style="font-size:11px;color:var(--muted);min-height:15px;margin-top:3px">Zeigen oder tippen für Details</div>${this._sbLueckenListe(st)}`);
     const wrap = document.getElementById('sbvl-wrap');
     if (wrap) wrap.scrollLeft = wrap.scrollWidth;
 },
@@ -3060,7 +3145,8 @@ _sbVerlaufPick: function(e) {
     const season = this._seasonStrOf(s.y) + (alt ? ` als ${alt}` : '');
     info.textContent = s.L ? `${season} · ${this._staffelName(s.lid, s.y, M.team)} · ${s.rank ? `Platz ${s.rank}${s.gr != null ? ` (${s.gr})` : ''} von ${s.n}${lauf}` : 'noch kein Spieltag'}`
         : s.los ? `${season} · ohne Liga (Amateurpokal)${lauf}` : (s.vor || []).some(Boolean) ? season : `${season} · ${s.grund ? s.grund.t : 'keine Daten'}`;
-    (s.vor || []).forEach((v, j) => { if (v) info.textContent += ` · ${M.vorName[j]}: ${this._staffelName(v.lid, s.y, M.vorId[j])}${v.rank ? ` Platz ${v.rank} von ${v.n}` : ''}`; });
+    if (s.rele) info.textContent += ` · ${s.rele}`;
+    (s.vor || []).forEach((v, j) => { if (v) info.textContent += ` · ${M.vorName[j]}: ${this._staffelName(v.lid, s.y, M.vorId[j])}${v.rank ? ` Platz ${v.rank} von ${v.n}` : ''}${v.rele ? ` · ${v.rele}` : ''}`; });
     const cur = document.getElementById('sbvl-cur');
     if (cur) { const x = Math.round((i + .5) * M.colW * 10) / 10; cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('visibility', 'visible'); }
 },
@@ -3074,11 +3160,11 @@ _sbVerlaufToggle: function(on) {
 // Eine Zeile der Steckbrief-Saison-Historie (wiederverwendbar: Erst-Render + Pager)
 _sbHistRowHtml: function(r) {
     const LC = {1:'#cc0000',2:'#cc4400',3:'#bb7700',4:'#446600',5:'#1a7a35',6:'#006688',7:'#1a4fa8',8:'#555',99:'#777'};
-    const BC = { M:'var(--c-gold)', N:'#4caf50', A:'#f44336', R:'#ff9800', P:'#9c6af7' };
-    const BA = { N:'↑', A:'↓' };
+    const BC = { M:'var(--c-gold)', N:'#4caf50', A:'#f44336', 'R+':'#ff9800', 'R-':'#ff9800', P:'#9c6af7' };
+    const BA = { N:'N↑', A:'A↓', 'R+':'R✓', 'R-':'R✗' };
     const lv = GAME_DATA.leagues[r.leagueId]?.level || (this._archLevelOf ? this._archLevelOf(r.leagueId) : 99);   // historische Ligen haben keine GAME_DATA-Ebene
     const bg = r.isCurrent ? 'var(--row-cur-bg)' : '';
-    const badges = r.badges && r.badges.length ? `<span style="font-size:10px;font-weight:bold">${r.badges.map(b=>`<span style="color:${BC[b]}">${b}${BA[b]||''}</span>`).join(' ')}</span>` : '';
+    const badges = r.badges && r.badges.length ? `<span style="font-size:10px;font-weight:bold">${r.badges.map(b=>`<span style="color:${BC[b]}"${b[0] === 'R' && r.rele ? ` title="${this._attr(r.rele)}"` : ''}>${BA[b] || b}</span>`).join(' ')}</span>` : '';
     // Amateurpokal-Saison: kein Ligalevel, kein Tabellenplatz. Der Punkt bleibt deshalb bewusst
     // FARBLOS (hohler Ring in --muted) statt eine Levelfarbe zu leihen: LC ist ein Kontinuum
     // 1=rot … 8=grau, und in der Navigation ist Level 1 sogar Gold (#FFD700) – ein gelber Punkt
@@ -3095,7 +3181,7 @@ _sbHistRowHtml: function(r) {
     // dessen Zeile den laufenden Pokal HINTER dem offenen Steckbrief (wirkte nicht anklickbar, Nutzer 13.11.2026).
     const klick = `App._sbSaisonGo('${ziel}','${r.isCurrent ? '' : r.year}')`;
     const tip = ` title="${r.isAmateur ? 'Amateurpokal ' : ''}${r.isCurrent ? 'Laufende Saison' : 'Saison ' + r.year} ansehen"`;
-    return `<div onclick="${klick}"${tip} style="display:grid;grid-template-columns:48px 1fr 82px;align-items:baseline;gap:6px;padding:1px 6px;border-radius:4px;cursor:pointer;background:${bg}" onmouseover="this.style.background='var(--hover-bg)'" onmouseout="this.style.background='${bg}'"><span style="font-size:10px;color:var(--muted)">${r.year}</span><span style="min-width:0;display:flex;align-items:baseline;gap:5px;overflow:hidden"><span style="align-self:center;width:6px;height:6px;border-radius:50%;${dotCss};flex:0 0 auto"></span><span style="font-size:11px;${r.isCurrent?'font-weight:bold;':''}color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${r.ligaName}</span>${this._sbStrafeHtml(r.strafe)}</span><span style="display:flex;align-items:baseline;gap:5px;font-size:11px;color:var(--muted)">${badges}${erg}</span></div>`;
+    return `<div onclick="${klick}"${tip} style="display:grid;grid-template-columns:48px 1fr 104px;align-items:baseline;gap:6px;padding:1px 6px;border-radius:4px;cursor:pointer;background:${bg}" onmouseover="this.style.background='var(--hover-bg)'" onmouseout="this.style.background='${bg}'"><span style="font-size:10px;color:var(--muted)">${r.year}</span><span style="min-width:0;display:flex;align-items:baseline;gap:5px;overflow:hidden"><span style="align-self:center;width:6px;height:6px;border-radius:50%;${dotCss};flex:0 0 auto"></span><span style="font-size:11px;${r.isCurrent?'font-weight:bold;':''}color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${r.ligaName}</span>${this._sbStrafeHtml(r.strafe)}</span><span style="display:flex;align-items:baseline;gap:5px;font-size:11px;color:var(--muted)">${badges}${erg}</span></div>`;
 },
 // Klick auf eine Zeile der Saison-Historie: Steckbrief schliessen und die Tabelle dieser Saison zeigen. Saisonwahl ueber
 // _navSaisonSetzen (dieselbe Zuordnung live / history-Fenster / Archiv wie der Zurueck-Verlauf); loadLeague haengt eine

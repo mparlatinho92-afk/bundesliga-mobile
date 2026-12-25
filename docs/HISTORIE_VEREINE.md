@@ -347,3 +347,5 @@ Robotron Zella-Mehlis, Motor Ludwigsfelde II, Spanplattenwerk Bernau – alle la
 Chemie Böhlen I/II (FSV Böhlen ging 01.08.1990 in den FC Sachsen, die Zweite wurde SV Chemie Böhlen – bei uns trägt die erste
 Mannschaft die Bezirksliga-Zeilen ab 1990/91), **TSV Stralsund 1860 fehlt in der DDR-Liga 1990/91 Staffel A ganz** (fddr 16 Vereine,
 wir 15; nur über eine Lieferung wie `fddr_ergaenzung.mjs` + Neuaufbau zu schließen).
+
+**N↑/A↓ in der Saison-Historie des Steckbriefs** (Nutzer 25.12.2026, auch frühere Ligen): `_histWechsel` nimmt denselben Maßstab wie die Archiv-Tabelle (`_archAusscheiden` → `lvlF`), eine Ligareform ist kein Abstieg. Prüfung `.claude/skills/run/historie_wechsel_check.mjs` vergleicht jede Zeile mit ▲/▼ der Archiv-Tabelle (`--selbsttest`).
