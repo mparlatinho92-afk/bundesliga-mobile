@@ -1,4 +1,9 @@
-﻿## v0.8.241 (24.12.2026)
+﻿## v0.8.242 (25.12.2026)
+- FIX: Saison fehlte in Relegation und Siegerliste nach Neuladen kurz nach dem Saisonwechsel
+- FIX: Saison zählte doppelt nach Laden eines Auto-Saves aus der Vorsaison
+- NEU: Spielstände werden beim Laden abgeglichen und repariert
+
+## v0.8.241 (24.12.2026)
 - FIX: Relegationsbilanz zählt nur noch Vereine, die in der jeweiligen Saison in dieser Liga spielten, und nur ihre Duelle für diese Liga
 - NEU: Relegations-Ansicht und Siegerliste mit neuem Layout – Ergebnis zwischen den Vereinen, Bilanz und Rangliste als eigene Karte
 - NEU: Saisonwechsel und Abschlussbericht ohne große Lücke – Ziel-Liga steht direkt neben dem Verein
@@ -2277,6 +2282,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

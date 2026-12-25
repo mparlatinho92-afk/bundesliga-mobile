@@ -230,9 +230,10 @@ const Engine = {
 
     init: function() {
         if (typeof GAME_DATA === 'undefined') { alert("Daten fehlen!"); return false; }
+        let geladen = false;
         if (this.loadGame()) {
             console.log("Spielstand geladen.");
-            this._nachLaden();
+            this._nachLaden(); geladen = true;
         }
         else {
             try {
@@ -269,6 +270,7 @@ const Engine = {
             } catch (e) { console.error('Engine.init:', e); const el = document.getElementById('league-title'); if (el) el.innerText = 'Init-Fehler: ' + e.message; return false; }
         }
         this._nachStart();
+        if (geladen) this._chronikHeilen();
         return true;
     },
 
@@ -5679,9 +5681,17 @@ const Engine = {
     saveGame: function() {
         if (this.writeBlocked) return;
         if (this._saveAufschub) { this._saveOffen = true; return; }   // App.nextStep: erst zeichnen, dann saveNachBild
-        // Volle (ungekappte) Chronik async nach IndexedDB anhängen – unabhängig vom localStorage-Save,
-        // daher VOR den frühen returns. Fehlt IDB, bleibt die gekappte localStorage-Chronik Fallback.
-        this._flushIdbPending();
+        // Spieltag-Save und Archiv gehören zusammen (Nutzer 24.12.2026: „2025/26 fehlt, 2026/27 zählt doppelt“): das Archiv wird bis ~2 s
+        // im Worker komprimiert. Stand der Spieltag-Save schon in der neuen Saison und die Seite wurde in dieser Zeit neu geladen, fehlte
+        // die Saison für immer. Deshalb: nach einem Saisonwechsel schreibt _archivFertig BEIDE im selben Takt; bis dahin bleibt der alte,
+        // in sich stimmige Stand liegen. Die Chronik (IndexedDB) folgt danach, _chronikHeilen gleicht sie beim Laden ab.
+        if (this._archiveDirty && !this._archivLaeuft) this._saveArchive();
+        else if (this._archivLaeuft) { if (!this._archiveDirty) this._archivLaeuft.haupt = this._hauptBauen(); }   // dirty = schon der nächste Saisonwechsel: _archivFertig speichert ihn danach
+        else { this._hauptSchreiben(this._hauptBauen()); this._flushIdbPending(); }
+    },
+
+    // Spieltag-Save als fertige Texte {res, haupt} – schreibt nichts
+    _hauptBauen: function(mitErgebnissen) {
         const leanTeams = {};
         // Nur dynamische Felder speichern – sanitizeTeam lädt statische (name/lat/lon/regions/...) aus GAME_DATA
         // Ligalose müssen mitgespeichert werden: ihre individuelle Stärke ist die Währung des Amateurpokals
@@ -5708,13 +5718,27 @@ const Engine = {
         // SCHLANKER Spieltag-Save: NUR die laufende Saison (Teams, Pokal, dh, actionState). OHNE history[] UND
         // OHNE Archiv – beide ändern sich nur beim SAISONWECHSEL → eigener Key ba_arch_v66, nur bei _archiveDirty.
         // → Spieltag-Save bleibt klein & konstant schnell, egal wie viele Saisons simuliert wurden (behebt "Woche"-Lag).
-        // Ergebnisse der Saison in eigenem Key ba_res_v66, nur die NEUEN werden komprimiert (_resSchreiben, Tempo Stufe 2);
+        // Ergebnisse der Saison in eigenem Key ba_res_v66, nur die NEUEN werden komprimiert (_resBauen, Tempo Stufe 2);
         // im Spieltag-Save steht dann nur ihre Anzahl (rc). Klappt das Schreiben nicht, stehen sie wie früher als r drin.
-        const rc = this._resSchreiben();
+        const res = mitErgebnissen ? { n: null, str: null } : this._resBauen(), rc = res.n;
         const leanStr = this._encodeSave(JSON.stringify({sid: this.saveId, lg: this.idbLegacy ? 1 : 0, y: this.currentSeasonOffset, s:this.currentSeason, m:this.currentMatchday, t:leanTeams, ...(rc === null ? { r: this.seasonResults } : { rc }), p:this.pokal, ap:this.amateurpokal, rl:this.relegation, dh:leanMdH, f:this.friendlies, as:this.actionState, sd:this.seasonSeed, kv:this.kalV}));
-        try { localStorage.setItem('ba_save_v66', leanStr); }
-        catch(e) { try { localStorage.removeItem('ba_save_v66'); localStorage.setItem('ba_save_v66', leanStr); } catch(e2) { console.error("Save limit (Spielstand)"); } }
-        if (this._archiveDirty) this._saveArchive();
+        return { res: res.str, haupt: leanStr };
+    },
+    _hauptSchreiben: function(B) {
+        if (B.res) {
+            let gut = true;
+            try { localStorage.setItem('ba_res_v66', B.res); }
+            catch (e) { try { localStorage.removeItem('ba_res_v66'); localStorage.setItem('ba_res_v66', B.res); } catch (e2) { gut = false; } }
+            if (gut) { if (this._resC) this._resC.neu = false; }
+            else { this._resC = null; B = this._hauptBauen(true); }   // kein Platz für die Blöcke → Ergebnisse als r in den Spieltag-Save
+        }
+        try { localStorage.setItem('ba_save_v66', B.haupt); }
+        catch(e) { try { localStorage.removeItem('ba_save_v66'); localStorage.setItem('ba_save_v66', B.haupt); } catch(e2) { console.error("Save limit (Spielstand)"); } }
+    },
+    // Seite wird verlassen / Stand wird gleich gelesen (Export, Auto-Save): ein noch laufendes Archiv sofort synchron fertigschreiben
+    saveAbschluss: function() {
+        this.saveSofort();
+        for (let L, i = 0; (L = this._archivLaeuft) && i < 3; i++) this._archivFertig(L, this._encodeSave(L.json));
     },
 
     // ERGEBNISSE DER LAUFENDEN SAISON IN BLÖCKEN (Tempo Stufe 2, Nutzer 28.10.2026): der Spieltag-Save komprimierte jedes Mal
@@ -5723,20 +5747,14 @@ const Engine = {
     // Saison (y). Der Spieltag-Save nennt nur die Anzahl (rc) – beim Laden wird GENAU so viel genommen, so passt auch ein älterer
     // Auto-Save zu neueren Blöcken (Ergebnisse werden nur angehängt). Neu aufgebaut wird, wenn das Array ein anderes ist
     // (neue Saison, Rückgängig), es kürzer wurde, Kennung/Saison wechseln oder es mehr als 120 Blöcke sind.
-    // Rückgabe: Anzahl der Ergebnisse, oder null, wenn der Key nicht geschrieben werden konnte (dann r im Spieltag-Save).
-    _resSchreiben: function() {
+    // Rückgabe {n: Anzahl der Ergebnisse, str: neuer Inhalt von ba_res_v66 oder null, wenn unverändert}; geschrieben wird in _hauptSchreiben.
+    _resBauen: function() {
         const R = this.seasonResults || [];
         let C = this._resC;
         if (!C || C.arr !== R || C.sid !== this.saveId || C.y !== this.currentSeasonOffset || C.n > R.length || C.c.length > 120)
             C = this._resC = { arr: R, sid: this.saveId, y: this.currentSeasonOffset, n: 0, c: [], neu: true };
         if (R.length > C.n) { C.c.push(this._encodeSave(JSON.stringify(R.slice(C.n)))); C.n = R.length; C.neu = true; }
-        if (C.neu) {
-            const str = JSON.stringify({ v: 1, sid: C.sid, y: C.y, n: C.n, c: C.c });
-            try { localStorage.setItem('ba_res_v66', str); }
-            catch (e) { try { localStorage.removeItem('ba_res_v66'); localStorage.setItem('ba_res_v66', str); } catch (e2) { this._resC = null; return null; } }
-            C.neu = false;
-        }
-        return C.n;
+        return { n: C.n, str: C.neu ? JSON.stringify({ v: 1, sid: C.sid, y: C.y, n: C.n, c: C.c }) : null };
     },
     // Gegenstück beim Laden: nur aus Blöcken DESSELBEN Spielstands und DERSELBEN Saison, die erste s.rc Ergebnisse.
     // Passt etwas nicht, null (der Aufrufer nimmt [] und das Debug-Log nennt den Grund) – nie fremde Ergebnisse.
@@ -5805,7 +5823,7 @@ const Engine = {
 
     // history[] (50 Saisons) + Archiv in eigenen Key ba_arch_v66 – nur bei Änderung (Saisonwechsel/Seed).
     // Quota-sicher: Chronik (champions/relegation) ältest-zuerst kürzen, Summen (ewige/relStats) bleiben.
-    _saveArchive: function() {
+    _archivJson: function() {
         const leanMdHof = mh => (mh || []).map(x => ({ md: x.md, ...(x.k ? { k: 1, d: x.a } : {}), r: x.results.filter(g => parseInt((g.leagueId||'99').split('-')[0]) <= 4).map(g => ({ l: g.leagueId, h: g.home, a: g.away, s1: g.score1, s2: g.score2, ...(g.md ? { m: g.md } : {}) })) })).filter(x => x.r.length);
         const recent = this.history.slice(-50);
         const leanHistory = recent.map((h, i, arr) => {
@@ -5824,24 +5842,151 @@ const Engine = {
             }
             return e;
         });
+        return JSON.stringify({ h: leanHistory, ar: this.archive || {} });
+    },
+    _saveArchive: function() {
         // Komprimierung im Web Worker (off-thread) → KEIN Hauptthread-Freeze beim Saisonwechsel.
         // JSON-Snapshot synchron (~130ms), Komprimieren (~2s) im Worker; Hauptthread schreibt nur das Ergebnis.
         // Fallback (kein Worker) → _compressAsync komprimiert synchron via _encodeSave.
-        const json = JSON.stringify({ h: leanHistory, ar: this.archive || {} });
-        this._archiveDirty = false; // optimistisch; bei endgültigem Fehler unten wieder true
-        const writeLZ = (lz) => {
-            try { localStorage.setItem('ba_arch_v66', lz); return true; } catch(e) { return false; }
-        };
+        // Der Spieltag-Save desselben Augenblicks (haupt) wartet mit; ein späterer saveGame ersetzt ihn durch den neueren.
+        const json = this._archivJson(), L = this._archivLaeuft = { sid: this.saveId, json, haupt: this._hauptBauen() };
+        this._archiveDirty = false; // optimistisch; bei endgültigem Fehler (_archivFertig) wieder true
         const compress = (typeof this._compressAsync === 'function') ? this._compressAsync(json) : Promise.resolve(this._encodeSave(json));
         // _archivSchreibt: erledigt, sobald ba_arch_v66 geschrieben ist – App._megaSicherung wartet darauf, bevor sie den Stand kopiert
-        this._archivSchreibt = compress.then(lz => {
-            if (writeLZ(lz)) return;
+        this._archivSchreibt = compress.then(lz => this._archivFertig(L, lz));
+        return this._archivSchreibt;
+    },
+    // Archiv + Spieltag-Save im selben Takt schreiben. L ist überholt, wenn saveAbschluss es schon geschrieben hat oder inzwischen ein
+    // anderer Stand geladen wurde (loadGame/init leeren _archivLaeuft) – dann nichts mehr anfassen.
+    _archivFertig: function(L, lz) {
+        if (this._archivLaeuft !== L) return;
+        this._archivLaeuft = null;
+        if (this.writeBlocked || L.sid !== this.saveId) return;
+        const writeLZ = (s) => { try { localStorage.setItem('ba_arch_v66', s); return true; } catch(e) { return false; } };
+        let gut = writeLZ(lz);
+        if (!gut) {
             // Quota: Chronik (champions/relegation) ältest-zuerst kürzen + synchron neu schreiben (selten)
-            const buildSync = () => this._encodeSave(JSON.stringify({ h: leanHistory, ar: this.archive || {} }));
-            for (let i = 0; i < 15 && this._trimOldestArchive(); i++) { if (writeLZ(buildSync())) return; }
-            if (this.archive) { this.archive.champions = {}; this.archive.relegation = []; }
-            if (!writeLZ(buildSync())) { this._archiveDirty = true; console.error("Save limit – Archiv konnte nicht gespeichert werden"); }
+            const buildSync = () => this._encodeSave(this._archivJson());
+            for (let i = 0; !gut && i < 15 && this._trimOldestArchive(); i++) gut = writeLZ(buildSync());
+            if (!gut) {
+                if (this.archive) { this.archive.champions = {}; this.archive.relegation = []; }
+                gut = writeLZ(buildSync());
+            }
+            L.haupt = this._hauptBauen();
+        }
+        this._hauptSchreiben(L.haupt);
+        if (!gut) { this._archiveDirty = true; console.error("Save limit – Archiv konnte nicht gespeichert werden"); return; }
+        this._flushIdbPending();
+        // inzwischen noch ein Saisonwechsel: gleich weiter; im Multi-Sim-Lauf erst an dessen Ende (App.megaSim → saveNachBild)
+        if (this._archiveDirty && !this.fastMode) return this._saveArchive();
+    },
+
+    // ---- Chronik und Archiv nach dem Laden abgleichen (Nutzer 24.12.2026) ----------------------------------------------------
+    // Drei Speicher (history/archive, IndexedDB) können in älteren Spielständen auseinandergelaufen sein. Jede gespielte Saison muss
+    // genau einmal vorkommen. Rekorde und Aufstiegszähler doppelter Saisons bleiben: ein Höchstwert kennt seinen Vorgänger nicht.
+
+    // Saison steht doppelt im Archiv (alter Auto-Save geladen, Saison neu gespielt): den verworfenen ersten Durchlauf herausrechnen
+    _archivDoppelt: function() {
+        const A = this.archive, H = this.history || [], weg = [];
+        if (!A) return weg;
+        for (let i = H.length - 2; i >= 0; i--) {
+            const y = H[i].year, j = H.findIndex((h, k) => k > i && h.year === y);
+            if (j < 0) continue;
+            const alt = H[i], neu = H[j], teams = this.teams, st = A.strafen && A.strafen[y], del = (A.delSeasons || []).slice();
+            const rel = (A.relegation || []).filter(r => r.y === y), letzte = rel.length > 1 ? rel[rel.length - 1] : null;
+            if (letzte) A.relegation.splice(A.relegation.lastIndexOf(letzte), 1);
+            H.splice(i, 1);
+            this.teams = {};   // Ligen nach dem verworfenen Durchlauf sind unbekannt → Aufstiege nicht abziehen
+            try { this._unarchiveSeason(alt); } finally { this.teams = teams; }
+            A.delSeasons = del; if (st) A.strafen[y] = st;
+            if (letzte) A.relegation.push(letzte);
+            Object.entries(neu.teams).forEach(([id, t]) => { if (t.rank === 1 && t.leagueId) (A.champions[t.leagueId] = A.champions[t.leagueId] || []).push({ y, id }); });
+            [['p', neu.pokal], ['a', neu.amateurpokal]].forEach(([k, pk]) => { if (pk && pk.winner && A.cupChampions && A.cupChampions[k]) A.cupChampions[k].push({ y, id: pk.winner }); });
+            this._chronikSortieren(); weg.push(y);
+        }
+        return weg;
+    },
+    _chronikSortieren: function() {
+        const A = this.archive, nachJahr = (a, b) => (parseInt(a.y) || 0) - (parseInt(b.y) || 0);
+        if (A.relegation) A.relegation.sort(nachJahr);
+        for (const l in (A.champions || {})) A.champions[l].sort(nachJahr);
+        for (const k in (A.cupChampions || {})) A.cupChampions[k].sort(nachJahr);
+    },
+    // Älteren Stand laden (Auto-Save): Saisons ab Offset off aus dem Archiv herausrechnen, jüngste zuerst – wie App.deleteCurrentSeason.
+    // false, wenn das history-Fenster nicht so weit zurückreicht. Muss VOR loadGame laufen (braucht die Ligen des jetzigen Stands).
+    _archivZurueckAuf: function(off) {
+        const H = this.history || [], n = (this.currentSeasonOffset || 0) - off;
+        if (n <= 0) return true;
+        if (H.length < n) return false;
+        for (let i = 0; i < n; i++) {
+            const h = H.pop(); this._unarchiveSeason(h);
+            Object.values(this.teams).forEach(t => { const x = h.teams[t.id]; t.leagueId = x ? x.leagueId : null; });
+        }
+        return true;
+    },
+    // Fehlende Saison aus den Abschlusstabellen der Datenbank nachtragen: Ewige Tabelle, Meister, Relegation, history-Eintrag (ohne Pokal)
+    _archivNachtragen: function(y, tab, results) {
+        const teams = {}, off = parseInt(y) - this.startYear;
+        for (const lid in tab) if (this.leagues[lid]) tab[lid].rows.forEach(r => {
+            const t = this.teams[r.id] || GAME_DATA.teams[r.id] || {};
+            teams[r.id] = { id: r.id, leagueId: lid, rank: r.rank, name: t.name || r.id, thumb: t.thumb || null,
+                stats: { p: r.s + r.u + r.n, w: r.s, d: r.u, l: r.n, gf: r.gf, ga: r.ga, pts: 3 * r.s + r.u - (r.ab || 0), ...(r.ab ? { abzug: r.ab } : {}) } };
         });
+        if (Object.keys(teams).length < 100) return false;
+        const snap = { year: y, teams, pokal: null, amateurpokal: null }, danach = this.history.find(h => h.year === this.getFormattedSeason(off + 1));
+        const jetzt = this.teams, rek = this._recordSeason, pend = this._idbPending;
+        this.teams = danach ? danach.teams : off + 1 === this.currentSeasonOffset ? jetzt : {};
+        this._recordSeason = () => {}; this._idbPending = null;   // Rekorde: Serien vertragen keine nachgereichte Saison; Datenbank hat sie schon
+        try { this._archiveSeason(snap, results || []); } finally { this.teams = jetzt; this._recordSeason = rek; this._idbPending = pend; }
+        this.history.push(snap); this.history.sort((a, b) => parseInt(a.year) - parseInt(b.year));
+        this._chronikSortieren();
+        return true;
+    },
+    // Datenbank gegen Archiv, in beide Richtungen. Läuft nach dem Laden im Hintergrund; schreibt nur bei Befund.
+    _chronikHeilen: function() {
+        const doppelt = this._archivDoppelt();
+        if (typeof IDBStore === 'undefined' || !IDBStore.chronikStand || !this.archive) return Promise.resolve(null);
+        const sid = this.saveId, S = this.startYear, off = this.currentSeasonOffset || 0, gilt = () => this.saveId === sid && this.currentSeasonOffset === off && !this.fastMode && !this.writeBlocked;
+        const jahre = Array.from({ length: off }, (_, i) => this.getFormattedSeason(i));
+        return IDBStore.chronikStand(S, jahre).then(async D => {
+            if (!D || !gilt()) return null;
+            const A = this.archive, B = { doppelt, ergaenzt: [], archiv: [], verloren: [] };
+            if (D.ch.some(c => parseInt(c.y) >= S + off)) await IDBStore.deleteAb(this.getFormattedSeason());   // Saisons, die dieser Stand noch nicht gespielt hat
+            for (const y of jahre.slice(-50)) {
+                if (this.history.some(h => h.year === y) || (A.champions['1'] || []).some(c => c.y === y)) continue;
+                const tab = D.tab[y] ? await IDBStore.getSeasonAll(y) : null;
+                if (!gilt()) return null;
+                (tab && this._archivNachtragen(y, tab, D.rel[y] && D.rel[y].results) ? B.archiv : B.verloren).push(y);
+            }
+            // Datenbank: je Liga und Saison genau ein Meister, Relegation und Tabellen vorhanden
+            const da = {}, loesch = [], soll = {}, champs = [], rels = [], tables = [], setz = (lid, c) => { if (jahre.includes(c.y)) soll[lid + '|' + c.y] = c.id; };
+            for (const lid in A.champions) if (this.leagues[lid]) A.champions[lid].forEach(c => setz(lid, c));
+            [['p', '__pokal__'], ['a', '__amateur__']].forEach(([k, lid]) => ((A.cupChampions || {})[k] || []).forEach(c => setz(lid, c)));
+            D.ch.filter(c => jahre.includes(c.y)).sort((a, b) => a.k - b.k).forEach(c => (da[c.lid + '|' + c.y] = da[c.lid + '|' + c.y] || []).push(c));
+            for (const k in da) if (da[k].length > 1) { const bleibt = da[k].filter(c => c.id === soll[k]).pop() || da[k][da[k].length - 1]; da[k].forEach(c => { if (c !== bleibt) loesch.push(c.k); }); }
+            const jahrNeu = new Set(loesch.length ? D.ch.filter(c => loesch.includes(c.k)).map(c => c.y) : []);
+            for (const k in soll) if (!da[k]) { const i = k.lastIndexOf('|'); champs.push({ lid: k.slice(0, i), y: k.slice(i + 1), id: soll[k] }); jahrNeu.add(k.slice(i + 1)); }
+            jahre.forEach(y => {
+                const r = !D.rel[y] && (A.relegation || []).find(x => x.y === y); if (r) { rels.push({ y, results: r.results }); jahrNeu.add(y); }
+                const h = !D.tab[y] && this.history.find(x => x.year === y);
+                if (h) { const je = {}; Object.entries(h.teams).forEach(([id, t]) => { const s = t.stats, z = { id, rank: t.rank || 0, s: s.w || 0, u: s.d || 0, n: s.l || 0, gf: s.gf || 0, ga: s.ga || 0 };
+                    if (s.abzug) z.ab = s.abzug; (je[t.leagueId] = je[t.leagueId] || []).push(z); });
+                    for (const lid in je) tables.push({ key: y + '|' + lid, y, lid, rows: je[lid].sort((a, b) => a.rank - b.rank) }); jahrNeu.add(y); }
+            });
+            B.ergaenzt = [...jahrNeu].sort();
+            if (loesch.length) await IDBStore.deleteChampions(loesch);
+            if (champs.length || rels.length) await IDBStore.appendSeason(champs, rels);
+            if (tables.length) await IDBStore.putSeasonTables(tables);
+            if (!gilt()) return B;
+            const verlorenNeu = B.verloren.filter(y => !(A.verloren || []).includes(y));
+            if (verlorenNeu.length) A.verloren = (A.verloren || []).concat(verlorenNeu);
+            if (doppelt.length || B.archiv.length || verlorenNeu.length) { this._archiveDirty = true; this.saveGame(); }
+            if (doppelt.length || B.archiv.length || B.ergaenzt.length || verlorenNeu.length) {
+                this.log('warn', `Chronik abgeglichen: doppelt gezählt ${doppelt.join(', ') || '–'} · ins Archiv nachgetragen ${B.archiv.join(', ') || '–'} · Datenbank ergänzt ${B.ergaenzt.join(', ') || '–'} · nicht wiederherstellbar ${verlorenNeu.join(', ') || '–'}`);
+                if (typeof App !== 'undefined' && App._chronikGeheilt) App._chronikGeheilt(B, verlorenNeu);
+            }
+            return B;
+        }).catch(e => { this.log('error', 'Chronik-Abgleich: ' + e.message); return null; });
     },
 
     // Kürzt die ältesten Archiv-Chronik-Einträge (champions je Liga + relegation) um ~15 % je Aufruf.
@@ -5905,6 +6050,7 @@ const Engine = {
     },
 
     loadGame: function() {
+        this._archivLaeuft = null; this._saveBild = null; this._resC = null;   // offene Schreibvorgänge gehören zum vorher geladenen Stand
         const d = localStorage.getItem('ba_save_v66');
         if(!d) return false;
         try {

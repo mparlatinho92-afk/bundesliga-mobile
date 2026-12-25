@@ -124,3 +124,17 @@ k Saisons bleiben; Größe der Neulinge; Durchmarsch = direkt weiter aufgestiege
 - **Ebene 6–8 (Bodenligen) – GEWOLLT (Nutzer 01.12.2026: „dass Bodenligen selten nach unten abgeben, ist gewollt“):** Aufsteiger bleiben viel zu lange (nach 10 Saisons noch 46 % statt 11 %, Ebene 8 70 % statt
   14 %). Struktur, nicht Stärke: Eine Bodenliga verliert nur ihren Letzten und nur, wenn ein Amateurpokal-Sieger nachrückt
   (16 je Saison auf ~50 Bodenligen ≈ 0,3 Absteiger je Liga), echt steigen 2–3 je Landesliga ab.
+
+## Jede Saison genau einmal: Speichern und Chronik-Abgleich (Nutzer 24.12.2026)
+
+Befund „2025/26 fehlt, 2026/27 zählt doppelt“ in Relegation und Siegerliste. Reproduziert wurden zwei Ursachen:
+
+- **fehlt:** `ba_save_v66` stand sofort in der neuen Saison, `ba_arch_v66` folgte bis ~2 s später aus dem Worker. Neuladen dazwischen = Saison weg.
+  Jetzt schreibt `_archivFertig` beide im selben Takt, danach erst IndexedDB; `saveAbschluss` (pagehide, Export, Auto-Save) wartet nicht auf den Worker.
+- **doppelt:** Der Auto-Save enthält kein Archiv. Aus der Vorsaison geladen, wurde die Saison ein zweites Mal archiviert.
+  Jetzt rechnet `_archivZurueckAuf` spätere Saisons vorher heraus.
+
+Alte Stände: `_chronikHeilen` läuft nach dem Laden und gleicht history/archive und IndexedDB in beide Richtungen ab. Nicht heilbar sind Rekorde und
+Aufstiegszähler doppelter Saisons, Pokal nachgetragener Saisons sowie Saisons, die in keinem Speicher mehr stehen (`archive.verloren`, Debug-Log).
+Wer in einer Prüfung nach einem Saisonwechsel localStorage liest: vorher `Engine.saveAbschluss()`.
+Prüfung: `node .claude/skills/run/chronik_wege_check.mjs [weg …]`, Selbsttest `--selbsttest heilArchiv heilDatenbank heilDoppelt autoSaveAlt`.

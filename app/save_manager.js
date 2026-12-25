@@ -13,7 +13,7 @@ Object.assign(App, {
         let raw = Engine._decodeSave(storedLean);
         try {
             const obj = JSON.parse(raw);
-            // Saisonergebnisse liegen ab v0.8.228.39 in ba_res_v66 (Engine._resSchreiben) – die Datei bekommt sie wieder als r
+            // Saisonergebnisse liegen ab v0.8.228.39 in ba_res_v66 (Engine._resBauen) – die Datei bekommt sie wieder als r
             if (obj.r == null && obj.rc != null) {
                 const R = Engine._resLesen(obj, true);
                 if (R) { obj.r = R; delete obj.rc; raw = JSON.stringify(obj); }
@@ -41,6 +41,7 @@ Object.assign(App, {
     },
 
     exportGameState: function() {
+        Engine.saveAbschluss();   // kurz nach einem Saisonwechsel läge sonst noch der vorige Stand da
         const stored = localStorage.getItem('ba_save_v66');
         if (!stored) { alert('Kein Spielstand zum Exportieren.'); return; }
         const raw = this._mergedSaveJson(stored);
@@ -60,6 +61,7 @@ Object.assign(App, {
             try {
                 const raw = e.target.result;
                 JSON.parse(raw);
+                Engine.saveAbschluss();   // Backup = jetziger Stand, auch kurz nach einem Saisonwechsel
                 const prev = localStorage.getItem('ba_save_v66');
                 const msg = prev
                     ? 'Spielstand laden?\n\nAktueller Stand wird vorher als Backup heruntergeladen.'
@@ -273,7 +275,7 @@ Object.assign(App, {
             if (l && l.tab !== this._tabId && Date.now() - l.ts < this._LOCK_TTL) this._setReadOnly(true);
         });
         window.addEventListener('pagehide', () => {
-            if (Engine.saveSofort) Engine.saveSofort();   // offener „nach dem Bild“-Save (Tempo Stufe 1) nicht verlieren
+            if (Engine.saveAbschluss) Engine.saveAbschluss();   // offener „nach dem Bild“-Save und laufendes Archiv nicht verlieren
             const l = this._readLock();
             if (l && l.tab === this._tabId) { try { localStorage.removeItem(this._TAB_LOCK_KEY); } catch(e) {} }
         });
@@ -328,6 +330,14 @@ Object.assign(App, {
             }
             const ts = new Date(snap.savedAt).toLocaleString('de-DE');
             if (!confirm('Auto-Save laden?\n📅 ' + ts + '\nSpielwoche: ' + (snap.matchday || '?') + '\n\n⚠️ Aktueller Stand wird überschrieben!')) return;
+            // Der Auto-Save enthält das Archiv nicht. Liegt ein Saisonwechsel dazwischen, müssen die späteren Saisons heraus – sonst zählt
+            // jede neu gespielte Saison doppelt (Nutzer 24.12.2026: „2026/27 zählt doppelt“)
+            const zielOff = snap.raw != null ? (JSON.parse(Engine._decodeSave(snap.raw)).y || 0) : (snap.state && snap.state.y || 0);
+            Engine.saveAbschluss();
+            if (zielOff < Engine.currentSeasonOffset) {
+                if (!Engine._archivZurueckAuf(zielOff)) { alert('Der Auto-Save liegt zu viele Saisons zurück und kann nicht geladen werden.'); return; }
+                localStorage.setItem('ba_arch_v66', Engine._encodeSave(Engine._archivJson()));
+            }
             localStorage.setItem('ba_save_v66', snap.raw != null ? snap.raw : JSON.stringify(snap.state));
             if (snap.res != null) localStorage.setItem('ba_res_v66', snap.res);   // Ergebnisblöcke DIESES Snapshots
             if (Engine.loadGame()) {
@@ -344,6 +354,7 @@ Object.assign(App, {
 
     triggerAutoSave: function() {
         try {
+            Engine.saveAbschluss();
             const raw = localStorage.getItem('ba_save_v66');
             if (!raw) return;
             // raw ist bereits (komprimiert) kodiert → direkt ablegen, kein parse (kompakt, spart sessionStorage-Quota)
@@ -356,6 +367,15 @@ Object.assign(App, {
             }));
             this.updateSaveStatus('🔄 Auto-Save: ' + new Date().toLocaleTimeString('de-DE'));
         } catch(e) {}
+    },
+
+    // Rückmeldung von Engine._chronikHeilen: kurz sagen, was repariert wurde, und die offene Ansicht neu zeichnen
+    _chronikGeheilt: function(B, verloren) {
+        const t = [B.doppelt.length && 'doppelt gezählt, bereinigt: ' + B.doppelt.join(', '), (B.archiv.length || B.ergaenzt.length) && 'ergänzt: ' + [...new Set(B.archiv.concat(B.ergaenzt))].sort().join(', '),
+            verloren.length && 'nicht wiederherstellbar: ' + verloren.join(', ')].filter(Boolean).join(' · ');
+        this._ewSt = null; this._ewZl = null;   // zwischengespeicherte Ewige Tabelle
+        this.updateSaveStatus('🩹 Chronik – ' + t);
+        if (this.activeLeague && GAME_DATA.leagues[this.activeLeague] && !Engine.actionState) this.loadLeague(this.activeLeague);
     },
 
     updateSaveStatus: function(msg) {

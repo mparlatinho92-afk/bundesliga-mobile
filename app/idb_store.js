@@ -384,6 +384,26 @@ var IDBStore = (function () {
             }).catch(function () { return 0; });
         },
 
+        // Bestand für Engine._chronikHeilen: eigene Meister ab Startjahr (mit Schlüssel k), Relegation {y: Zeile}, Tabellen {y: 1} (eine
+        // Saison wird in EINER Transaktion geschrieben, die Bundesliga-Tabelle steht für alle)
+        chronikStand: function (abJahr, jahre) {
+            return open().then(function (db) {
+                return new Promise(function (resolve, reject) {
+                    var t = db.transaction(['champions', 'season_tables', 'relegation'], 'readonly'), D = { ch: [], rel: {}, tab: {} };
+                    t.objectStore('champions').getAll().onsuccess = function (e) { D.ch = e.target.result.filter(function (r) { return _mine(r) && jahr(r.y) >= abJahr; }); };
+                    t.objectStore('relegation').getAll().onsuccess = function (e) { e.target.result.forEach(function (r) { if (_mine(r) && jahr(r.y) >= abJahr) D.rel[r.y] = r; }); };
+                    (jahre || []).forEach(function (y) { t.objectStore('season_tables').get(y + '|1').onsuccess = function (e) { if (_mine(e.target.result)) D.tab[y] = 1; }; });
+                    t.oncomplete = function () { resolve(D); };
+                    t.onerror = t.onabort = function () { reject(t.error); };
+                });
+            }).catch(function () { return null; });
+        },
+        deleteChampions: function (keys) {
+            return open().then(function (db) {
+                return writeTx(db, ['champions'], function (t) { var s = t.objectStore('champions'); keys.forEach(function (k) { s.delete(k); }); });
+            }).catch(function () {});
+        },
+
         // Alle eigenen Zeilen AB Saison y (einschließlich) entfernen – ein Cursor je Store statt deleteSeason je Saison.
         // Für Import/Auto-Save (Chronik auf den geladenen Stand zurückschneiden) und „Multi-Sim rückgängig“.
         // Liefert die Zahl gelöschter Zeilen, 0 bei blockiertem IDB.

@@ -3,7 +3,11 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.241 (aktuell) - 24.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.242 (aktuell) - 25.12.2026</div>
+                    <div>&#8226; FIX: Saison fehlte in Relegation und Siegerliste nach Neuladen kurz nach dem Saisonwechsel</div>
+                    <div>&#8226; FIX: Saison zählte doppelt nach Laden eines Auto-Saves aus der Vorsaison</div>
+                    <div>&#8226; NEU: Spielstände werden beim Laden abgeglichen und repariert</div>
+                    <div class="font-bold text-slate-400">v0.8.241 - 24.12.2026</div>
                     <div>&#8226; FIX: Relegationsbilanz zählt nur noch Vereine, die in der jeweiligen Saison in dieser Liga spielten, und nur ihre Duelle für diese Liga</div>
                     <div>&#8226; NEU: Relegations-Ansicht und Siegerliste mit neuem Layout – Ergebnis zwischen den Vereinen, Bilanz und Rangliste als eigene Karte</div>
                     <div>&#8226; NEU: Saisonwechsel und Abschlussbericht ohne große Lücke – Ziel-Liga steht direkt neben dem Verein</div>
@@ -3244,7 +3248,7 @@ reset: function() {
     if(confirm("Reset?")) {
         localStorage.removeItem('ba_save_v66');
         localStorage.removeItem('ba_arch_v66'); // Archiv-Key mit zurücksetzen
-        localStorage.removeItem('ba_res_v66');  // Saisonergebnisse (Engine._resSchreiben)
+        localStorage.removeItem('ba_res_v66');  // Saisonergebnisse (Engine._resBauen)
         sessionStorage.removeItem('ba_autosave_v66');
         localStorage.removeItem('ba_megasich_v1');   // Marke „Multi-Sim rückgängig“ (die Sicherung selbst leert IDBStore.clear)
         if (typeof IDBStore !== 'undefined') { try { IDBStore.clear(); } catch(e) {} } // volle Chronik leeren
