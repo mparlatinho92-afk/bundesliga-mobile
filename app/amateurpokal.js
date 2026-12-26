@@ -257,12 +257,14 @@ _renderAmateurSonder: function(A) {
         <div style="padding:4px 0 2px">Steigt ein Verein aus nicht-sportlichen Gründen ins Ligalose ab (Zwangsabstieg, Rückzug) und kommt kein Amateurpokal-Aufsteiger in seine Bodenliga,
         spielen die Ligalosen derselben Heimat um den freien Platz, die im Amateurpokal am weitesten kamen. Bei gleicher Runde zählt das Ausscheidungsspiel
         (i.E. vor knapper vor hoher Niederlage), dann das Los. Ein Platz: Halbfinale und Finale. Mehrere Plätze: nur so viele Spiele wie nötig, die Besten steigen direkt auf.</div></details>`;
+    const live = this.viewHistoryOffset === null, K = Engine.kalender, ST = live && Engine._kalAktiv() && K.sonder;
+    const tag = i => `${this._kalWt(K.slots[ST[i] - 1])} ${this._kalKurz(K.slots[ST[i] - 1])}`;
     if (!SR.length) {
         const alt = (A && A.nachrueck) || [];
         if (alt.length) return hinweis(`In dieser Saison rückten ${alt.length} Vereine nach dem früheren Verfahren (nach Stärke) für Zwangsabsteiger nach – eine Sonder-Relegation gab es noch nicht. Sie stehen im Reiter „Aufsteiger“.${regel}`);
-        const live = this.viewHistoryOffset === null;
+        if (live && A && A.sonderPlan) return hinweis('In dieser Saison ist keine Sonder-Relegation nötig: Jeder frei gewordene Platz wird über den Amateurpokal-Aufstieg ausgeglichen.' + regel);
         const frei = live ? this._amaSonderVorschau() : '';
-        return hinweis((live ? 'Die Sonder-Relegation wird beim Saisonwechsel nach dem Finale ausgespielt – nur wenn kein Amateurpokal-Aufsteiger in die betroffene Bodenliga kommt. Die Spiele vergangener Saisons stehen in deren Amateurpokal.' + frei
+        return hinweis((live ? `Die Sonder-Relegation wird ${ST ? `am Saisonende gespielt: Halbfinale ${tag(0)}, Finale ${tag(1)}` : 'beim Saisonwechsel nach dem Finale ausgespielt'} – nur wenn kein Amateurpokal-Aufsteiger in die betroffene Bodenliga kommt. Die Spiele vergangener Saisons stehen in deren Amateurpokal.` + frei
             : 'In dieser Saison gab es keine Sonder-Relegation: Jeder frei gewordene Platz wurde über den Amateurpokal-Aufstieg ausgeglichen.') + regel);
     }
     const an = !!this._amaStandAn;
@@ -271,8 +273,7 @@ _renderAmateurSonder: function(A) {
     const img = t => { const s = t?.thumb || GAME_DATA.teams[t?.id]?.thumb || ''; return s ? `<img src="${s}" width="18" height="18" loading="lazy" style="object-fit:contain;vertical-align:middle;flex-shrink:0;">` : '<span style="width:18px;flex-shrink:0"></span>'; };
     const lname = lid => (Engine.leagues[lid] || {}).name || lid;
     const knopf = (w, t) => `<button onclick="App._amaSonderSet('${w}')" class="btn" style="padding:3px 10px;font-size:12px;background:${zeige === w ? 'var(--border)' : 'var(--panel-3)'};color:var(--text);white-space:nowrap">${t}</button>`;
-    const nAuf = SR.reduce((s, x) => s + x.auf.length, 0);
-    let out = `<div style="padding:8px 16px 0;font-size:12px;color:var(--muted);line-height:1.5;">${SR.length} Sonder-Relegation${SR.length > 1 ? 'en' : ''} nach dem Finale, ${nAuf} Aufsteiger. Gespielt beim Saisonwechsel, Einzelspiel mit Verlängerung und Elfmeterschießen.${regel}</div>
+    let out = `<div style="padding:8px 16px 0;font-size:12px;color:var(--muted);line-height:1.5;">${SR.length} Sonder-Relegation${SR.length > 1 ? 'en' : ''} nach dem Finale, ${SR.reduce((s, x) => s + Math.min(x.frei, x.kand.length), 0)} Aufsteiger. ${ST ? `Halbfinale ${tag(0)}, Finale ${tag(1)}` : 'Gespielt am Saisonende'}, Einzelspiel mit Verlängerung und Elfmeterschießen.${regel}</div>
         <div style="padding:8px 16px 0">${this._cupStandHaken('ama', an)}${an ? `<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:3px 0"><span style="font-size:11px;color:var(--muted);min-width:68px">Zeigen</span>${knopf('hf', 'Halbfinale')}${knopf('f', 'Finale')}${knopf('end', 'Endstand')}</div>` : ''}</div>
         <div style="padding:0 16px 16px">`;
     const kopf = t => `<div style="font-size:11px;font-weight:bold;opacity:0.55;letter-spacing:1px;padding:12px 0 4px">${t}</div>`;
@@ -296,21 +297,24 @@ _renderAmateurSonder: function(A) {
             </div>`;
         });
         const hf = sr.spiele.filter(m => m.r === 'Halbfinale'), fi = sr.spiele.filter(m => m.r === 'Finale');
+        const fOffen = sr.frei === 1 && hf.length && !fi.length;   // Paarung erst nach den Halbfinals
+        const fText = '<div style="font-size:12px;color:var(--muted)">' + (hf.length === 1 ? 'Sieger des Halbfinals gegen den Ersten des Felds (Freilos)' : 'Sieger der beiden Halbfinals') + '</div>';
+        const wann = i => ST ? ' · ' + tag(i) : '';
         const direkt = sr.auf.filter(id => !sr.spiele.some(m => m.hId === id || m.aId === id));
         const zeilen = ms => `<div class="pokal-matches">${ms.map((m, i) => this._amateurMatchRow(an ? m : Object.assign({}, m, { hGoals: null, aGoals: null, winnerId: null }), i, null)).join('')}</div>`;
         if (!an) {   // ohne Stand: nur Paarungen, nichts Entschiedenes
             if (direkt.length) out += kopf('STEIGEN DIREKT AUF') + `<div style="font-size:12px">${direkt.map(id => tm(id)?.name || id).join(' · ')}</div>`;
-            if (hf.length) out += kopf('HALBFINALE') + zeilen(hf);
-            if (fi.length) out += kopf('FINALE') + (hf.length && sr.frei === 1 ? '<div style="font-size:12px;color:var(--muted)">' + (hf.length === 1 ? 'Sieger des Halbfinals gegen den Ersten des Felds (Freilos)' : 'Sieger der beiden Halbfinals') + '</div>' : zeilen(fi));
+            if (hf.length) out += kopf('HALBFINALE' + wann(0)) + zeilen(hf);
+            if (fi.length || fOffen) out += kopf('FINALE' + wann(1)) + (hf.length && sr.frei === 1 ? fText : zeilen(fi));
             if (!sr.spiele.length && !direkt.length) out += '<div style="font-size:12px;color:var(--muted)">Keine Kandidaten.</div>';
         } else if (zeige === 'hf') {
-            out += kopf('HALBFINALE') + (hf.length ? zeilen(hf) : `<div style="font-size:12px;color:var(--muted)">Kein Halbfinale nötig${direkt.length ? ' – direkt auf: ' + direkt.map(id => tm(id)?.name || id).join(' · ') : ''}.</div>`);
+            out += kopf('HALBFINALE' + wann(0)) + (hf.length ? zeilen(hf) : `<div style="font-size:12px;color:var(--muted)">Kein Halbfinale nötig${direkt.length ? ' – direkt auf: ' + direkt.map(id => tm(id)?.name || id).join(' · ') : ''}.</div>`);
         } else if (zeige === 'f') {
-            out += kopf('FINALE') + (fi.length ? zeilen(fi) : `<div style="font-size:12px;color:var(--muted)">Kein Finale nötig – ${sr.frei > 1 ? 'die Halbfinalsieger steigen auf' : 'Aufstieg ohne Spiel'}.</div>`);
+            out += kopf('FINALE' + wann(1)) + (fOffen ? fText : fi.length ? zeilen(fi) : `<div style="font-size:12px;color:var(--muted)">Kein Finale nötig – ${sr.frei > 1 ? 'die Halbfinalsieger steigen auf' : 'Aufstieg ohne Spiel'}.</div>`);
         } else {
             out += kopf(`AUFSTEIGER (${sr.auf.length})`) + sr.auf.map(id => { const t = tm(id), w = sr.spiele.slice().reverse().find(m => m.hId === id || m.aId === id);   // letztes Spiel = gewonnenes
                 return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13px;min-width:0"><span style="flex-shrink:0;color:var(--c-var-up);font-weight:bold">↗</span>${img(t)}<span style="display:flex;flex-direction:column;flex:1 1 auto;min-width:0"><span onclick="App.showSteckbrief('${id}')" style="cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t?.name || id}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--muted)">${w ? (w.r === 'Finale' ? 'Finalsieger' : 'Sieger ' + w.r) : 'direkt'} → ${lname(sr.lid)}</span></span></div>`; }).join('')
-                + (sr.auf.length < sr.frei ? `<div style="font-size:12px;color:var(--muted)">${sr.frei - sr.auf.length} Platz/Plätze blieben frei – zu wenige Kandidaten.</div>` : '');
+                + (fOffen || sr.spiele.some(m => !m.winnerId) ? `<div style="font-size:12px;color:var(--muted)">Das ${hf.some(m => !m.winnerId) ? 'Halbfinale' : 'Finale'} ist noch nicht gespielt.</div>` : sr.auf.length < sr.frei ? `<div style="font-size:12px;color:var(--muted)">${sr.frei - sr.auf.length} Platz/Plätze blieben frei – zu wenige Kandidaten.</div>` : '');
         }
         out += '</div>';
     });

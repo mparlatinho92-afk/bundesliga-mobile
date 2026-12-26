@@ -33,9 +33,17 @@ Unter 3 Fällen ist eine Zahl keine Aussage – dort Nachbarwert bzw. kleiner Re
   Gemessen 40 Saisons: 242 Abgänge ins Ligalose, 70 über einen Pokalaufsteiger gedeckt, 172 Lücken (gut 4 je Saison). Feld: bis zu 4
   Ligalose derselben Heimat-Bodenliga nach erreichter Pokalrunde, Gleichstand Ausscheidungsspiel (i.E. vor knapp vor hoch), dann Los;
   Reserve-Sperre (`_darfAufsteigen`) gilt; Heimat fest: nur wessen Heimatliga die freie Liga oder darüber ist – Hannover nie zu Lüneburg (Nutzer), ausgeloste Staffeln (Berlin 1/2) teilen sich das Feld. Ein Platz: Halbfinale + Finale; mehrere: nur so
-  viele Spiele wie nötig. Gespielt im Saisonwechsel, Daten in `amateurpokal.sonder` (lean `s`), Sieger zählen über `nachrueck` als
+  viele Spiele wie nötig. Gespielt am Saisonende (s. nächster Punkt), Daten in `amateurpokal.sonder` (lean `s`), Sieger zählen über `nachrueck` als
   Aufstieg. Keine Ewige Tabelle, keine Rekorde. Reiter „Sonder-Relegation“ nach dem Finale. Bewusst verworfen: den Platz eine Saison
   frei lassen (Liga schrumpft, Drift wie vor dem 08.11.2026).
+- **Termine der Sonder-Relegation** (Nutzer 26.12.2026, vorher erst im Saisonwechsel): `kalender.sonder` = Halbfinale und Finale an den zwei
+  Samstagen nach allem anderen, immer die letzten beiden Termine (auch im Altstand verschiebt sich kein früherer). Ausgelost wird EINEN
+  Termin vorher (`_sonderTag`, beim Laden eines Altstands `_nachStart`), damit die Ansetzungen vorab stehen. `_sonderPlanen` lost mit
+  derselben Rechnung wie der Saisonwechsel (`_zwangBestimmen`, `A.sonderPlan`), `_applyAmateurPromotions` übernimmt das Ergebnis; ohne Plan
+  (Altstand, vorzeitig beendet) wird dort nachgespielt. Fallen: beide Runden laufen überall gleichzeitig → jeder Verein nur in EINEM Feld
+  (sonst gewinnt er zwei Finals und die Pyramide schrumpft); Reserve-Sperre rechnet mit der vorausgesagten Ebene der Ersten, daher fehlt
+  selten eine Reserve im Feld. Der Action-Modus rief bis dahin keine Relegationstermine auf (`_finalizeActionMatchday`). Prüfung:
+  `tools/sonder_saison_check.cjs`, `tools/sonder_relegation_check.cjs`, `.claude/skills/run/sonder_saisonende_check.mjs`.
 - **Ewige Tabelle**: Fußzeile „Anmerkungen“ mit Punktabzügen und Rückzügen (wie echte Ewige Tabellen).
 - **Wann ein Sonder-Abstieg feststeht** (Nutzer 14.11.2026: „realistisch machen“; gezählt, nicht geschätzt: `docs/rueckzug_messung/zwangsabstieg_gruende.md`,
   92 Wikipedia-Saisonartikel 3. Liga/RL 2008–2026, `tools/zwangsabstieg_gruende.cjs`): `ZWANG_ART` – Ebene 3 Insolvenz 15 % (bei 25–85 % der

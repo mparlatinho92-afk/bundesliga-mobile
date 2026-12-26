@@ -1,4 +1,10 @@
-﻿## v0.8.245 (26.12.2026)
+﻿## v0.8.246 (26.12.2026)
+- NEU: Sonder-Relegation mit Ansetzungen, Halbfinale und Finale am Saisonende, im Kalender und im Amateurpokal
+- NEU: Abschlussbericht und Saisonwechsel zeigen die Sonder-Relegation
+- FIX: Action-Modus spielt die Relegation an ihren Terminen
+- FIX: Relegationspaarungen nach Saison und Multi-Saison stimmen
+
+## v0.8.245 (26.12.2026)
 - NEU: Saisons ohne Wertung – Hinweis mit Grund in Abschlusstabelle, Steckbrief, Saison-Historie und Ewiger Tabelle
 - FIX: Ewige Tabelle Stand nach Saison – Saisons ohne Wertung zählen als Jahr, Punktabzüge sind abgezogen
 - FIX: Vereinsnamen am Handy neben Hinweisen nicht mehr unnötig gekürzt
@@ -2300,6 +2306,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

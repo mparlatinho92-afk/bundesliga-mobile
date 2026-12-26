@@ -132,6 +132,7 @@ _swHtml: function(y, sortFest, fest) {
         // Relegation der Saison y aus dem Archiv – dieselbe Darstellung wie im Saisonabschlussbericht (Nutzer 24.12.2026)
         const R = ((Engine.archive && Engine.archive.relegation) || []).find(r => r.y === y);
         body = R && (R.results || []).length ? this._releBericht(R.results) : '';
+        body += this._sonderBericht(H[i].amateurpokal);
     } else if (sort === 'liga') {
         const g = {};
         d.moves.forEach(m => (g[m.von || ''] = g[m.von || ''] || []).push(m));

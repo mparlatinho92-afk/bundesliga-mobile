@@ -3,7 +3,12 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.245 (aktuell) - 26.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.246 (aktuell) - 26.12.2026</div>
+                    <div>&#8226; NEU: Sonder-Relegation mit Ansetzungen, Halbfinale und Finale am Saisonende, im Kalender und im Amateurpokal</div>
+                    <div>&#8226; NEU: Abschlussbericht und Saisonwechsel zeigen die Sonder-Relegation</div>
+                    <div>&#8226; FIX: Action-Modus spielt die Relegation an ihren Terminen</div>
+                    <div>&#8226; FIX: Relegationspaarungen nach Saison und Multi-Saison stimmen</div>
+                    <div class="font-bold text-slate-400">v0.8.245 - 26.12.2026</div>
                     <div>&#8226; NEU: Saisons ohne Wertung – Hinweis mit Grund in Abschlusstabelle, Steckbrief, Saison-Historie und Ewiger Tabelle</div>
                     <div>&#8226; FIX: Ewige Tabelle Stand nach Saison – Saisons ohne Wertung zählen als Jahr, Punktabzüge sind abgezogen</div>
                     <div>&#8226; FIX: Vereinsnamen am Handy neben Hinweisen nicht mehr unnötig gekürzt</div>
@@ -1847,6 +1852,26 @@ _releBericht: function(liste) {
         + direkt.map(r => `<div class="rele-d"><span class="rele-t rele-h rele-w" onclick="App.showSteckbrief('${r.winnerId}')"><span class="rele-n">${esc(r.winner)}</span>${wp(r.winnerId)}</span><span class="rele-auf">▲</span><span class="rele-l">${esc(r.match)}</span></div>`).join('') + '</div>' : '');
 },
 
+// Sonder-Relegation im Abschlussbericht und unter Saisonwechsel → Relegation (Fix-Liste „im Off-Season-Fenster erwähnt“, 26.12.2026):
+// je Bodenliga eine Karte wie bei den Duellen – entscheidendes Spiel, darunter Anlass und Halbfinals. A = Amateurpokal der Saison.
+_sonderBericht: function(A) {
+    const SR = (A && A.sonder) || [];
+    if (!SR.length) return '';
+    const T = id => Engine.teams[id] || GAME_DATA.teams[id] || {}, esc = s => String(s).replace(/</g, '&lt;');
+    const nm = id => esc(T(id).name || id), ln = l => esc((Engine.leagues[l] || {}).name || l);
+    const wp = id => T(id).thumb ? `<img src="${T(id).thumb}" class="wp" loading="lazy">` : '';
+    const zus = m => m.penalties ? ' i.E.' : m.nv ? ' n.V.' : '';
+    const spiel = m => { const s = (id, c) => `<span class="rele-t ${c}${m.winnerId === id ? ' rele-w' : ''}" onclick="App.showSteckbrief('${id}')">${c === 'rele-h' ? '' : wp(id)}<span class="rele-n">${nm(id)}</span>${c === 'rele-h' ? wp(id) : ''}</span>`;
+        return `<div class="rele-p">${s(m.hId, 'rele-h')}<b class="rele-e">${m.hGoals}:${m.aGoals}</b>${s(m.aId, 'rele-a')}</div>`; };
+    return `<div class="rele-sonder">Sonder-Relegation – freie Plätze nach Zwangsabstieg oder Rückzug</div>` + SR.map(sr => {
+        const gespielt = sr.spiele.filter(m => m.winnerId), ent = gespielt.filter(m => sr.frei > 1 || m.r === 'Finale'), hf = gespielt.filter(m => !ent.includes(m));
+        const folge = sr.auf.length ? `${sr.auf.map(nm).join(', ')} ${sr.auf.length > 1 ? 'steigen' : 'steigt'} auf` : 'Kein Aufsteiger';
+        return `<div class="rele-k" style="border-left-color:var(--c-var-up)"><div class="rele-kopf">${ln(sr.lid)} · frei durch ${(sr.ausl || []).map(a => nm(a.id)).join(', ') || '–'}</div>
+            ${ent.map(spiel).join('')}<div class="rele-fuss">${ent.length === 1 && zus(ent[0]) ? zus(ent[0]).trim() + ' – ' : ''}${folge}</div>
+            ${hf.length ? `<div class="rele-fuss" style="text-align:center">Halbfinale: ${hf.map(m => `${nm(m.hId)} – ${nm(m.aId)} ${m.hGoals}:${m.aGoals}${zus(m)}`).join(' · ')}</div>` : ''}</div>`;
+    }).join('');
+},
+
 showSeasonEnd: function() {
     if(Engine.currentMatchday < Engine.totalMatchdays) {
         if(!confirm("Saison nicht beendet. Trotzdem abschließen?")) return;
@@ -1854,7 +1879,8 @@ showSeasonEnd: function() {
     const res = Engine.processSeasonTransition();
     Engine.saveGame();
 
-    const releHtml = this._releBericht(res.relegation);
+    const HE = Engine.history[Engine.history.length - 1];
+    const releHtml = this._releBericht(res.relegation) + this._sonderBericht(HE && HE.amateurpokal);
     // Ligabewegungen: dieselbe Ansicht wie ···-Menü → Saisonwechsel (app/saisonwechsel.js, sortiert, Saisonwähler)
     const logHtml = `<div id="sw-box" class="sw-box">${this._swHtml()}</div>`;
 

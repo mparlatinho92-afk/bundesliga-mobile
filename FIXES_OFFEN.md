@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.244, Prüfdatum **2026-12-26** (vorher 2026-12-25 @ v0.8.243.1).
+**Abgeglichen gegen:** v0.8.245, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.244).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -52,7 +52,6 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - zurückgezogene Mannschaften und aufgelöste Vereine: nur aus Sim rausschmeißen, wenn die Chronik solide vorhanden ist. Denn Legenden bleiben in Erinnerung! (aus dem Sheet)
 
 ### Historische Daten
-- Ewige Tabelle „Stand nach Saison …“ weicht in 54 von 226 Ligen von der Gesamttabelle ab (Befund 26.12.2026, ewige_stand_check.mjs, auch schon in v0.8.243.1): _ewigeStand zählt Saisons ohne gewertete Spiele nicht als Jahr (Rot-Weiss Essen 2. Liga 15 statt 16), die Gesamttabelle seit v0.8.228.75 schon; dazu einzelne Punktabweichungen in gespielten Saisons, vermutlich Punktabzüge
 - Verbandsliga Westfalen 1994–2007 (Ebene 5, zwei Staffeln, heute Westfalenliga 1/2) fehlt in den historischen Daten – Archiv der Westfalenliga zeigt dort keine Tabelle (Befund 07.11.2026)
 - Ligaverlauf: die „ungespült"-Prüfung kann mit 12 Saisons nicht durchfallen, echte Gegenprobe braucht mehr als 50 Saisons
 
@@ -110,6 +109,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Ewige Tabelle „Stand nach Saison …“ weicht in 54 von 226 Ligen von der Gesamttabelle ab (Befund 26.12.2026, ewige_stand_check.mjs, auch schon in v0.8.243.1): _ewigeStand zählt Saisons ohne gewertete Spiele nicht als Jahr (Rot-Weiss Essen 2. Liga 15 statt 16), die Gesamttabelle seit v0.8.228.75 schon; dazu einzelne Punktabweichungen in gespielten Saisons, vermutlich Punktabzüge | v0.8.245, 26.12.2026: _ewigeStand zählt Saisons ohne Wertung als Jahr und zieht Punktabzüge ab; ewige_stand_check.mjs grün |
+| Hinweis bei Saisons ohne Wertung für alle Vereine, nicht nur Essen, auch klein in der Saison-Historie (Nutzer 26.12.2026) | v0.8.245, 26.12.2026: 81 Saisons, 59 mit belegtem Grund (_OW_GRUND, _owIdx) in Abschlusstabelle, Steckbrief, Saison-Historie und Ewiger Tabelle. Prüfung ohne_wertung_check.mjs |
 | Ligazugehörigkeit im Steckbrief switchen zwischen Historisch, nur Simuliert oder beides. Beides ist Standard. Browser-Cache aber speichert die Einstellung (aus dem Sheet) | v0.8.244, 26.12.2026: Knöpfe Beides/Historisch/Simuliert über der Ligazugehörigkeit (_sbLzHtml, _sbHistAnteil), Merker ba_sb_lz. Prüfung ligazugehoerigkeit_schalter_check.mjs |
 | Ewige Tabelle einer Liga auch filterbar: historisch, simuliert oder beides (Nutzer 26.12.2026) | v0.8.244, 26.12.2026: gleiche Knöpfe über der Ewigen Tabelle (_ewQuelle, _ewHistSummen), Merker ba_ew_quelle. Prüfung ewige_quelle_check.mjs |
 | ganz offen option über den tabellen-seitenleiste: alle ligen auf ebenen zuklappen (nur ebenen 4 bis bodenligen), damit man schneller nach unten scrollen kann (aus dem Sheet) | v0.8.243.1, 25.12.2026: Zeile „Ebene 4–8 zuklappen“ ganz oben in der Seitenleiste, dazu je Ebene ein Kopf; Einstellung bleibt gespeichert, gewählte Liga bleibt sichtbar (_ebenenZu, _ebenenSetzen). Prüfung seitenleiste_klappen_check.mjs |

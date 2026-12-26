@@ -27,7 +27,9 @@ for (let s = 0; s < N; s++) {
     const alt = s === N - 1;   // letzte Saison: Altstand-Weg (Kalender v1)
     if (alt) { Engine.kalV = 1; Engine.resetSeason && 0; }
     if (alt && Engine.kalender) Engine.kalender.rele = [];
+    Engine.fastMode = s % 2 === 1;   // Knopf „Saison“/Multi-Saison: Tabelle wird nicht je Termin sortiert (bis 26.12.2026 18 von 60 Paarungen falsch)
     Engine.simulateFullSeason();
+    Engine.fastMode = false;
     const y = Engine.getFormattedSeason(), K = Engine.kalender;
     const lv = id => (Engine.leagues[(Engine.teams[id] || {}).leagueId] || {}).level;
     if (!alt) {

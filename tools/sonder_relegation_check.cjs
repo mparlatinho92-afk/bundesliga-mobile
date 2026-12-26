@@ -21,28 +21,28 @@ const N = +process.argv[2] || 30, KAPUTT = process.argv.includes('--kaputt'), KA
 Engine.init();
 
 if (KAPUTT) {   // Gegenprobe: erster Aufsteiger wird durch den stärksten Ligalosen außerhalb des Felds ersetzt
-    const orig = Engine._sonderRelegation;
-    Engine._sonderRelegation = function (lid, k, A, aus) {
-        const r = orig.call(this, lid, k, A, aus), feld = new Set(r.kand.map(c => c.id));
-        const st = Object.values(this.teams).filter(t => !t.leagueId && !feld.has(t.id) && this.amateurTargetLeagueId(t) === lid)
+    const orig = Engine._sonderRunde;
+    Engine._sonderRunde = function (sr, runde) {
+        orig.call(this, sr, runde);
+        const feld = new Set(sr.kand.map(c => c.id));
+        const st = Object.values(this.teams).filter(t => !t.leagueId && !feld.has(t.id) && this.amateurTargetLeagueId(t) === sr.lid)
             .sort((a, b) => (b.strength || 0) - (a.strength || 0))[0];
-        if (st && r.auf.length) r.auf[0] = st.id;
-        return r;
+        if (runde === 'Finale' && st && sr.auf.length) sr.auf[0] = st.id;
     };
 }
 if (KAPUTT_RES) {   // Gegenprobe Reserve-Sperre: während der Auswahl darf jeder aufsteigen
-    const orig = Engine._sonderRelegation, darf = Engine._darfAufsteigen;
-    Engine._sonderRelegation = function (...a) { this._darfAufsteigen = () => true; try { return orig.apply(this, a); } finally { this._darfAufsteigen = darf; } };
+    const orig = Engine._sonderFeld;
+    Engine._sonderFeld = function (lid, k, A, aus) { return orig.call(this, lid, k, A, aus, () => true); };
 }
 if (KAPUTT_HEIM) {   // Gegenprobe Heimat: während der Auswahl zählt die Elternliga als Heimat → Nachbarligen mit eigener Region rutschen rein
-    const orig = Engine._sonderRelegation, rh = Engine.resolveHomeLeagueId;
-    Engine._sonderRelegation = function (...a) { this.resolveHomeLeagueId = t => { const h = rh.call(this, t); return this.UP_MAP[h] || h; }; try { return orig.apply(this, a); } finally { this.resolveHomeLeagueId = rh; } };
+    const orig = Engine._sonderFeld, rh = Engine.resolveHomeLeagueId;
+    Engine._sonderFeld = function (...a) { this.resolveHomeLeagueId = t => { const h = rh.call(this, t); return this.UP_MAP[h] || h; }; try { return orig.apply(this, a); } finally { this.resolveHomeLeagueId = rh; } };
 }
 // erlaubte Heimatligen: lid + dynamische Staffelgruppe (Engine._dynGruppen, Berlin 7-8/7-9) samt allem darüber
 const heimatUeber = lid => { const gr = new Set([lid]); Engine._dynGruppen().concat([[['7-8', '7-9']]]).forEach(([ids]) => { if (ids.includes(lid)) ids.forEach(x => gr.add(x)); });
     const u = new Set(); gr.forEach(s => { for (let x = s, g = 0; x && g < 12; x = Engine.UP_MAP[x], g++) u.add(x); }); return u; };
 const fehler = [], f = (s) => { if (fehler.length < 40) fehler.push(s); else fehler.length++; };
-let nRes = 0, nSR = 0, nAuf = 0, nSpiele = 0, nNb = 0, nKurz = 0, formate = {};
+let nRes = 0, nSR = 0, nAuf = 0, nSpiele = 0, nNb = 0, nKurz = 0, nProg = 0, formate = {};
 for (let s = 0; s < N; s++) {
     Engine.simulateFullSeason();
     const vorher = Object.values(Engine.teams).filter(t => t.leagueId).length;
@@ -54,6 +54,7 @@ for (let s = 0; s < N; s++) {
     const snap = (Engine.history[Engine.history.length - 1] || {}).amateurpokal || {};
     const SR = snap.sonder || [], jahr = Engine.history[Engine.history.length - 1].year;
     let kurz = 0;
+    const alleFelder = new Set(SR.flatMap(x => x.kand.map(c => c.id)));   // gleichzeitig gespielt: jeder Verein nur in einem Feld
     SR.forEach(sr => {
         nSR++; nAuf += sr.auf.length; nSpiele += sr.spiele.length; if (sr.nb) nNb++;
         const key = `frei ${sr.frei} · ${sr.kand.length} Kand. → ${sr.spiele.map(m => m.r[0]).join('') || 'direkt'}`; formate[key] = (formate[key] || 0) + 1;
@@ -82,7 +83,9 @@ for (let s = 0; s < N; s++) {
             const minT = Math.min(...sr.kand.map(c => tiefe(c.id)));
             ligalosVorher.forEach(id => {
                 const t = Engine.teams[id];
-                if (feld.has(id) || t.leagueId || !ueber3.has(Engine.resolveHomeLeagueId(t)) || !Engine._darfAufsteigen(t, (Engine.leagues[sr.lid] || {}).level)) return;
+                if (alleFelder.has(id) || t.leagueId || !ueber3.has(Engine.resolveHomeLeagueId(t)) || !Engine._darfAufsteigen(t, (Engine.leagues[sr.lid] || {}).level)) return;
+                // Reserve: am Saisonende gilt die VORAUSGESAGTE Ebene der Ersten; hält die Erste dann doch die Klasse, fehlte die Zweite im Feld
+                if (tiefe(id) > minT && t.isReserve) { nProg++; return; }
                 if (tiefe(id) > minT) f(`${jahr} ${lname}: ${t.name} kam weiter (Runde ${tiefe(id)}) als ein Teilnehmer (${minT}), fehlt im Feld`);
             });
         }
@@ -95,5 +98,7 @@ console.log = _log;
 console.log(`${N} Saisons: ${nSR} Sonder-Relegationen, ${nAuf} Aufsteiger, ${nSpiele} Spiele, ${nNb}× Nachbarstaffel, ${nKurz}× zu wenig Kandidaten, ${nRes} Reserven aufgestiegen${KAPUTT ? '  [GEGENPROBE --kaputt]' : ''}`);
 Object.entries(formate).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => console.log(`  ${String(v).padStart(4)}  ${k}`));
 if (fehler.length) { console.log(`❌ ${fehler.length} Befunde:`); fehler.slice(0, 40).forEach(x => console.log('  ' + x)); process.exit(1); }
+console.log(`${nProg}× Reserve vorsichtshalber nicht im Feld (Ebene der Ersten am Saisonende noch offen)`);
+if (nProg > Math.max(2, nSR * 0.05)) { console.log('❌ zu oft'); process.exit(1); }
 if (nSR < 3) { console.log('⚠ weniger als 3 Sonder-Relegationen – keine Aussage'); process.exit(1); }
 console.log('✅ alle Prüfungen bestanden');

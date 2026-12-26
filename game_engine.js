@@ -218,6 +218,8 @@ const Engine = {
         // nachträglich) sofort wiederherstellen, nicht erst vor dem nächsten Spieltag: _zgGeprueft galt je Sitzung, nach einem Import
         // ohne Neuladen spielte der Rückzieher den nächsten Spieltag mit (Befund 18.11.2026, save_bloecke_check Export/Import).
         this._zgGeprueft = true; this.sortTables();
+        // Stand von vor den Terminen der Sonder-Relegation, Saison schon ausgespielt: Ansetzungen jetzt auslosen
+        if (!this.actionState && this._kalAktiv() && this.kalender.sonder && this.currentMatchday === this.kalender.sonder[0] - 1) this._sonderTag(this.currentMatchday);
     },
 
     // Chronik in IndexedDB auf den geladenen Stand zurückschneiden: alle eigenen Zeilen ab der laufenden Saison weg.
@@ -749,7 +751,7 @@ const Engine = {
             const i = r.t.indexOf(t);
             if (i < 0) return;
             let d = this.relegation.d[r.k];
-            if (i === 0 && !d) { const p = this._relePaarung(r.k); if (!p) return; d = this.relegation.d[r.k] = Object.assign({ k: r.k }, p); this.sortTables(); }
+            if (i === 0 && !d) { if (this.fastMode) this.sortTables(); const p = this._relePaarung(r.k); if (!p) return; d = this.relegation.d[r.k] = Object.assign({ k: r.k }, p); this.sortTables(); }
             if (!d) return;
             if (i === 0 && !d.hin) this._releSpiel(d, 'hin');
             if (i === 1 && d.hin && !d.rueck) this._releSpiel(d, 'rueck');
@@ -1406,6 +1408,18 @@ const Engine = {
         const fin = A.rounds[A.rounds.length - 1];
         A.winner = fin.played ? (fin.matches[0]?.winnerId || null) : null;
         A.hasNewResults = false;
+        const T = this._kalAktiv() && this.kalender.sonder;
+        if (!T || md < T[0] - 1) { delete A.sonder; delete A.sonderPlan; }
+        else if (md < T[0]) (A.sonder || []).forEach(sr => {   // ausgelost bleibt ausgelost, gespielt ist nichts
+            const s = new Set(sr.spiele.map(m => m.winnerId));
+            sr.auf = sr.auf.filter(id => !s.has(id));
+            if (sr.frei === 1 && sr.spiele.some(m => m.r === 'Halbfinale')) sr.spiele = sr.spiele.filter(m => m.r === 'Halbfinale');
+            sr.spiele = sr.spiele.map(m => this._sonderSpiel(m.r, m.hId, m.aId));
+        });
+        else if (md < T[1]) (A.sonder || []).forEach(sr => sr.spiele.filter(m => m.r === 'Finale' && m.winnerId).forEach(m => {
+            sr.auf = sr.auf.filter(id => id !== m.winnerId);
+            m.hGoals = m.aGoals = m.winnerId = null; delete m.nv; delete m.penalties;
+        }));
     },
 
     // Auf-/Abstieg aus dem Amateurpokal. Strikt 1:1 JE LIGA: für jeden Aufsteiger in Liga X verlässt der
@@ -1418,10 +1432,14 @@ const Engine = {
         const A = this.amateurpokal;
         if (!A || !A.promoted || !A.promoted.length) return out;
         const byLeague = {};
+        // Am Saisonende schon gespielte Sonder-Relegation (_sonderTag): Ziel-Ligen und Ausgleich gelten wie bei der Auslosung.
+        // Ohne sie (Altstand, vorzeitig beendete Saison) wird unten wie früher nachgespielt.
+        const plan = A.sonderPlan && A.sonderPlan.y === this.getFormattedSeason() && A.sonderPlan.wer === this._sonderWer(zwangWer) ? A.sonderPlan : null;
+        const ausgleich = lid => (plan ? plan.ap[lid] : zwangAus && zwangAus[lid]) || 0;
         A.promoted.forEach(id => {
             const t = this.teams[id];
             if (!t || t.leagueId) return;                  // schon einsortiert → überspringen
-            const tgt = this.amateurTargetLeagueId(t);
+            const tgt = (plan && plan.ziel[id]) || this.amateurTargetLeagueId(t);
             if (!tgt || !this.leagues[tgt]) { this.log('warn', `Amateurpokal: keine Ziel-Bodenliga für ${t.name}`); return; }
             (byLeague[tgt] = byLeague[tgt] || []).push(t);
         });
@@ -1446,7 +1464,7 @@ const Engine = {
                 .filter(t => t.leagueId === lid && (!endstand || (endstand[t.id] && endstand[t.id].leagueId === lid)))
                 .sort((a, b) => ((endstand ? endstand[a.id].rank : a.rank) || 999)
                               - ((endstand ? endstand[b.id].rank : b.rank) || 999));
-            const nAb = Math.max(0, ups.length - ((zwangAus && zwangAus[lid]) || 0));   // Zwangsabsteiger ins Ligalose zählen mit
+            const nAb = Math.max(0, ups.length - ausgleich(lid));   // Zwangsabsteiger ins Ligalose zählen mit
             const downs = nAb ? table.slice(-nAb) : [];   // die letzten N – bei N Aufsteigern
             downs.forEach(t => {
                 mig(t, lid, null, 'down_amateur');
@@ -1466,19 +1484,21 @@ const Engine = {
         // Saison): Sonder-Relegation der im Amateurpokal am weitesten gekommenen Ligalosen derselben Heimat-Bodenliga (Nutzer 14.11.2026,
         // vorher rückte der Stärkste nach – Stärke sieht niemand). Sonst schrumpft die Pyramide je Fall um einen Verein.
         const snapA = (this.history[this.history.length - 1] || {}).amateurpokal;
-        if (snapA) delete snapA.sonder;
+        if (snapA) { delete snapA.sonder; delete snapA.sonderPlan; }
         for (const lid in (zwangAus || {})) {
             if (!this.leagues[lid]) continue;
-            const gedeckt = Math.min(zwangAus[lid], (byLeague[lid] || []).length);
+            const gedeckt = plan ? plan.ap[lid] : Math.min(zwangAus[lid], (byLeague[lid] || []).length);
             const rest = zwangAus[lid] - gedeckt;
             if (rest <= 0) continue;
-            const sr = this._sonderRelegation(lid, rest, A, out.down);
+            const sr = (plan && (A.sonder || []).find(x => x.lid === lid)) || this._sonderRelegation(lid, rest, A, out.down);
+            if (plan) { this._sonderRunde(sr, 'Halbfinale'); this._sonderRunde(sr, 'Finale'); }   // nur, was noch offen ist
             sr.ausl = (zwangWer && zwangWer[lid]) || []; sr.ap = gedeckt;
             if (snapA) (snapA.sonder = snapA.sonder || []).push(sr);
             if (sr.auf.length < rest) this.log('warn', `Sonder-Relegation ${this.leagues[lid].name}: ${rest} Plätze frei, nur ${sr.auf.length} Kandidaten`);
             const lvl = this.leagues[lid].level;
             for (const id of sr.auf) {
                 const t = this.teams[id];
+                if (!t || t.leagueId) { this.log('warn', `Sonder-Relegation ${this.leagues[lid].name}: Aufsteiger ${id} nicht ligalos`); continue; }
                 t.leagueId = lid;
                 t.strength = Math.max(1, Math.min(99, 109 - lvl * 10 - 8));
                 mig(t, null, lid, 'up_amateur');
@@ -1499,6 +1519,71 @@ const Engine = {
     // steigt direkt auf, k ≥ n → alle ohne Spiel. ausgenommen = eben aus der Liga Abgestiegene (spielten keinen Amateurpokal).
     // → { lid, frei, nb, kand: [{id, r, g, e, x}], spiele: [{r, hId, aId, hGoals, aGoals, winnerId, nv, penalties}], auf: [ids] }
     _sonderRelegation: function(lid, k, A, ausgenommen) {
+        const sr = this._sonderFeld(lid, k, A, ausgenommen);
+        this._sonderRunde(sr, 'Halbfinale'); this._sonderRunde(sr, 'Finale');
+        return sr;
+    },
+    // Eine Runde spielen; bereits Gespieltes bleibt. Ein Platz: das Finale entsteht aus den Halbfinalsiegern. Mehrere Plätze: jeder Sieger steigt auf.
+    _sonderRunde: function(sr, runde) {
+        sr.spiele.filter(m => m.r === runde && !m.winnerId).forEach(m => {
+            const res = this.simulateKnockoutMatch(this.teams[m.hId], this.teams[m.aId], 9);
+            m.hGoals = res.score1; m.aGoals = res.score2; m.winnerId = res.winner === 'h' ? m.hId : m.aId;
+            if (res.decided === 'aet') m.nv = true; else if (res.decided === 'pen') m.penalties = true;
+            if (runde === 'Finale' || sr.frei > 1) sr.auf.push(m.winnerId);
+        });
+        if (runde === 'Halbfinale' && sr.frei === 1 && !sr.spiele.some(m => m.r === 'Finale')) {
+            const s = sr.spiele.map(m => m.winnerId);
+            if (s.length) sr.spiele.push(this._sonderSpiel('Finale', s.length === 1 ? sr.kand[0].id : s[0], s[s.length - 1]));
+        }
+    },
+    _sonderSpiel: function(r, hId, aId) { return { r, hId, aId, hGoals: null, aGoals: null, winnerId: null }; },
+    _sonderWer: function(wer) { return Object.keys(wer || {}).sort().map(l => l + ':' + wer[l].map(x => x.id).sort().join(',')).join('|'); },
+    // Termine der Sonder-Relegation (kalender.sonder): Halbfinale, Finale. Ausgelost wird einen Termin vorher, sobald alles andere gespielt
+    // ist – so stehen die Ansetzungen vor dem Halbfinale fest (Nutzer 26.12.2026). Ergebnis übernimmt _applyAmateurPromotions.
+    _sonderTag: function(t) {
+        const T = this._kalAktiv() && this.kalender.sonder, A = this.amateurpokal;
+        if (!T || !A || t < T[0] - 1) return;
+        if (!A.sonderPlan || A.sonderPlan.y !== this.getFormattedSeason()) this._sonderPlanen();
+        if (!A.sonderPlan || t < T[0]) return;
+        (A.sonder || []).forEach(sr => { this._sonderRunde(sr, 'Halbfinale'); if (t === T[1]) this._sonderRunde(sr, 'Finale'); });
+        A.hasNewResults = true;
+    },
+    // Felder auslosen, sobald alle Ligen und der Amateurpokal fertig sind – dieselbe Rechnung wie im Saisonwechsel (5a + 5b2):
+    // je Bodenliga Zwangsabsteiger ins Ligalose minus Amateurpokal-Aufsteiger dorthin = freie Plätze.
+    // → A.sonder [sr], A.sonderPlan { y, wer (Auslöser), ziel: {Aufsteiger: Liga}, ap: {Liga: ausgeglichene Plätze} }
+    _sonderPlanen: function() {
+        const A = this.amateurpokal;
+        delete A.sonder; delete A.sonderPlan;
+        if (!A.promoted || !A.promoted.length) return;
+        this.sortTables();
+        const zwang = this._zwangBestimmen(), wer = {}, ziel = {}, ap = {}, n = {}, vorher = this._zwangJetzt;
+        zwang.forEach(z => { if (z.ziel) return; const fl = this.homeFloorLeagueId(z.t) || z.lid;
+            (wer[fl] = wer[fl] || []).push({ id: z.t.id, lid: z.lid, art: z.platzFuer ? 'platz' : z.zg ? 'zg' : 'zwang' }); });
+        A.promoted.forEach(id => { const t = this.teams[id], l = t && !t.leagueId && this.amateurTargetLeagueId(t);
+            if (l && this.leagues[l]) { ziel[id] = l; n[l] = (n[l] || 0) + 1; } });
+        A.sonder = [];
+        this._zwangJetzt = zwang;
+        try {
+            const zonen = this.calcZones();
+            // Ebene der höheren Mannschaften in der NÄCHSTEN Saison (Reserve-Sperre) – der Saisonwechsel ist hier noch nicht gerechnet
+            const ebeneVon = h => zwang.has(h.id) ? ((zwang.get(h.id).ziel || {}).level || 0) : this._ebeneNaechsteSaison(h, zonen);
+            const darf = (t, lvl) => this._darfAufsteigen(t, lvl, ebeneVon)
+                && !(t.isReserve && ziel[t.parentId] && this.leagues[ziel[t.parentId]].level >= lvl);   // Erste steigt selbst aus dem Pokal auf
+            for (const lid in wer) {
+                ap[lid] = Math.min(wer[lid].length, n[lid] || 0);
+                const frei = wer[lid].length - ap[lid];
+                if (!frei || !this.leagues[lid]) continue;
+                // Beide Runden laufen überall gleichzeitig: wer schon in einem Feld steht (Nachbarstaffel derselben Gruppe), fehlt im nächsten –
+                // sonst gewinnt ein Verein zwei Finals und ein Platz bleibt leer
+                const weg = Object.keys(ziel).concat(A.sonder.flatMap(x => x.kand.map(c => c.id))).map(id => this.teams[id]);
+                A.sonder.push(Object.assign(this._sonderFeld(lid, frei, A, weg, darf), { ausl: wer[lid], ap: ap[lid] }));
+            }
+        } finally { this._zwangJetzt = vorher; }
+        A.sonderPlan = { y: this.getFormattedSeason(), wer: this._sonderWer(wer), ziel, ap };
+    },
+    // Teilnehmer und erste Paarungen. darf(t, Ebene) optional: Reserve-Sperre mit Ebenen der nächsten Saison (_sonderPlanen).
+    _sonderFeld: function(lid, k, A, ausgenommen, darf) {
+        darf = darf || ((t, l) => this._darfAufsteigen(t, l));
         const RUNDEN = (A && A.rounds) || [];
         const raus = new Set((ausgenommen || []).map(t => t.id)), zl = this._zwangLigalos || new Set();
         const lvl = (this.leagues[lid] || {}).level || 99;   // Reserve-Sperre wie überall: nie neben/über die Erste (_darfAufsteigen)
@@ -1511,7 +1596,7 @@ const Engine = {
         const gruppe = new Set([lid]);
         this._dynGruppen().concat([[['7-8', '7-9']]]).forEach(([ids]) => { if (ids.includes(lid)) ids.forEach(x => gruppe.add(x)); });
         const ueber = new Set(); gruppe.forEach(s => { for (let x = s, g = 0; x && g < 12; x = this.UP_MAP[x], g++) ueber.add(x); });
-        const kand = Object.values(this.teams).filter(t => !t.leagueId && !raus.has(t.id) && !zl.has(t.id) && this._darfAufsteigen(t, lvl)
+        const kand = Object.values(this.teams).filter(t => !t.leagueId && !raus.has(t.id) && !zl.has(t.id) && darf(t, lvl)
             && ueber.has(this.resolveHomeLeagueId(t)));
         const nb = kand.some(t => this.amateurTargetLeagueId(t) !== lid);   // Kandidaten aus der Nachbarstaffel der Gruppe dabei
         const grund = t => {   // letzte Partie im Amateurpokal = Ausscheidungsspiel
@@ -1530,22 +1615,16 @@ const Engine = {
         const n = feld.length, ids = feld.map(b => b.t.id);
         const out = { lid, frei: k, nb: nb || undefined, spiele: [], auf: [],
             kand: feld.map(b => Object.assign({ id: b.t.id }, b.g ? { r: (RUNDEN[b.g.r] || {}).name || '', g: b.g.g, e: b.g.e.join(':'), x: b.g.x || undefined } : {})) };
-        const spiel = (r, h, a) => {
-            const res = this.simulateKnockoutMatch(this.teams[h], this.teams[a], 9);
-            const m = { r, hId: h, aId: a, hGoals: res.score1, aGoals: res.score2, winnerId: res.winner === 'h' ? h : a,
-                nv: res.decided === 'aet' || undefined, penalties: res.decided === 'pen' || undefined };
-            out.spiele.push(m);
-            return m.winnerId;
-        };
+        const spiel = (r, h, a) => out.spiele.push(this._sonderSpiel(r, h, a));
         if (k >= n) out.auf = ids.slice();
         else if (k === 1) {
-            if (n === 2) out.auf = [spiel('Finale', ids[0], ids[1])];
-            else if (n === 3) out.auf = [spiel('Finale', ids[0], spiel('Halbfinale', ids[1], ids[2]))];
-            else { const w1 = spiel('Halbfinale', ids[0], ids[3]), w2 = spiel('Halbfinale', ids[1], ids[2]); out.auf = [spiel('Finale', w1, w2)]; }
+            if (n === 2) spiel('Finale', ids[0], ids[1]);
+            else if (n === 3) spiel('Halbfinale', ids[1], ids[2]);
+            else { spiel('Halbfinale', ids[0], ids[3]); spiel('Halbfinale', ids[1], ids[2]); }
         } else {
             const L = n - k, direkt = n - 2 * L, rest = ids.slice(direkt);
             out.auf = ids.slice(0, direkt);
-            for (let i = 0; i < L; i++) out.auf.push(spiel(L === 1 ? 'Finale' : 'Halbfinale', rest[i], rest[rest.length - 1 - i]));
+            for (let i = 0; i < L; i++) spiel(L === 1 ? 'Finale' : 'Halbfinale', rest[i], rest[rest.length - 1 - i]);
         }
         return out;
     },
@@ -1652,6 +1731,12 @@ const Engine = {
         Object.values(plaene).forEach(pl => pl.forEach(a => alle.add(a)));
         const rele = this.kalV >= 2 ? this._releTermine(plaene) : [];
         rele.forEach(r => r.d.forEach(a => alle.add(a)));
+        // Sonder-Relegation: Halbfinale und Finale an den zwei Samstagen nach allem anderen. Immer die letzten beiden Termine – deshalb
+        // verschiebt sich in einer laufenden Saison (Altstand) kein früherer Termin.
+        const letzter = [...alle].sort().pop();
+        let sa = this._kPlus(new Date(letzter + 'T12:00:00'), 2); while (sa.getDay() !== 6) sa = this._kPlus(sa, 1);
+        const sonder = [this._kIso(sa), this._kIso(this._kPlus(sa, 7))];
+        sonder.forEach(a => alle.add(a));
         const slots = [...alle].sort(), idx = {};
         slots.forEach((a, i) => { idx[a] = i + 1; this.schedule[i + 1] = []; });
         const liga = {};
@@ -1660,7 +1745,7 @@ const Engine = {
             r.forEach((matches, k) => this.schedule[liga[lid][k]].push(...matches.map(m => ({ ...m, md: k + 1 }))));
         });
         const winter = slots.findIndex(a => a >= `${y + 1}-01-01`) + 1 || Math.ceil(slots.length / 2);
-        this.kalender = { y, slots, liga, pokal: pokal.map(a => idx[a]), ama: ama.map(a => idx[a]), winter,
+        this.kalender = { y, slots, liga, pokal: pokal.map(a => idx[a]), ama: ama.map(a => idx[a]), winter, sonder: sonder.map(a => idx[a]),
             rele: rele.map(r => ({ k: r.k, l: r.l, t: r.d.map(a => idx[a]) })) };
         this.totalMatchdays = slots.length;
     },
@@ -2327,6 +2412,7 @@ const Engine = {
         }
         this.playDueAmateurRound(this.currentMatchday);   // läuft im Hintergrund, keine Action/Konferenz
         this._releTag(this.currentMatchday);               // Relegation (Hin-/Rückspiel) nach dem letzten Spieltag
+        this._sonderTag(this.currentMatchday);             // Sonder-Relegation (letzte zwei Termine)
         if (!this.fastMode) this.saveGame();
         return true;
     },
@@ -2701,6 +2787,7 @@ const Engine = {
             if (ri !== -1) this.simulatePokalRound(ri);
         }
         this.playDueAmateurRound(st.md);   // Amateurpokal ist nicht Teil des Action-Plans (bis zu 128 Partien/Runde)
+        this._releTag(st.md); this._sonderTag(st.md);   // wie playNextMatchday – fehlte hier bis 26.12.2026
         this.actionState = null;
     },
 
@@ -3258,6 +3345,36 @@ const Engine = {
         });
         return sicher;
     },
+    // Alle Zwangsabsteiger/Rückzieher dieser Saison samt Ziel – Saisonwechsel (1b) und Sonder-Relegation am Saisonende (_sonderPlanen)
+    // rechnen mit derselben Funktion; nach dem letzten Spieltag aller Ligen kommt beide Male dasselbe heraus.
+    _zwangBestimmen: function() {
+        const zwang = new Map();   // id -> { t, lid, ziel (Liga oder null = ligalos), fall }
+        for (const t of Object.values(this.teams)) {
+            const l = this.leagues[t.leagueId];
+            if (!l) continue;
+            // während der Saison zurückgezogen (t.zg): immer, wie ein Zwangsabsteiger; sonst nach STRAFE_ZWANG
+            if (!t.zg) { const p = this._strafeP(this.STRAFE_ZWANG, l.id); if (!p || this._strafeZahl(t.id, 'zwang') >= p) continue; }
+            const { ziel, fall } = this._zwangZiel(t);
+            zwang.set(t.id, { t, lid: l.id, ziel, fall, zg: t.zg || null, g: t.zg ? null : this._zwangArt(t) });
+        }
+        // „Die Zweite wird zur Ersten“ (Nutzer 08.11.2026): fiele die Erste auf die Ebene ihrer höchsten Reserve oder darunter (auch
+        // ligalos), übernimmt sie deren Ligaplatz – der Verein spielt mit der Ersten dort weiter, wo bisher die Zweite spielte. Die Reserve
+        // gibt den Platz ab und wird ligalos (Amateurpokal). Sonst stünde die Zweite über der Ersten. Nicht bei nachbarStaffel (gleiche
+        // Ebene) und nicht, wenn die Reserve selbst Zwangsabsteiger ist.
+        for (const z of [...zwang.values()]) {
+            const t = z.t;
+            if (t.isReserve) continue;
+            const lv = this.leagues[z.lid].level;
+            const res = Object.values(this.teams).filter(r => r.isReserve && r.parentId === t.id && r.leagueId && this.leagues[r.leagueId] && !zwang.has(r.id))
+                .sort((a, b) => this.leagues[a.leagueId].level - this.leagues[b.leagueId].level)[0];
+            if (!res) continue;
+            const rLvl = this.leagues[res.leagueId].level;
+            if (rLvl <= lv || (z.ziel ? z.ziel.level : 99) < rLvl) continue;
+            z.ziel = this.leagues[res.leagueId]; z.tausch = res;
+            zwang.set(res.id, { t: res, lid: res.leagueId, ziel: null, fall: 0, platzFuer: t });
+        }
+        return zwang;
+    },
     // Ziel eines Zwangsabsteigers: meist 2 Ebenen tiefer, selten 3; unter der Bodenliga seiner Heimat ligalos (ziel null).
     // Saisonwechsel (1b) und Vorschau im Reiter „Sonder-Relegation“ (App._renderAmateurSonder) rechnen hiermit.
     _zwangZiel: function(t) {
@@ -3595,31 +3712,7 @@ const Engine = {
         // 08.11.2026: 2. BL, 3. Liga, NOFV-Oberligen zu klein). Fallhöhe wie gemessen meist 2 Ebenen, selten 3; liegt das Ziel unter
         // der Bodenliga der eigenen Pyramide: ligalos, also Amateurpokal (Nutzer 08.11.2026) – dort ersetzt er den Absteiger in den
         // Amateurpokal (_applyAmateurPromotions). Ausgeführt in 5a.
-        const zwang = new Map();   // id -> { t, lid, ziel (Liga oder null = ligalos), fall }
-        for (const t of Object.values(this.teams)) {
-            const l = this.leagues[t.leagueId];
-            if (!l) continue;
-            // während der Saison zurückgezogen (t.zg): immer, wie ein Zwangsabsteiger; sonst nach STRAFE_ZWANG
-            if (!t.zg) { const p = this._strafeP(this.STRAFE_ZWANG, l.id); if (!p || this._strafeZahl(t.id, 'zwang') >= p) continue; }
-            const { ziel, fall } = this._zwangZiel(t);
-            zwang.set(t.id, { t, lid: l.id, ziel, fall, zg: t.zg || null, g: t.zg ? null : this._zwangArt(t) });
-        }
-        // „Die Zweite wird zur Ersten“ (Nutzer 08.11.2026): fiele die Erste auf die Ebene ihrer höchsten Reserve oder darunter (auch
-        // ligalos), übernimmt sie deren Ligaplatz – der Verein spielt mit der Ersten dort weiter, wo bisher die Zweite spielte. Die Reserve
-        // gibt den Platz ab und wird ligalos (Amateurpokal). Sonst stünde die Zweite über der Ersten. Nicht bei nachbarStaffel (gleiche
-        // Ebene) und nicht, wenn die Reserve selbst Zwangsabsteiger ist.
-        for (const z of [...zwang.values()]) {
-            const t = z.t;
-            if (t.isReserve) continue;
-            const lv = this.leagues[z.lid].level;
-            const res = Object.values(this.teams).filter(r => r.isReserve && r.parentId === t.id && r.leagueId && this.leagues[r.leagueId] && !zwang.has(r.id))
-                .sort((a, b) => this.leagues[a.leagueId].level - this.leagues[b.leagueId].level)[0];
-            if (!res) continue;
-            const rLvl = this.leagues[res.leagueId].level;
-            if (rLvl <= lv || (z.ziel ? z.ziel.level : 99) < rLvl) continue;
-            z.ziel = this.leagues[res.leagueId]; z.tausch = res;
-            zwang.set(res.id, { t: res, lid: res.leagueId, ziel: null, fall: 0, platzFuer: t });
-        }
+        const zwang = this._zwangBestimmen();   // id -> { t, lid, ziel (Liga oder null = ligalos), fall }
         this._zwangJetzt = zwang;
         // Nur, wer nicht ohnehin schon geplant geht: verliert der Zwangsabsteiger die Relegation (down_rele), zählte er sonst doppelt
         // und es stieg einer zu wenig ab (2. BL mit 19, Drift-Messung 08.11.2026). plannedMoves steht erst ab Phase 1 (Aufruf danach).

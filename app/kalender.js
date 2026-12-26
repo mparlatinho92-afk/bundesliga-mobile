@@ -180,10 +180,11 @@ Object.assign(App, {
         top.forEach(l => body += ligaZeile(l, 'kal-top'));
         body += pokalZeile('DFB-Pokal', K.pokal, ['1', '2', 'AF', 'VF', 'HF', 'F'], 'dfb', 'kal-top kal-pokal');
         // Relegation (Hin H / Rück R) nach dem letzten Spieltag; die Paarung zeigt der Klick nur, wenn die gewählte Liga beteiligt ist
-        if ((K.rele || []).length) {
-            const T = {}; K.rele.forEach(r => { T[r.t[0]] = 'H'; T[r.t[1]] = T[r.t[1]] || 'R'; });
+        if ((K.rele || []).length || K.sonder) {
+            const T = {}; (K.rele || []).forEach(r => { T[r.t[0]] = 'H'; T[r.t[1]] = T[r.t[1]] || 'R'; });
+            (K.sonder || []).forEach((t, i) => { T[t] = i ? 'F' : 'HF'; });   // Sonder-Relegation: Halbfinale, Finale
             const z = zellen(t => `<td class="kal-c${colCls(t)}${T[t] ? ' kal-cup' + (t <= cur ? ' kal-gesp' : '') : ''}" data-t="${t}"><span>${T[t] || ''}</span></td>`);
-            body += `<tr class="kal-top kal-pokal" data-c="rele"><td class="kal-name" title="Relegation und Aufstiegsspiele – Hin- und Rückspiel">Relegation</td>${z}</tr>`;
+            body += `<tr class="kal-top kal-pokal" data-c="rele"><td class="kal-name" title="Relegation und Aufstiegsspiele (Hin-/Rückspiel), Sonder-Relegation (Halbfinale/Finale)">Relegation</td>${z}</tr>`;
         }
         if (K.liga[sel] && !top.includes(sel)) body += ligaZeile(sel, '');
         body += grp('Weitere Wettbewerbe');
@@ -251,6 +252,11 @@ Object.assign(App, {
                 return;
             }
             if (info) info.innerHTML = `<b>${this._leagueName(lid)}</b> · ${k ? `${k}. Spieltag · ${wann} · ${t <= Engine.currentMatchday ? 'gespielt' : 'geplant'}` : `${wann} · ${this._kalGrund(lid, t)}`}`;
+            return;
+        }
+        if (tr.dataset.c === 'rele' && (K.sonder || []).includes(t)) {
+            if (t <= Engine.currentMatchday || (Engine.amateurpokal || {}).sonderPlan) { this.amateurTab = -8; this.showAmateurpokal(); this.updateStatus(); return; }
+            if (info) info.innerHTML = `<b>Sonder-Relegation</b> · ${wann} · ${t === K.sonder[0] ? 'Halbfinale' : 'Finale'} · geplant`;
             return;
         }
         if (tr.dataset.c === 'rele') {
