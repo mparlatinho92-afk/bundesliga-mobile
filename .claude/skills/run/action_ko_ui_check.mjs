@@ -18,7 +18,7 @@ for (const [name, opt] of [['Desktop', { viewport: { width: 1300, height: 900 } 
     await page.goto(URL, { waitUntil: 'load', timeout: 90000 }); await bereit();
     // Einstellungen
     await page.evaluate(() => App.openActionSettings()); const modal = await page.evaluate(() => document.body.innerText);
-    ok(`${name} Einstellung`, modal.includes('Sonder-Relegation (Amateurpokal'), 'Kästchen Sonder-Relegation'); await bild('einstellung');
+    ok(`${name} Einstellung`, modal.includes('Amateurpokal und Sonder-Relegation'), 'Kästchen Sonder-Relegation'); await bild('einstellung');
     await page.reload({ waitUntil: 'load' }); await bereit();
     const r = await page.evaluate(() => { const T = Engine.kalender.rele.find(x => x.k === 'bl').t;
         Engine.fastMode = true; while (Engine.currentMatchday < T[0] - 1) Engine.playNextMatchday(); Engine.fastMode = false; Engine.sortTables(); Engine.saveGame();

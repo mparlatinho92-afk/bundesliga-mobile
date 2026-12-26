@@ -20,7 +20,7 @@ if (process.argv.includes('--kaputt-saison')) { Engine.simulateFullSeason = func
 let neben = 0; { const o = Engine._releSpiel; Engine._releSpiel = function () { neben++; return o.apply(this, arguments); }; }
 const n = { rele: 0, nv: 0, ie: 0, sonder: 0, stufen: {}, ohne: 0, nur2: 0 }, WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const neuLaden = () => { for (const k of ['actionState', 'relegation', 'amateurpokal']) Engine[k] = JSON.parse(JSON.stringify(Engine[k])); };
-const eintrag = e => e.art === 'rele' ? Engine.relegation.d[e.k][e.leg] : (m => m.winnerId && m)(Engine.amateurpokal.sonder.find(s => s.lid === e.lid).spiele[e.i]);
+const eintrag = e => e.art === 'ama' ? (m => m.winnerId && m)(Engine.amateurpokal.rounds[e.ri].matches[e.i]) : e.art === 'rele' ? Engine.relegation.d[e.k][e.leg] : (m => m.winnerId && m)(Engine.amateurpokal.sonder.find(s => s.lid === e.lid).spiele[e.i]);
 for (let s = 0; s < N; s++) {
     const y = Engine.getFormattedSeason(), art = s % 5 === 4 ? 'ohne' : s % 5 === 3 ? 'nur2' : 'alle', depth = art === 'alle' ? [1, 2, 3, 4][n.lauf = ((n.lauf || 0) + 1) % 4] : 3;
     const K = Engine.kalender, ab = Math.min(...K.rele.map(r => r.t[0]));
@@ -35,7 +35,7 @@ for (let s = 0; s < N; s++) {
             neuLaden();
             const st = Engine.actionState, day = st.days[st.cursor];
             if (!day || !day.ko) { Engine.playActionStep(); continue; }
-            if (day.key !== wt) f(`${y}: ${day.label} an einem ${wt}`);
+            if (day.key !== wt && day.ko[0].art !== 'ama') f(`${y}: ${day.label} an einem ${wt}`);
             if (day.conf) {
                 const live = Engine.confPrepareDay(day);
                 live.forEach(x => { const h = x.events.filter(e => e.side === 'h').length; if (h !== x.s1 || x.events.length - h !== x.s2) f(`${y} ${x.gruppe}: Tore der Konferenz ${h}:${x.events.length - h} ≠ ${x.s1}:${x.s2}`); if (!x.gruppe) f(`${y}: ohne Überschrift`); });
@@ -46,7 +46,7 @@ for (let s = 0; s < N; s++) {
                 do { r = Engine.playActionStep(); k++; live = r.day.live;
                     if (r.phase === 'HZ') { if (r.day.ko.some(eintrag)) f(`${y} ${r.day.label}: Stufe ${k} schon eingetragen`); neuLaden(); } } while (r.phase === 'HZ' && k < 9);
                 n.stufen[k] = (n.stufen[k] || 0) + (depth === 3 ? 1 : 0);
-                if (depth === 3 ? k < 2 : k !== 1) f(`${y} Tiefe ${depth}: ${k} Klicks`);
+                if (day.halves ? k < 2 : k !== 1) f(`${y} Tiefe ${depth}: ${k} Klicks`);
                 live.forEach(x => { const l = x.parts[x.parts.length - 1]; if (l.h !== x.s1 || l.a !== x.s2) f(`${y} ${x.gruppe}: letzte Stufe ${l.h}:${l.a} ≠ ${x.s1}:${x.s2}`); });
             }
             day.ko.forEach(e => { gesehen.push(e); if (!eintrag(e)) f(`${y} ${e.gruppe}: nicht eingetragen`); if (!/^\d\d:\d\d$/.test(e.t)) f(`${y}: Anstoß ${e.t}`); });
@@ -75,11 +75,11 @@ for (const depth of [1, 2, 3, 4]) for (const wo of ['liga', 'rele']) {
     const K = Engine.kalender, y = Engine.getFormattedSeason(), T = wo === 'liga' ? K.liga['1'][3] : K.rele.find(r => r.k === 'bl').t[0];
     while (Engine.currentMatchday < T - 1) Engine.playNextMatchday();
     Engine.startActionMatchday({ on: true, depth, leagues: { 1: true, 2: true, 3: true }, ama: true });
-    if (depth === 4) Engine.confPrepareDay(Engine.actionState.days[0]); else if (wo === 'liga' || depth === 3) Engine.playActionStep();
+    if (depth === 4 && Engine.actionState.days[0].conf) Engine.confPrepareDay(Engine.actionState.days[0]); else if (wo === 'liga' || depth === 3) Engine.playActionStep();
     if (!Engine.actionState) f(`${y} (7) Tiefe ${depth} ${wo}: kein offener Spieltag, Prüfung ohne Aussage`);
     neuLaden(); Engine.simulateFullSeason();
     if (Engine.actionState) f(`${y} (7) Tiefe ${depth} ${wo}: Spieltag noch offen`);
-    for (const [l, soll] of [['1', 34], ['2', 34], ['3', 38]]) { const falsch = Object.values(Engine.teams).filter(t => t.leagueId === l && t.stats.p !== soll && !t.zg).length; if (falsch) f(`${y} (7) Tiefe ${depth} ${wo}: ${falsch} Vereine der Liga ${l} ohne ${soll} Spiele`); }
+    for (const [l, soll] of [['1', 34], ['2', 34], ['3', 38]]) { const zg = Object.values(Engine.teams).filter(t => t.leagueId === l && t.zg); if (zg.length) { n.zg = (n.zg || 0) + 1; continue; }   /* Rückzug: Partien gestrichen, Zahl nicht aussagekräftig */ const falsch = Object.values(Engine.teams).filter(t => t.leagueId === l && t.stats.p !== soll).length; if (falsch) f(`${y} (7) Tiefe ${depth} ${wo}: ${falsch} Vereine der Liga ${l} ohne ${soll} Spiele`); }
     if (Object.values((Engine.relegation || { d: {} }).d).filter(d => d.winnerId).length !== 3) f(`${y} (7) Tiefe ${depth} ${wo}: Relegation unvollständig`);
     Engine.processSeasonTransition();
 }

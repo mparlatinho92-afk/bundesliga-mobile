@@ -1,4 +1,9 @@
-﻿## v0.8.248 (26.12.2026)
+﻿## v0.8.249 (26.12.2026)
+- NEU: Amateurpokal im Action-Modus - alle Runden nach Tag und Anstoßzeit, Halbzeit und Live-Konferenz ab dem Achtelfinale
+- NEU: Gemeinsames Kästchen für Amateurpokal und Sonder-Relegation in den Einstellungen des Action-Modus
+- FIX: Live-Konferenz abbrechen verwirft die Ergebnisse - gebucht und gespeichert wird erst mit Fertig, die Rückfrage entfällt
+
+## v0.8.248 (26.12.2026)
 - NEU: Relegation und Aufstiegsspiele laufen im Action-Modus mit (Tag, Uhrzeit, Halbzeit, Live-Konferenz), sobald eine der beteiligten Ligen gewählt ist
 - NEU: Sonder-Relegation im Action-Modus - eigenes Kästchen in den Einstellungen
 - NEU: Relegation, Aufstiegsspiele und Sonder-Relegation stehen im Kalender auch bei den beteiligten Ligen, mit Anstoßzeiten
@@ -2321,6 +2326,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

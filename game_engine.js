@@ -1299,6 +1299,7 @@ const Engine = {
         { name: 'Halbfinale',        matchday: 28 },
         { name: 'Finale',            matchday: 33 }
     ],
+    AMATEUR_LIVE_AB: 5,       // Action-Modus: Halbzeit und Live-Konferenz ab dem Achtelfinale, davor (bis 128 Partien) nur Ergebnisse
     AMATEUR_PROMO_ROUND: 4,   // Index des Sechzehntelfinals in AMATEUR_ROUNDS
     AMATEUR_BRACKET_ROUND: 3, // ab dieser Runde stehen 64 Teams → Bracket-Darstellung
 
@@ -1358,11 +1359,11 @@ const Engine = {
         if (!this.fastMode) this.log('info', `Amateurpokal ausgelost: ${ids.length} Vereine, ${q.length} Qualifikationsspiele`);
     },
 
+    _amateurNoise: function(ri) { const N = [18, 16, 16, 14, 12, 12, 10, 9, 9]; return N[ri] != null ? N[ri] : 9; },
     _playAmateurMatches: function(roundIdx, matches) {
         // Alle Teilnehmer liegen auf derselben virtuellen Ebene → Rauschen erzeugt hier die Pokalmagie,
         // nicht der Klassenunterschied. Späte Runden laufen berechenbarer.
-        const NOISE = [18, 16, 16, 14, 12, 12, 10, 9, 9];
-        const noise = NOISE[roundIdx] != null ? NOISE[roundIdx] : 9;
+        const noise = this._amateurNoise(roundIdx);
         (matches || []).forEach(m => {
             const h = this.teams[m.hId], a = this.teams[m.aId];
             if (!h || !a) { m.winnerId = m.hId; return; }
@@ -1402,7 +1403,7 @@ const Engine = {
         if (!A) return;
         const round = A.rounds[roundIdx];
         if (!round || round.played || !round.matches.length) return;
-        this._playAmateurMatches(roundIdx, round.matches);
+        this._playAmateurMatches(roundIdx, round.matches.filter(m => !m.winnerId));   // im Action-Modus schon Gespieltes bleibt
         this._advanceAmateurRound(roundIdx);
     },
 
@@ -2728,8 +2729,21 @@ const Engine = {
     KO_ANSTOSS: { bl: ['20:30', '20:30'], zl: ['20:30', '20:30'], rl: ['19:00', '13:30'], sonder: ['15:00', '15:00'] },
     // day.ko = [{ art: 'rele', k, leg } | { art: 'sonder', lid, i }], je Eintrag gruppe (Überschrift) und t (Anstoß)
     _koTage: function(cfg, md, depth) {
-        const K = this.kalender, out = {};
-        if (!this._kalAktiv()) return [];
+        const K = this.kalender, out = {}, A = this.amateurpokal, bySlot = depth === 2 || depth === 3;
+        // Amateurpokal-Runde (Nutzer 26.12.2026): Tage und Anstoßzeiten aus amateurAnstoss, dieselben wie im Reiter der Runde
+        const ri = cfg.ama && A ? A.rounds.findIndex(r => r.matchday === md && !r.played && r.matches.length) : -1;
+        if (ri >= 0) {
+            const live = ri >= this.AMATEUR_LIVE_AB;
+            A.rounds[ri].matches.map((m, i) => ({ m, i, z: this.amateurAnstoss(ri, i) }))
+                .filter(x => x.z && !x.m.winnerId && this.teams[x.m.hId] && this.teams[x.m.aId])
+                .sort((a, b) => this._slotSort(a.z.d, a.z.t) - this._slotSort(b.z.d, b.z.t) || a.i - b.i).forEach(({ i, z }) => {
+                    const k = bySlot ? z.d + z.t : z.d;
+                    const day = out[k] = out[k] || { key: z.d, label: `${bySlot ? z.d + ' ' + z.t : this._DAY_LABEL[z.d]} (Amateurpokal)`, sort: this._slotSort(z.d, z.t),
+                        koWort: 'Amateurpokal', ko: [], matches: [], halves: live && depth === 3, conf: live && depth === 4 };
+                    day.ko.push({ art: 'ama', ri, i, t: z.t, gruppe: `Amateurpokal · ${A.rounds[ri].name}` });
+                });
+        }
+        if (!this._kalAktiv()) return Object.values(out);
         const d = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][this.terminDatum(md).getDay()];
         const add = (t, wort, e) => { const day = out[t + wort] = out[t + wort] || { key: d, label: `${depth === 2 || depth === 3 ? d + ' ' + t : this._DAY_LABEL[d]} (${wort})`,
             sort: this._slotSort(d, t), koWort: wort, ko: [], matches: [], halves: depth === 3, conf: depth === 4 }; day.ko.push(Object.assign(e, { t })); };
@@ -2742,7 +2756,7 @@ const Engine = {
             add(this.KO_ANSTOSS[r.k][i], r.k === 'rl' ? 'Aufstieg' : 'Relegation', { art: 'rele', k: r.k, leg,
                 gruppe: `${this._RELE[r.k].name} · ${i ? `Rückspiel (Hinspiel ${hin[0]}:${hin[1]})` : 'Hinspiel'}` });
         });
-        const T = K.sonder, A = this.amateurpokal, si = T ? T.indexOf(md) : -1;
+        const T = K.sonder, si = T ? T.indexOf(md) : -1;
         if (cfg.ama && si >= 0 && A) {
             if (!A.sonderPlan || A.sonderPlan.y !== this.getFormattedSeason()) this._sonderPlanen();
             const runde = si ? 'Finale' : 'Halbfinale';
@@ -2760,8 +2774,9 @@ const Engine = {
                 if (!x) return null;
                 L = x.live; buch = { s: x.s, winnerId: x.winnerId };
             } else {
-                const sr = this.amateurpokal.sonder.find(x => x.lid === e.lid), m = sr.spiele[e.i];
-                const x = this._simulateKnockoutStaged(this.teams[m.hId], this.teams[m.aId], 9);
+                const ama = e.art === 'ama', A = this.amateurpokal;
+                const m = ama ? A.rounds[e.ri].matches[e.i] : A.sonder.find(x => x.lid === e.lid).spiele[e.i];
+                const x = this._simulateKnockoutStaged(this.teams[m.hId], this.teams[m.aId], ama ? this._amateurNoise(e.ri) : 9);
                 L = { hId: m.hId, aId: m.aId, s1: x.score1, s2: x.score2, parts: x.parts, winner: x.winner, decided: x.decided, pso: x.pso };
             }
             return Object.assign({}, e, L, { ko: true, home: this.teams[L.hId].name, away: this.teams[L.aId].name, buch });
@@ -2770,13 +2785,23 @@ const Engine = {
     _koBuchen: function(live) {
         (live || []).forEach(x => {
             if (x.art === 'rele') return this._releBuchen(this.relegation.d[x.k], x.leg, x.buch);
+            if (x.art === 'ama') {
+                const m = this.amateurpokal.rounds[x.ri].matches[x.i];
+                m.hGoals = x.s1; m.aGoals = x.s2; m.winnerId = x.winner === 'h' ? x.hId : x.aId;
+                m.nv = x.decided === 'aet'; m.penalties = x.decided === 'pen'; m.pso = x.pso || null;
+                return;
+            }
             const sr = this.amateurpokal.sonder.find(s => s.lid === x.lid);
             this._sonderBuchen(sr, sr.spiele[x.i], { score1: x.s1, score2: x.s2, winner: x.winner, decided: x.decided, pso: x.pso });
         });
+        // Amateurpokal: letzte Partie der Runde gespielt → nächste Runde auslosen
+        const a = (live || []).find(x => x.art === 'ama'), R = a && this.amateurpokal.rounds[a.ri];
+        if (R) { this.amateurpokal.hasNewResults = true; if (!R.played && R.matches.every(m => m.winnerId)) this._advanceAmateurRound(a.ri); }
     },
 
     startActionMatchday: function(cfg) {
         if (this.currentMatchday >= this.totalMatchdays) return false;
+        this._mdVorher = this.matchdayResults; this._releVorher = JSON.stringify(this.relegation || null);   // für confVerwerfen
         this._beginMatchday();
         this._buildActionPlan(cfg);
         return true;
@@ -2909,9 +2934,20 @@ const Engine = {
                          events: this._goalMinutes(res.score1, res.score2, hz.h1, hz.h2) };
             }).filter(Boolean);
         }
-        day.conf = 'running';
-        if (!this.fastMode) this.saveGame();
+        day.conf = 'running';   // bewusst KEIN Speichern: gebucht und gespeichert wird erst mit „Fertig“ (confCommitDay)
         return day.live;
+    },
+    // „Abbrechen“ in der Konferenz (Nutzer 26.12.2026): Ergebnisse verwerfen, nichts buchen. War es der erste Tag des Spieltags,
+    // ist auch der Spieltag wieder ungeöffnet; frühere Tage desselben Spieltags bleiben gespielt.
+    confVerwerfen: function() {
+        const st = this.actionState, day = st && st.days[st.cursor];
+        if (!day || !day.conf || day.played) return;
+        delete day.live; day.conf = true;
+        if (st.cursor > 0) return;
+        this.actionState = null; this.actionLive = null;
+        this.currentMatchday--;
+        this.matchdayResults = this._mdVorher || [];
+        if (this._releVorher) this.relegation = JSON.parse(this._releVorher);   // beim Öffnen angelegte Paarungen
     },
     // Konferenz-Tag verbuchen: vorsimulierte Ergebnisse anwenden, cursor++, ggf. Spieltag finalisieren.
     confCommitDay: function() {
@@ -6292,6 +6328,7 @@ const Engine = {
             this.actionLive = null;
             if (this.actionState && this.actionState.days) {
                 this.matchdayResults = [].concat(...this.actionState.days.filter(d => d.played).map(d => d.results || []));
+                this.actionState.days.forEach(d => { if (d.conf && !d.played) { delete d.live; d.conf = true; } });   // nicht mit „Fertig“ beendete Konferenz zählt nicht
                 const hz = this.actionState.days.find(d => d.phase === 'HZ'); // depth 3: laufende Halbzeit wiederherstellen
                 if (hz) this.actionLive = hz.ko ? { koTag: true, stage: hz.stage, live: hz.live } : hz.pokalRound != null
                     ? { pokal:true, round: hz.pokalRound, stage: hz.stage, live: hz.plive }

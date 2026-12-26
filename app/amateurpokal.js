@@ -64,6 +64,7 @@ showAmateurpokal: function() {
         matchHtml = '<div style="padding:20px;opacity:0.5;">Diese Runde wurde noch nicht gespielt.</div>';
     } else {
         const pFeat = this._pokalFeat(round, new Set());
+        const AL = this.viewHistoryOffset === null && Engine.actionLive && Engine.actionLive.koTag ? Engine.actionLive : null;   // Halbzeit-Modus: Zwischenstand
         matchHtml = '<div class="pokal-matches"><div class="pm-header"><span class="pm-home">Heim</span><span class="pm-score"></span><span class="pm-away">Auswärts</span></div>';
         // Termin je Spiel wie beim DFB-Pokal (Engine.amateurAnstoss, gemessene Amateur-Anstoßzeiten), nur laufende Saison:
         // Partien nach Tag/Uhrzeit sortiert, davor Blöcke je Tag und Anstoß (Nutzer 29.10.2026)
@@ -79,7 +80,8 @@ showAmateurpokal: function() {
                 if (tag !== blockTag) { matchHtml += `<div class="pm-tag">${tag}</div>`; blockTag = tag; blockZeit = ''; }
                 if (at.t !== blockZeit) { matchHtml += `<div class="pm-zeit">${at.t} Uhr</div>`; blockZeit = at.t; }
             }
-            matchHtml += this._amateurMatchRow(round.matches[mi], mi, pFeat);
+            const lx = AL && !round.matches[mi].winnerId && AL.live.find(x => x.art === 'ama' && x.ri === this.amateurTab && x.i === mi);
+            matchHtml += this._amateurMatchRow(lx ? Object.assign({}, round.matches[mi], { live: lx.parts[Math.min(AL.stage, lx.parts.length) - 1] }) : round.matches[mi], mi, pFeat);
         });
         matchHtml += '</div>';
     }
@@ -231,10 +233,11 @@ _amaFeldSet: function(feld, wert) { this._amaFeld = Object.assign({}, this._amaF
 // (Engine._sonderRelegation, Daten A.sonder im Saison-Schnappschuss). Ohne „Stand zeigen“ nur Feld + Paarungen (kein Spoiler),
 // mit Häkchen Umschalter Halbfinale | Finale | Endstand.
 _SR_ART: { zwang: 'Zwangsabstieg aus', zg: 'Rückzug während der Saison aus', platz: 'gibt den Platz an die Erste ab –' },
-// Action-Modus hat eine Sonder-Relegation gespielt: ist der Amateurpokal offen, den Reiter mit Stand der Runde zeigen
+// Action-Modus hat Amateurpokal oder Sonder-Relegation gespielt: ist der Amateurpokal offen, den Reiter der Runde zeigen
 _koGespielt: function(day) {
-    const e = day.ko.find(x => x.art === 'sonder');
+    const e = day.ko.find(x => x.art !== 'rele');
     if (!e || this.activeLeague !== '__amateur__') return;
+    if (e.art === 'ama') { this.amateurTab = e.ri; return; }
     const sr = (Engine.amateurpokal.sonder || []).find(x => x.lid === e.lid);
     this.amateurTab = -8; this._amaStandAn = true; this._amaSonderZeige = sr && sr.spiele[e.i].r === 'Finale' ? 'f' : 'hf';
 },

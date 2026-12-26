@@ -80,17 +80,16 @@ Object.assign(App, {
 
     closeConference: function() {
         const c = this._conf; if (!c) return;
-        if (!c.done && !confirm('Konferenz abbrechen und Ergebnisse sofort verbuchen?')) return;
         if (c.raf) cancelAnimationFrame(c.raf);
-        if (!c.done) { c.clock = c.endMin; this._confReveal(); }
-        Engine.confCommitDay();
+        // „Fertig“ bucht und speichert, „Abbrechen“ verwirft alles (Nutzer 26.12.2026; vorher buchten beide)
+        if (c.done) Engine.confCommitDay(); else Engine.confVerwerfen();
         document.getElementById('conf-overlay').style.display = 'none';
         this._conf = null;
-        this._afterConf(c.day);
+        this._afterConf(c.done ? c.day : null, !c.done);
     },
-    _afterConf: function(day) {
+    _afterConf: function(day, abgebrochen) {
         if (day && day.ko && this._koGespielt) this._koGespielt(day);
-        this._reportShowAll = !Engine.actionState; // Konferenz-Spieltag fertig → alle Schlagzeilen
+        if (!abgebrochen) this._reportShowAll = !Engine.actionState; // Konferenz-Spieltag fertig → alle Schlagzeilen
         this._captureScroll();
         this.activeLeague === '__pokal__' ? this.showPokal() : this.loadLeague(this.activeLeague);
         this.updateStatus();

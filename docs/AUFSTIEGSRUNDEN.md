@@ -133,5 +133,10 @@ Relegation, Aufstiegsspiele und Sonder-Relegation sind eigene Tage im Action-Mod
   Action-Modus zieht der Code dieselben Zufallszahlen wie vorher (25 Saisons mit gleichem Startwert identisch).
 - **Paarung zu Beginn des Termins**: erlaubt, weil Ebene 1–4 vor dem ersten Hinspiel fertig sind (6 Kalender geprüft).
 - **Anstoß** `KO_ANSTOSS`: Relegation 20:30, Aufstiegsspiele Mi 19:00 / So 13:30 (dfb.de 2025/2026), Sonder-Relegation Sa 15:00.
-- **Kalender**: H/R bzw. HF/F auch in der Zeile der beteiligten Ligen (`_kalKo`). Offen: normale Amateurpokal-Runden im Action-Modus.
+- **Kalender**: H/R bzw. HF/F auch in der Zeile der beteiligten Ligen (`_kalKo`).
+- **Amateurpokal-Runden** (`cfg.ama`, Eintrag `art: 'ama'`): Tage und Zeiten aus `amateurAnstoss` wie im Reiter der Runde; Halbzeit und Live-
+  Konferenz erst ab dem Achtelfinale (`AMATEUR_LIVE_AB`), davor bis 128 Partien nur als Ergebnisse. Prüfung `tools/action_amateur_check.cjs`
+  (`--kaputt`), Browser `.claude/skills/run/action_amateur_ui_check.mjs` (`--selbsttest`).
+- **Live-Konferenz, alle Wettbewerbe:** „Abbrechen“ verwirft (`confVerwerfen`), erst „Fertig“ bucht und speichert (`confCommitDay`); auch
+  Neuladen in der Konferenz zählt nicht. Danach wird neu ausgewürfelt. Prüfung `.claude/skills/run/konferenz_abbrechen_check.mjs`.
 Prüfung `tools/action_ko_check.cjs` (`--kaputt`), Browser `.claude/skills/run/action_ko_ui_check.mjs` (`--selbsttest`).

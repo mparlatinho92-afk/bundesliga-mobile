@@ -3,7 +3,11 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.248 (aktuell) - 26.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.249 (aktuell) - 26.12.2026</div>
+                    <div>&#8226; NEU: Amateurpokal im Action-Modus - alle Runden nach Tag und Anstoßzeit, Halbzeit und Live-Konferenz ab dem Achtelfinale</div>
+                    <div>&#8226; NEU: Gemeinsames Kästchen für Amateurpokal und Sonder-Relegation in den Einstellungen des Action-Modus</div>
+                    <div>&#8226; FIX: Live-Konferenz abbrechen verwirft die Ergebnisse - gebucht und gespeichert wird erst mit Fertig, die Rückfrage entfällt</div>
+                    <div class="font-bold text-slate-400">v0.8.248 - 26.12.2026</div>
                     <div>&#8226; NEU: Relegation und Aufstiegsspiele laufen im Action-Modus mit (Tag, Uhrzeit, Halbzeit, Live-Konferenz), sobald eine der beteiligten Ligen gewählt ist</div>
                     <div>&#8226; NEU: Sonder-Relegation im Action-Modus - eigenes Kästchen in den Einstellungen</div>
                     <div>&#8226; NEU: Relegation, Aufstiegsspiele und Sonder-Relegation stehen im Kalender auch bei den beteiligten Ligen, mit Anstoßzeiten</div>
