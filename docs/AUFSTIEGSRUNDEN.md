@@ -120,3 +120,6 @@ Prüfung `node tools/relegation_saison_check.cjs 25` (`--kaputt`), Quoten `node 
 Saisonwechsel, und der Saisonwechsel nimmt den Sieger selbst (`regioWinner`), nicht den ersten Berechtigten. Vorher blieb der Sieger selten
 unten (1860 München II, Blau-Weiß Lohne). Ist die Erste 16. der 2. Bundesliga, spielt die Zweite nicht mit. Prüfung mit gestellten Lagen:
 `tools/aufstiegsspiele_reserve_check.cjs`.
+
+`calcZones` zählt aus den beiden Aufstiegsspiel-Ligen nur EINEN Zugang für die 3. Liga. Bis v0.8.247 zählten beide, deshalb stand dort
+jede Saison der 16. als Absteiger, obwohl immer 17–20 absteigen (Nutzer 26.12.2026). Prüfung: `tools/dritte_liga_zonen_check.cjs`.

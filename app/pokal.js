@@ -8,7 +8,8 @@ showPokal: function() {
     // Aus History lesen wenn Archiv-Modus, sonst aktuellen Pokal
     const histEntry = this.viewHistoryOffset !== null ? Engine.history[this.viewHistoryOffset] : null;
     const pokal = (histEntry?.pokal) || Engine.pokal;
-    if (this.viewHistoryOffset === null && Engine.pokal) { Engine.pokal.hasNewResults = false; Engine.saveGame(); }
+    // auch beim Blättern in einer früheren Saison – sonst ging „NEU“ dort nie weg (Nutzer 26.12.2026)
+    if (Engine.pokal && (this.viewHistoryOffset === null || Engine.pokal.hasNewResults)) { Engine.pokal.hasNewResults = false; Engine.saveGame(); }
     this.renderSidebar();
     document.getElementById('league-title').innerHTML = `<img src="${DFB_POKAL_BASE64}"><span class="lt-name">DFB-Pokal</span>`;
     // Reiter wie bei den Ligen (Nutzer 31.10.2026): oben Saison | Ewige Tabelle | Sieger | Rekorde, die Runden nur unter „Saison“

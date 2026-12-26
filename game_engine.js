@@ -3635,9 +3635,13 @@ const Engine = {
             for (let i = 0; i < up; i++) if (kand[i]) planned.push({ t:kand[i], type:'up', oldId:l.id, fromLvl:l.level });
             for (let i = 0; i < dn; i++) { const t = ts[ts.length-1-i]; if (t) planned.push({ t, type:'down', oldId:l.id, fromLvl:l.level }); }
         }
+        // Aufstiegsspiele: zwei Regionalligen, aber nur EIN Aufsteiger. Beide gezählt, stand in der 3. Liga jede Saison der
+        // Fünftletzte als Absteiger, obwohl immer nur vier absteigen (Nutzer 26.12.2026, tools/dritte_liga_zonen_check.cjs).
+        let playoffAuf = 0;
         planned.forEach(m => {
             const tgtLvl = m.type === 'up' ? m.fromLvl-1 : m.fromLvl+1;
             const tgt = this.findTarget(m.t, tgtLvl, m.oldId);
+            if (m.type === 'up' && m.fromLvl === 4 && promoInfo.playoff.some(n => this.leagues[m.oldId].name.includes(n)) && playoffAuf++) return;
             if (tgt && lStats[tgt.id]) lStats[tgt.id].pending_incoming++;
         });
 

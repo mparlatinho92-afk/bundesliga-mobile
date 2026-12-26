@@ -1,4 +1,8 @@
-﻿## v0.8.247 (26.12.2026)
+﻿## v0.8.247.1 (26.12.2026)
+- FIX: 3. Liga markiert nur noch die vier echten Absteiger - der Fünftletzte stand jede Saison fälschlich als Absteiger da
+- FIX: NEU am DFB-Pokal verschwindet beim Öffnen auch dann, wenn gerade eine frühere Saison angezeigt wird
+
+## v0.8.247 (26.12.2026)
 - NEU: Abschlussbericht und Saisonwechsel zeigen den Weg der Finalisten der Sonder-Relegation
 - FIX: Aufstiegsspiele zur 3. Liga – der Sieger steigt immer auf, auch wenn Zweite Mannschaften beteiligt sind
 - FIX: 3. Liga behält 20 Vereine, wenn eine Zweite ihrer absteigenden Ersten weichen muss – dafür bleibt ein Absteiger drin
@@ -2311,6 +2315,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.247 (aktuell) - 26.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.247.1 (aktuell) - 26.12.2026</div>
+                    <div>&#8226; FIX: 3. Liga markiert nur noch die vier echten Absteiger - der Fünftletzte stand jede Saison fälschlich als Absteiger da</div>
+                    <div>&#8226; FIX: NEU am DFB-Pokal verschwindet beim Öffnen auch dann, wenn gerade eine frühere Saison angezeigt wird</div>
+                    <div class="font-bold text-slate-400">v0.8.247 - 26.12.2026</div>
                     <div>&#8226; NEU: Abschlussbericht und Saisonwechsel zeigen den Weg der Finalisten der Sonder-Relegation</div>
                     <div>&#8226; FIX: Aufstiegsspiele zur 3. Liga – der Sieger steigt immer auf, auch wenn Zweite Mannschaften beteiligt sind</div>
                     <div>&#8226; FIX: 3. Liga behält 20 Vereine, wenn eine Zweite ihrer absteigenden Ersten weichen muss – dafür bleibt ein Absteiger drin</div>
