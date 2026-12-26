@@ -58,9 +58,15 @@ await Promise.all(Object.entries(geraete).map(async ([g, opt]) => {
     t = await text(); soll.flat().forEach(x => { if (!t.includes(x)) f(`Reiter ohne Aufsteiger ${x}`); });
     await page.screenshot({ path: `docs/ewige-mobil/sonder-saisonende-${g}-2endstand.png` });
     if (!soll.length) f('nichts gespielt');
+    // Weg je Finalist: Runde und Gegner im Amateurpokal, dazu der Halbfinalgegner – aus den Daten, nicht aus der Anzeige
+    const wege = await page.evaluate(() => (Engine.amateurpokal.sonder || []).map(s => { const nm = id => (Engine.teams[id] || {}).name, E = s.spiele.filter(m => s.frei > 1 || m.r === 'Finale');
+        return E.flatMap(m => [m.hId, m.aId]).flatMap(id => { const c = s.kand.find(x => x.id === id), h = s.spiele.find(m => !E.includes(m) && (m.hId === id || m.aId === id));
+            return [c.r ? `Amateurpokal bis ${c.r}: ${c.e}` : 'Ohne Spiel im Amateurpokal', c.g && `gegen ${nm(c.g)}`, h && `Halbfinale: ${h.hId === id ? h.hGoals + ':' + h.aGoals : h.aGoals + ':' + h.hGoals}`, h && `gegen ${nm(h.hId === id ? h.aId : h.hId)}`].filter(Boolean); }); }));
+    if (!wege.flat().some(x => /^Halbfinale/.test(x))) f('kein Halbfinale zum Prüfen – keine Aussage');
     const bericht = sel => page.evaluate(s => { const w = document.querySelector(s), k = w ? [...w.querySelectorAll('.rele-sonder ~ .rele-k')] : [];
         return { k: k.map(x => x.innerText), ue: k.filter(x => x.scrollWidth > x.clientWidth + 1).length }; }, sel);
     const pruef = (wo, r) => { if (r.k.length !== soll.length) f(`${wo}: ${r.k.length} Karten statt ${soll.length}`); if (r.ue) f(`${wo}: ${r.ue} Karten zu breit`);
+        wege.forEach((w, i) => w.forEach(x => { if (!(r.k[i] || '').includes(x)) f(`${wo} Karte ${i + 1} ohne „${x}“`); }));
         soll.forEach((n, i) => n.forEach(x => { if (!r.k.some(y => new RegExp('steig(t|en) auf').test(y) && y.includes(x))) f(`${wo} ohne Aufsteiger ${x}`); })); };
     await page.evaluate(() => App.showSeasonEnd()); await page.waitForTimeout(300);
     pruef('Abschlussbericht', await bericht('#view-rele')); await breit('Bericht');

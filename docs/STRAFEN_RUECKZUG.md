@@ -44,6 +44,9 @@ Unter 3 Fällen ist eine Zahl keine Aussage – dort Nachbarwert bzw. kleiner Re
   (sonst gewinnt er zwei Finals und die Pyramide schrumpft); Reserve-Sperre rechnet mit der vorausgesagten Ebene der Ersten, daher fehlt
   selten eine Reserve im Feld. Der Action-Modus rief bis dahin keine Relegationstermine auf (`_finalizeActionMatchday`). Prüfung:
   `tools/sonder_saison_check.cjs`, `tools/sonder_relegation_check.cjs`, `.claude/skills/run/sonder_saisonende_check.mjs`.
+- **Zweite weicht der Ersten** (Nutzer 26.12.2026): steigt eine Erste in eine Liga fester Größe ab (min = max: 3. Liga, NOFV-Oberligen), in der ihre
+  Zweite spielt, plant Phase 2 die Zweite als `down_reserve` ein (Strafe `weicht`, `fuer`). Der Schrumpf-Schutz lässt dafür den bestplatzierten
+  sportlichen Absteiger drin. Sonst bleibt es bei 5b (Reserve-Cascade), das Band gleicht aus. Prüfung: `tools/reserve_weicht_check.cjs`.
 - **Ewige Tabelle**: Fußzeile „Anmerkungen“ mit Punktabzügen und Rückzügen (wie echte Ewige Tabellen).
 - **Wann ein Sonder-Abstieg feststeht** (Nutzer 14.11.2026: „realistisch machen“; gezählt, nicht geschätzt: `docs/rueckzug_messung/zwangsabstieg_gruende.md`,
   92 Wikipedia-Saisonartikel 3. Liga/RL 2008–2026, `tools/zwangsabstieg_gruende.cjs`): `ZWANG_ART` – Ebene 3 Insolvenz 15 % (bei 25–85 % der

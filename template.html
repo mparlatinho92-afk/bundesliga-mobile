@@ -22,7 +22,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Bundesliga Mobile v0.8.246</title>
+    <title>Bundesliga Mobile v0.8.247</title>
     <!-- Homescreen-Icon / PWA (Android + iOS) -->
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -367,9 +367,11 @@
         .rele-t img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; } .rele-w { font-weight: bold; }
         .rele-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
         .rele-e { font-size: 20px; min-width: 52px; text-align: center; } .rele-p + .rele-fuss { text-align: center; }
+        .rele-weg { align-items: start; margin: 0 0 6px; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; } .rele-weg > div:first-child { text-align: right; }
         .rele-d { display: grid; grid-template-columns: minmax(0,1fr) 52px minmax(0,1fr); align-items: center; gap: 12px; padding: 4px 0; } .rele-auf { text-align: center; color: var(--c-fix-up); }
         @media (max-width: 600px) {   /* Handy: Wappen über dem Namen, Name bricht um statt abzuschneiden */
             .rele-k { padding: 10px; } .rele-p { align-items: start; gap: 2px; } .rele-e { line-height: 24px; min-width: 44px; }
+            .rele-weg { gap: 2px; } .rele-weg > div > div + div { margin-top: 5px; } .rele-weg > div, .rele-weg > div:first-child { text-align: center; }
             .rele-p .rele-t { flex-direction: column; text-align: center; justify-content: flex-start; gap: 4px; } .rele-p .rele-h { flex-direction: column-reverse; justify-content: flex-end; }
             .rele-n { white-space: normal; overflow-wrap: anywhere; max-width: 100%; font-size: 13px; } .rele-d { grid-template-columns: minmax(0,1.5fr) 16px minmax(0,1fr); gap: 6px; } .rele-d .rele-t { gap: 5px; }
         }
@@ -991,7 +993,7 @@
 <script src="game_engine.js"></script>
 <script src="app/save_worker.js"></script>
 <script>
-    const VERSION = '0.8.246';
+    const VERSION = '0.8.247';
 </script>
 <script src="app/dfb_logo.js"></script>
 <script src="app/core.js"></script>

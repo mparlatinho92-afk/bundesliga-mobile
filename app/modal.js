@@ -3,7 +3,11 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.246 (aktuell) - 26.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.247 (aktuell) - 26.12.2026</div>
+                    <div>&#8226; NEU: Abschlussbericht und Saisonwechsel zeigen den Weg der Finalisten der Sonder-Relegation</div>
+                    <div>&#8226; FIX: Aufstiegsspiele zur 3. Liga – der Sieger steigt immer auf, auch wenn Zweite Mannschaften beteiligt sind</div>
+                    <div>&#8226; FIX: 3. Liga behält 20 Vereine, wenn eine Zweite ihrer absteigenden Ersten weichen muss – dafür bleibt ein Absteiger drin</div>
+                    <div class="font-bold text-slate-400">v0.8.246 - 26.12.2026</div>
                     <div>&#8226; NEU: Sonder-Relegation mit Ansetzungen, Halbfinale und Finale am Saisonende, im Kalender und im Amateurpokal</div>
                     <div>&#8226; NEU: Abschlussbericht und Saisonwechsel zeigen die Sonder-Relegation</div>
                     <div>&#8226; FIX: Action-Modus spielt die Relegation an ihren Terminen</div>
@@ -1853,7 +1857,7 @@ _releBericht: function(liste) {
 },
 
 // Sonder-Relegation im Abschlussbericht und unter Saisonwechsel → Relegation (Fix-Liste „im Off-Season-Fenster erwähnt“, 26.12.2026):
-// je Bodenliga eine Karte wie bei den Duellen – entscheidendes Spiel, darunter Anlass und Halbfinals. A = Amateurpokal der Saison.
+// je Bodenliga eine Karte wie bei den Duellen – entscheidendes Spiel, unter jedem Verein sein Weg dorthin (Amateurpokal, Halbfinale), Folge. A = Amateurpokal der Saison.
 _sonderBericht: function(A) {
     const SR = (A && A.sonder) || [];
     if (!SR.length) return '';
@@ -1865,10 +1869,16 @@ _sonderBericht: function(A) {
         return `<div class="rele-p">${s(m.hId, 'rele-h')}<b class="rele-e">${m.hGoals}:${m.aGoals}</b>${s(m.aId, 'rele-a')}</div>`; };
     return `<div class="rele-sonder">Sonder-Relegation – freie Plätze nach Zwangsabstieg oder Rückzug</div>` + SR.map(sr => {
         const gespielt = sr.spiele.filter(m => m.winnerId), ent = gespielt.filter(m => sr.frei > 1 || m.r === 'Finale'), hf = gespielt.filter(m => !ent.includes(m));
+        // Weg eines Vereins: Ausscheiden im Amateurpokal (deshalb im Feld), dann sein Halbfinale – Ergebnisse aus seiner Sicht
+        const pokal = id => { const c = sr.kand.find(x => x.id === id) || {};
+            return c.r ? `Amateurpokal bis ${esc(c.r)}: ${c.e}${c.x === 'ie' ? ' i.E.' : c.x === 'nv' ? ' n.V.' : ''} gegen ${nm(c.g)}` : 'Ohne Spiel im Amateurpokal'; };
+        const halb = id => { const m = hf.find(x => x.hId === id || x.aId === id), h = m && m.hId === id;
+            return m ? `Halbfinale: ${h ? m.hGoals : m.aGoals}:${h ? m.aGoals : m.hGoals}${zus(m)} gegen ${nm(h ? m.aId : m.hId)}` : hf.length ? 'Halbfinale: Freilos' : ''; };
+        const weg = m => `<div class="rele-p rele-weg">${[m.hId, m.aId].map(id => `<div>${[pokal(id), halb(id)].filter(Boolean).map(z => `<div>${z}</div>`).join('')}</div>`).join('<span class="rele-e"></span>')}</div>`;
+        const direkt = sr.auf.filter(id => !sr.spiele.some(m => m.hId === id || m.aId === id));
         const folge = sr.auf.length ? `${sr.auf.map(nm).join(', ')} ${sr.auf.length > 1 ? 'steigen' : 'steigt'} auf` : 'Kein Aufsteiger';
         return `<div class="rele-k" style="border-left-color:var(--c-var-up)"><div class="rele-kopf">${ln(sr.lid)} · frei durch ${(sr.ausl || []).map(a => nm(a.id)).join(', ') || '–'}</div>
-            ${ent.map(spiel).join('')}<div class="rele-fuss">${ent.length === 1 && zus(ent[0]) ? zus(ent[0]).trim() + ' – ' : ''}${folge}</div>
-            ${hf.length ? `<div class="rele-fuss" style="text-align:center">Halbfinale: ${hf.map(m => `${nm(m.hId)} – ${nm(m.aId)} ${m.hGoals}:${m.aGoals}${zus(m)}`).join(' · ')}</div>` : ''}</div>`;
+            ${ent.map(m => spiel(m) + weg(m)).join('')}${direkt.map(id => `<div class="rele-fuss" style="text-align:center">${nm(id)} direkt – ${pokal(id)}</div>`).join('')}<div class="rele-fuss" style="text-align:center">${ent.length === 1 && zus(ent[0]) ? zus(ent[0]).trim() + ' – ' : ''}${folge}</div></div>`;
     }).join('');
 },
 
@@ -2719,6 +2729,7 @@ _SB_STRAFE: { ow: ['⊘', 'o. W.', 'Saison ohne gewertete Spiele', 'var(--c-fix-
               zwang: ['⛔', 'Zwangsabstieg', 'Zwangsabstieg / Rückzug nach der Saison', 'var(--c-fix-down)'],
               verzicht: ['✋', 'Verzicht', 'Aufstiegsverzicht (Geld, Stadion oder Lizenz)', 'var(--muted)'],
               sperre: ['🔒', 'Aufstiegsverbot', 'kein Aufstiegsrecht – Reserve darf nicht neben oder über die erste Mannschaft', 'var(--muted)'],
+              weicht: ['↘', 'weicht der Ersten', 'musste absteigen, weil die erste Mannschaft in diese Liga kam', 'var(--c-fix-down)'],
               platz: ['⇄', 'Platz an Erste', 'Platz an die erste Mannschaft abgegeben (die Zweite wird zur Ersten)', 'var(--c-fix-down)'] },
 _sbStrafeHtml: function(s) {
     const d = s && this._SB_STRAFE[s.art]; if (!d) return '';

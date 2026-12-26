@@ -113,3 +113,10 @@ Prüfung `node tools/relegation_saison_check.cjs 25` (`--kaputt`), Quoten `node 
 **Bilanz der Relegations-Ansicht (24.12.2026):** aus derselben Chronik wie die Liste (`_relBilanzHtml`), ein Verein zählt nur für die Liga, in der er in der Saison spielte (`lH`/`lA`). `relStats` gilt ligaübergreifend und gehört nur in den Steckbrief – dort herausgelesen standen Gegner mit fremden Duellen in der Bilanz („Regionalliga Nord: 6× 1860 München“). Nach Vereins-Zusammenführungen alte IDs in `ERSATZ` (`tools/aufstieg_einbau.mjs`) nachtragen. Prüfung `relegation_bilanz_check.mjs` (`--selbsttest`).
 
 **Ligaverlauf im Steckbrief (25.12.2026):** kleine Punkte auf der Linie für Relegation und Aufstiegsrunde – grün Aufstieg, orange Klassenerhalt (Farben der ⇄-Zonen), gefüllt geschafft, hohl gescheitert (`_sbReleLaden`, `_sbReleAusgang`). Steht in einer Saison auch eine Runde, zählt sie, nicht das Duell (Saarbrücken 1965). Prüfung `.claude/skills/run/verlauf_relegation_check.mjs` (`--selbsttest`). Saison-Historie: dieselben Duelle als R✓/R✗ vor N↑/A↓ (`_sbBadges`); vorher war R geraten (Platz 16 und dringeblieben).
+
+## Aufstiegsspiele zur 3. Liga: Reserven (26.12.2026)
+
+`_relePaarungRoh('rl')` beurteilt eine Zweite nach der Ebene ihrer Ersten in der NÄCHSTEN Saison (`_ebeneNaechsteSaison`), genau wie der
+Saisonwechsel, und der Saisonwechsel nimmt den Sieger selbst (`regioWinner`), nicht den ersten Berechtigten. Vorher blieb der Sieger selten
+unten (1860 München II, Blau-Weiß Lohne). Ist die Erste 16. der 2. Bundesliga, spielt die Zweite nicht mit. Prüfung mit gestellten Lagen:
+`tools/aufstiegsspiele_reserve_check.cjs`.

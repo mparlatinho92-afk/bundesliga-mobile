@@ -691,8 +691,12 @@ const Engine = {
         const lv = n => Object.values(this.leagues).find(l => l.level === n);
         if (k === 'bl') { const a = lv(1), b = lv(2); const h = a && this.getTeamByRank(a.id, 16), t = b && this._aufstiegsKandidaten(b.id, 1)[2]; return h && t ? { hoch: h.id, tief: t.id } : null; }
         if (k === 'zl') { const a = lv(2), b = lv(3); const h = a && this.getTeamByRank(a.id, 16), t = b && this._aufstiegsKandidaten(b.id, 2)[2]; return h && t ? { hoch: h.id, tief: t.id } : null; }
-        const po = this.getPromotionInfo().playoff || [], ts = [];
-        Object.values(this.leagues).forEach(l => { if (po.includes(l.name)) { const x = this._aufstiegsKandidaten(l.id, 3)[0]; if (x) ts.push({ x, l: l.id }); } });
+        // Reserven nach der Ebene ihrer Ersten in der NÄCHSTEN Saison, wie im Saisonwechsel – sonst spielt eine Zweite mit, die nicht
+        // aufsteigen darf, oder eine berechtigte fehlt (Befund 26.12.2026). Offene Relegation der Ersten (16. der 2. BL) und Zwangsabstieg: nicht dabei.
+        const po = this.getPromotionInfo().playoff || [], ts = [], zonen = this.calcZones(), zw = this._zwangJetzt;
+        const ebeneVon = h => { const l = (this.leagues[h.leagueId] || {}).level;
+            return zw && zw.has(h.id) || (l === 2 && h.rank === 16) ? 3 : this._ebeneNaechsteSaison(h, zonen); };
+        Object.values(this.leagues).forEach(l => { if (po.includes(l.name)) { const x = this._aufstiegsKandidaten(l.id, 3, ebeneVon)[0]; if (x) ts.push({ x, l: l.id }); } });
         return ts.length === 2 ? { hoch: ts[0].x.id, tief: ts[1].x.id, lH: ts[0].l, lT: ts[1].l } : null;
     },
     // Wer hat im Hinspiel Heimrecht? (true = hoch)
@@ -3752,27 +3756,14 @@ const Engine = {
         }
 
         // C) Regionalliga Playoffs
-        let playoffTeams = [];
-        Object.values(this.leagues).forEach(l => {
-            if (promoInfo.playoff.includes(l.name)) {
-                const t = this._aufstiegsKandidaten(l.id, 3)[0];
-                if(t) playoffTeams.push({ team: t, leagueId: l.id });
-            }
-        });
-        if (playoffTeams.length === 2) {
-            const t1 = playoffTeams[0];
-            const t2 = playoffTeams[1];
-            const { winner, rec } = this._releErgebnis('rl', t1.team, t2.team);
+        const rlP = this._relePaarungRoh('rl');   // dieselbe Auswahl wie am Relegationstermin
+        let regioWinner = null;
+        if (rlP) {
+            const { winner, rec } = this._releErgebnis('rl', this.teams[rlP.hoch], this.teams[rlP.tief]);
             this.relegationResults.push(rec);
-            regioWinnerId = winner === t1.team ? t1.leagueId : t2.leagueId;
+            regioWinner = winner;
+            regioWinnerId = winner.id === rlP.hoch ? rlP.lH : rlP.lT;
         }
-        // Direktaufsteiger der Regionalliga ins Relegations-Log
-        Object.values(this.leagues).forEach(l => {
-            if (promoInfo.direct.includes(l.name)) {
-                const t = this._aufstiegsKandidaten(l.id, 3)[0];
-                if (t) this.relegationResults.push({ match: l.name, result: '▲ Direktaufstieg', winner: t.name, winnerId: t.id, color: '#4CAF50' });
-            }
-        });
 
         const sortedLeagues = Object.values(this.leagues).sort((a,b) => a.level - b.level);
         let plannedMoves = [];
@@ -3813,7 +3804,8 @@ const Engine = {
             else if (l.level === 4) {
                 const isDirect = promoInfo.direct.includes(l.name);
                 const isWinner = (l.id === regioWinnerId);
-                if (isDirect || isWinner) upSlots = 1; else upSlots = 0;
+                if (isWinner) plannedMoves.push({t:regioWinner, type:'up', oldId:l.id, fromLvl:4});   // der Sieger selbst, nicht der erste Berechtigte
+                upSlots = isDirect && !isWinner ? 1 : 0;
                 baseDownSlots = Math.min(3, this.DOWN_MAP[l.id].length);
             }
             else { upSlots = 1; baseDownSlots = this.DOWN_MAP[l.id] ? Math.min(3, this.DOWN_MAP[l.id].length) : 0; }
@@ -3842,6 +3834,12 @@ const Engine = {
             }
         }
 
+        // Direktaufsteiger der Regionalliga ins Relegations-Log – aus dem Plan, damit dort steht, wer wirklich aufsteigt
+        Object.values(this.leagues).forEach(l => {
+            const m = promoInfo.direct.includes(l.name) && plannedMoves.find(x => x.oldId === l.id && x.type === 'up');
+            if (m) this.relegationResults.push({ match: l.name, result: '▲ Direktaufstieg', winner: m.t.name, winnerId: m.t.id, color: '#4CAF50' });
+        });
+
         // PRE-FLIGHT AUSWERTUNG
         // Alle geplanten Moves (auf & ab) in pending_incoming des Ziels eintragen,
         // damit PHASE 2 und SCHRUMPF-SCHUTZ korrekte Prognosen rechnen können.
@@ -3857,17 +3855,30 @@ const Engine = {
 
         // 4. PHASE 2: VARIABLE KASKADE BERECHNEN & AUSFÜHREN
         for (const l of sortedLeagues) {
-            const teams = (byLv[l.id] || []).slice().sort((a,b)=>a.rank-b.rank);
             const stats = this.leagueStats[l.id];
-            
+            // Liga mit fester Größe (3. Liga, NOFV-Oberligen): steigt eine Erste in diese Ebene ab, muss ihre Zweite weichen (5b). Hier schon
+            // eingeplant, zählt sie als Absteiger, und der Schrumpf-Schutz (4b) lässt dafür den bestplatzierten sportlichen Absteiger drin.
+            // Vorher schob erst 5b sie hinaus und niemand rückte nach – die 3. Liga hatte 19 Vereine (Nutzer 26.12.2026).
+            const weicht = new Set();
+            if (l.min && l.min === l.max) (byLv[l.id] || []).forEach(t => {
+                if (!t.isReserve || t.nachbarStaffel || zwang.has(t.id) || plannedMoves.some(m => m.t === t)) return;
+                const h = this._hoehereMannschaften(t).find(x => !zwang.has(x.id) && ebeneGeplant(x) === l.level);
+                const ziel = h && this.findTarget(t, l.level + 1, l.id);
+                if (!ziel || ziel.level !== l.level + 1) return;
+                plannedMoves.push({ t, type: 'down_reserve', oldId: l.id, fromLvl: l.level, fuer: h });
+                if (this.leagueStats[ziel.id]) this.leagueStats[ziel.id].pending_incoming++;
+                weicht.add(t);
+            });
+            const teams = (byLv[l.id] || []).filter(t => !weicht.has(t)).sort((a,b)=>a.rank-b.rank);
+
             // Bereits geplante Abgänge
             const leavingUp = plannedMoves.filter(m => m.oldId === l.id && m.type.includes('up')).length;
-            const leavingDownFix = plannedMoves.filter(m => m.oldId === l.id && m.type.includes('down')).length;
+            const leavingDownFix = plannedMoves.filter(m => m.oldId === l.id && m.type.includes('down')).length - weicht.size;
             
             // Zugänge von oben UND unten (beide in pending_incoming seit PRE-FLIGHT)
             const incoming = stats.pending_incoming;
             
-            const projectedSize = stats.old - leavingUp - leavingDownFix - zwangIn(l.id) + incoming;
+            const projectedSize = stats.old - leavingUp - leavingDownFix - weicht.size - zwangIn(l.id) + incoming;
             
             // HARTE LIMITS
             let maxLimit = l.max || (l.level === 3 ? 20 : 18); // per-Liga-Band (game_data max)
@@ -3910,6 +3921,8 @@ const Engine = {
                 const removable = plannedMoves.filter(m => m.oldId === l.id && m.type === 'down');
                 // Zuletzt gepushte = best-platzierte Absteiger → die bleiben zuerst
                 const toRemove = removable.slice(-Math.min(removable.length, deficit));
+                // Bleibt eine Erste doch oben, muss ihre Zweite nicht weichen
+                plannedMoves.filter(m => m.type === 'down_reserve' && toRemove.some(x => x.t === m.fuer)).forEach(m => toRemove.push(m));
                 toRemove.forEach(move => {
                     plannedMoves.splice(plannedMoves.indexOf(move), 1);
                     this.log('info', `Schrumpf-Schutz: ${move.t.name} bleibt in ${l.name} (Mindestgröße ${minSize})`);
@@ -3976,6 +3989,12 @@ const Engine = {
                 if(this.leagueStats[target.id]) this.leagueStats[target.id].moveIn++;
                 m.t.leagueId = target.id;
                 this.logMigration(m.t, m.oldId, target.id, m.type);
+                if (m.type === 'down_reserve') {   // kein sportlicher Abstieg: Stärke bleibt, wie bei 5b
+                    const i = strafen.findIndex(x => x.id === m.t.id && x.art === 'sperre'); if (i >= 0) strafen.splice(i, 1);   // ein Hinweis je Verein
+                    strafen.push({ id: m.t.id, lid: m.oldId, art: 'weicht', fuer: m.fuer.id });
+                    this.log('info', `Zweite weicht: ${m.t.name} → ${target.name}, weil ${m.fuer.name} absteigt`);
+                    return;
+                }
                 // Stärke beim Ligawechsel: STR_AUF_L / STR_AB_L je Ebene L (in die auf- bzw. aus der abgestiegen wird), sonst −8/+6
                 // (Nutzer 15.11.2026: Bundesliga Favorit gegen die 2. Liga, Aufsteiger sollen aber nicht ständig untergehen – tools/ligaabstand_messung.cjs)
                 const obenLvl = m.type.includes('up') ? targetLvl : m.fromLvl, auf = this['STR_AUF_' + obenLvl], ab = this['STR_AB_' + obenLvl];
