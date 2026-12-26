@@ -14,7 +14,10 @@
 - Seed-IDs (HISTORY_SEED) erreicht `hist_alias` nicht – nur `REMAP` + `HISTORY_SEED.version`. SSV Jeddeloh II ist eine erste Mannschaft.
 - `historie_dryrun.mjs` nie ohne die Zwischenspeicher. Nach jeder Lieferung die WARNUNGen von `historie_einbau.mjs` lesen.
 - Vor jedem Einspielen `historie_neuaufbau_vergleich.cjs` (gewollte Wechsel `--erwartet=N`), danach `einzelspiele_dryrun/einbau`,
-  `historie_einbau_test.cjs`, `liga_chronik.mjs` (nur Datum geändert → zurück), Browser: `fusion_check`, `umbenannt_check`.
+  `historie_einbau_test.cjs`, Browser: `fusion_check`, `umbenannt_check`. `liga_chronik.mjs` (nur Datum geändert → zurück) **nur, wenn
+  sich Ligen oder Saisons ändern** – sie ruft sonst umsonst massenhaft Wikipedia ab.
+- **Nur Vereine betroffen, keine Ligen oder Saisons** (Vereine trennen, umbenennen; Nutzer 26.12.2026): als Recherche reicht eine kurze
+  Websuche zum Verein. Der Neuaufbau-Vergleich zeigt, ob genau die gewollten Zeilen wechseln; keine Chronik, keine fachfremden Browserprüfungen.
   Der Vergleich läuft gegen git HEAD, Exit 1 bei ID-Wechseln, verlorenen S/U/N, geändertem/zur Schätzung gewordenem ECHTEN Wert
   (`--echt-erwartet=N`) oder verschwundenem Eintrag aus `tools/hist_quellen_abweichung.json` (21.10.2026: sonst 60 Zeilen verschoben).
 - **Neue Lieferung = ID-Anker** (`tools/hist_id_anker.json`, `docs/EBENE5_1994.md`), sonst verschieben neue Namen alte Zeilen
@@ -201,6 +204,8 @@ die zweite Mannschaft von Dynamo Dresden als „TSG Meißen“ in der DDR-Liga a
 Hinweis in den Steckbrief.“
 
 - **Die Saisons bleiben beim Namen/Platz** (bei dem Verein, an den der Platz danach ging) – keine Umbuchung, kein Alias.
+- **Neugründung unter altem Namen** (VfR Heilbronn 96/18, 2018; der alte VfR ging 2003 im FC Heilbronn auf, Nutzer 26.12.2026): eigene ID
+  in `fbde_ebene58_korrektur.json`, Paar in `hist_alias_getrennt.json`, Hinweis bei beiden, `neu: 2018` in `hist_vermerk.json`.
 - **Beide Seiten bekommen einen Hinweis:** `tools/hist_vermerk.json` (ID → `[{von, bis, text, beleg}]`) → `HIST_EXT.vermerk` →
   Abschnitt **HINWEIS** im Steckbrief unter VEREINSNAMEN (auch ohne Namenswechsel), Beleg im Tooltip. Den Zeitraum zeigt die Spalte
   links – der Text wiederholt ihn nicht.

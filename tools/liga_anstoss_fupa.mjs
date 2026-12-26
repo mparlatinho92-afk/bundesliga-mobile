@@ -11,7 +11,7 @@
  *   node tools/liga_anstoss_fupa.mjs   -> tools/liga_anstoss_fupa.json + Tabelle je Ebene
  */
 import fs from 'node:fs';
-const UA = 'Mozilla/5.0 (BundesligaSim-Recherche)';
+const UA = 'Mozilla/5.0 (compatible; football-table-research/1.0)';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function api(p) {
     for (let i = 0; i < 4; i++) {

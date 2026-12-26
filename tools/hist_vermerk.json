@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Sonderfälle, die keine Zuordnung lösen kann: ein Hinweis im Steckbrief (Abschnitt HINWEIS, title = beleg), die Saisons bleiben, wo sie sind. Typisch: eine Mannschaft spielte unter fremdem Namen bzw. mit fremdem Spielrecht (Dynamo Dresden II als TSG Meißen 1989–91, Nutzer 31.10.2026: „meißen bei meißen lassen, Hinweis bei beiden“). Beide Seiten bekommen einen Eintrag. von/bis = Saisons wie '1989/90'. Einbau: node tools/historie_einbau.mjs (HIST_EXT.vermerk), Regeln docs/HISTORIE_VEREINE.md „Fremder Name, fremdes Spielrecht“",
+  "_hinweis": "Sonderfälle, die keine Zuordnung lösen kann: ein Hinweis im Steckbrief (Abschnitt HINWEIS, title = beleg), die Saisons bleiben, wo sie sind. Typisch: eine Mannschaft spielte unter fremdem Namen bzw. mit fremdem Spielrecht (Dynamo Dresden II als TSG Meißen 1989–91, Nutzer 31.10.2026: „meißen bei meißen lassen, Hinweis bei beiden“). Beide Seiten bekommen einen Eintrag. von/bis = Saisons wie '1989/90'. neu = Gründungsjahr einer Neugründung: frühere Jahre stehen im Ligaverlauf als „Verein erst JJJJ gegründet“ statt als nicht erfasste Liga. Einbau: node tools/historie_einbau.mjs (HIST_EXT.vermerk), Regeln docs/HISTORIE_VEREINE.md „Fremder Name, fremdes Spielrecht“",
   "hist_fa_tsgmeissen": [
     {
       "von": "1989/90",
@@ -14,6 +14,23 @@
       "bis": "1990/91",
       "text": "Spielte als „TSG Meißen“ in der DDR-Liga – diese beiden Saisons stehen bei TSG Meißen. 1991/92 ging die Mannschaft in die Landesliga Sachsen, der DDR-Liga-Platz an den FC Meißen.",
       "beleg": "Wikipedia Meißner SV 08: „Nach der Saison 1988/89 spielte die zweite Mannschaft von Dynamo Dresden als TSG Meißen“"
+    }
+  ],
+  "hist_fb_vfrheilbronn9618": [
+    {
+      "von": "2024/25",
+      "bis": "2024/25",
+      "neu": 2018,
+      "text": "Neugründung vom 15. März 2018, kein Rechtsnachfolger des alten VfR Heilbronn, der 2003 im FC Heilbronn aufging.",
+      "beleg": "echo24.de „VfR Heilbronn wiederbelebt“ (Gründungsveranstaltung) und Interview Onur Celik: am 15. März 2018 neu gegründet; Wikipedia FC Heilbronn: 2003 Fusion von VfR Heilbronn und Heilbronner SpVgg"
+    }
+  ],
+  "hist_vfrheilbronn": [
+    {
+      "von": "2024/25",
+      "bis": "2024/25",
+      "text": "Der VfR Heilbronn 96/18 in der Verbandsliga Württemberg ist eine Neugründung von 2018 und wird getrennt geführt.",
+      "beleg": "echo24.de „VfR Heilbronn wiederbelebt“ (Gründungsveranstaltung) und Interview Onur Celik: am 15. März 2018 neu gegründet; Wikipedia FC Heilbronn: 2003 Fusion von VfR Heilbronn und Heilbronner SpVgg"
     }
   ]
 }

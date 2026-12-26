@@ -1,4 +1,8 @@
-﻿## v0.8.249 (26.12.2026)
+﻿## v0.8.249.1 (26.12.2026)
+- FIX: VfR Heilbronn (bis 2003, dann FC Heilbronn) und die Neugründung VfR Heilbronn 96/18 sind getrennte Vereine - die Saison 2024/25 der Verbandsliga Württemberg gehört zum neuen
+- NEU: Ligaverlauf nennt bei Neugründungen das Gründungsjahr statt einer nicht erfassten Liga
+
+## v0.8.249 (26.12.2026)
 - NEU: Amateurpokal im Action-Modus - alle Runden nach Tag und Anstoßzeit, Halbzeit und Live-Konferenz ab dem Achtelfinale
 - NEU: Gemeinsames Kästchen für Amateurpokal und Sonder-Relegation in den Einstellungen des Action-Modus
 - FIX: Live-Konferenz abbrechen verwirft die Ergebnisse - gebucht und gespeichert wird erst mit Fertig, die Rückfrage entfällt
@@ -2326,6 +2330,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

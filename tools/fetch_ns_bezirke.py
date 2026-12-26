@@ -25,7 +25,7 @@ out geom;
 def fetch_overpass(query):
     data = urllib.parse.urlencode({"data": query}).encode()
     req  = urllib.request.Request(OVERPASS_URL, data=data,
-                                   headers={"User-Agent": "bundesliga-map-tool/1.0"})
+                                   headers={"User-Agent": "football-table-research/1.0 (private, non-commercial)"})
     print("Anfrage an Overpass API...")
     with urllib.request.urlopen(req, timeout=120) as resp:
         return json.loads(resp.read())

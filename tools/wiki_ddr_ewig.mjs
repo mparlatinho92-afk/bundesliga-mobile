@@ -65,7 +65,7 @@ const nameIds = {};    // Anzeigename -> IDs (ein Alias wirkt auf den NAMEN; tra
 Object.entries(namen).forEach(([id, n]) => { if (auftritt[id]) (nameIds[n] = nameIds[n] || []).push(id); });
 
 // ---------- Wikipedia ----------
-const UA = 'BundesligaSim-Recherche/1.0 (lokales Analyse-Skript; DDR-Ewige-Tabellen)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const CACHE = path.join(os.tmpdir(), 'wiki_ddr_cache');
 fs.mkdirSync(CACHE, { recursive: true });
 async function wikitext(titel) {

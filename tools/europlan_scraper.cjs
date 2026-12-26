@@ -26,7 +26,7 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 async function getHtml(url) {
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (coordsbot; contact: mparlatinho92@gmail.com)' }
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; football-table-research/1.0)' }
     });
     if (!res.ok) { process.stdout.write(`[HTTP ${res.status}] `); return ''; }
     return await res.text();

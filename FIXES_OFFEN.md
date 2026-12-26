@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.248, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.247.1).
+**Abgeglichen gegen:** v0.8.249, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.248).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -109,7 +109,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
-| Alle Relegationsspiele/Sonder-Relegationen und Aufstiegsrunden sind Teil des Action-Modus und des Rundenbasierten Kalenders der betroffenen Ligen | v0.8.248, 26.12.2026: eigene Tage in allen vier Tiefen (_koTage), Relegation/Aufstiegsspiele bei einer gewählten beteiligten Liga, Sonder-Relegation mit eigenem Kästchen, Termine in der Kalenderzeile der beteiligten Ligen. Normale Runden des Amateurpokals noch nicht im Action-Modus. Prüfung action_ko_check.cjs, action_ko_ui_check.mjs |
+| Live-Konferenz: „Abbrechen“ verbuchte die Ergebnisse wie „Sofort durchrechnen“ (Nutzer 26.12.2026: „abbrechen soll einfach ignorieren was im action-modus gerade passiert ist“) | v0.8.249, 26.12.2026: confVerwerfen verwirft, erst „Fertig“ bucht und speichert, keine Rückfrage mehr. Prüfung konferenz_abbrechen_check.mjs --selbsttest |
+| Alle Relegationsspiele/Sonder-Relegationen und Aufstiegsrunden sind Teil des Action-Modus und des Rundenbasierten Kalenders der betroffenen Ligen | v0.8.248, 26.12.2026: eigene Tage in allen vier Tiefen (_koTage), Relegation/Aufstiegsspiele bei einer gewählten beteiligten Liga, Sonder-Relegation mit eigenem Kästchen, Termine in der Kalenderzeile der beteiligten Ligen. v0.8.249: auch alle Runden des Amateurpokals, Halbzeit und Live-Konferenz ab dem Achtelfinale. Prüfung action_ko_check.cjs, action_amateur_check.cjs |
 | Klick auf „Saison“ mitten im Action-Spieltag verlor dessen offene Partien (Befund 26.12.2026) | v0.8.248, 26.12.2026: simulateFullSeason spielt den Spieltag erst zu Ende. Prüfung action_ko_check.cjs --kaputt-saison |
 | das Aufblinken "Neu" im DFB-Pokal bekomme ich gar nicht mehr los. | v0.8.247.1, 26.12.2026: verschwindet bei jedem Öffnen, auch beim Blättern in einer früheren Saison (showPokal). Prüfung neu_badge_check.mjs |
 | die Anzeige in der 3. Liga sagt fünftletzter Absteiger in Relegation. Ist das Verhältnis zwischen 3. Liga und Relegation realisitsch? | v0.8.247.1, 26.12.2026: Verhältnis ist realistisch (vier Absteiger, vier Aufsteiger aus den Regionalligen), falsch war nur die Anzeige: beide Regionalligisten der Aufstiegsspiele zählten als Aufsteiger (calcZones). Prüfung dritte_liga_zonen_check.cjs, neu_badge_check.mjs |

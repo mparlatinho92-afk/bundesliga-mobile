@@ -31,7 +31,7 @@ const saetze = text => text.replace(/\s+/g, ' ').split(/(?<=[a-zäöüß)\]"“]
 // Der Name muss in DDR-Form mit Praefix im Satz stehen – "SV Stahl Thale" im Rivalensatz zaehlt nicht
 const DDR_PRAEFIX = ' (?:bsg|sg|asg|tsg|hsg|zsg|ksg|sc|betriebssportgemeinschaft|sportgemeinschaft) ';
 
-const UA = 'BundesligaSim-Recherche/1.0 (lokales Analyse-Skript; DDR-Vorgaenger)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const CACHE = path.join(os.tmpdir(), 'wiki_ddr_cache');
 fs.mkdirSync(CACHE, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

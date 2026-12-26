@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.249 (aktuell) - 26.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.249.1 (aktuell) - 26.12.2026</div>
+                    <div>&#8226; FIX: VfR Heilbronn (bis 2003, dann FC Heilbronn) und die Neugründung VfR Heilbronn 96/18 sind getrennte Vereine - die Saison 2024/25 der Verbandsliga Württemberg gehört zum neuen</div>
+                    <div>&#8226; NEU: Ligaverlauf nennt bei Neugründungen das Gründungsjahr statt einer nicht erfassten Liga</div>
+                    <div class="font-bold text-slate-400">v0.8.249 - 26.12.2026</div>
                     <div>&#8226; NEU: Amateurpokal im Action-Modus - alle Runden nach Tag und Anstoßzeit, Halbzeit und Live-Konferenz ab dem Achtelfinale</div>
                     <div>&#8226; NEU: Gemeinsames Kästchen für Amateurpokal und Sonder-Relegation in den Einstellungen des Action-Modus</div>
                     <div>&#8226; FIX: Live-Konferenz abbrechen verwirft die Ergebnisse - gebucht und gespeichert wird erst mit Fertig, die Rückfrage entfällt</div>

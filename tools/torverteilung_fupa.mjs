@@ -13,7 +13,7 @@
  * Ligen kommen aus tools/torschnitt_fupa.json (dort stehen Slug + Ebene der bereits geprueften
  * Ligen). Ausgabe: tools/torverteilung_fupa.json + Tabelle je Ebene. */
 import fs from 'fs';
-const UA='Mozilla/5.0 (BundesligaSim-Recherche)';
+const UA='Mozilla/5.0 (compatible; football-table-research/1.0)';
 const SEASON=process.argv[2]||'2025-26';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function api(p){for(let i=0;i<5;i++){

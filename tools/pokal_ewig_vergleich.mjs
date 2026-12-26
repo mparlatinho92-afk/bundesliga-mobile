@@ -21,7 +21,7 @@ const OHNE = new Set(RUNDEN.ohne || []), WERTUNG = RUNDEN.wertung || {};
 // ---------- offizielle Tabelle ----------
 let txt = path.join(CACHE, 'ewige.txt');
 if (!fs.existsSync(txt)) {
-    const r = await fetch('https://de.wikipedia.org/w/index.php?title=Ewige_Tabelle_des_DFB-Pokals&action=raw', { headers: { 'User-Agent': 'BundesligaSim-Research/1.0' } });
+    const r = await fetch('https://de.wikipedia.org/w/index.php?title=Ewige_Tabelle_des_DFB-Pokals&action=raw', { headers: { 'User-Agent': 'football-table-research/1.0 (private, non-commercial)' } });
     fs.writeFileSync(txt, await r.text());
 }
 txt = fs.readFileSync(txt, 'utf8');

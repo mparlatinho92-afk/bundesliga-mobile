@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const UA = 'BundesligaSim/1.0 (research)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const saisonKurz = s => s.slice(2, 4) + '/' + s.slice(5, 7);                       // 2020-21 -> 20/21
 const saisonLang = s => s === '1999-00' ? '1999/2000' : s.slice(0, 4) + '/' + s.slice(5, 7);
 const LUECKEN = [

@@ -48,7 +48,7 @@ API = 'https://de.wikipedia.org/w/api.php'
 # Vereinslogos als Fair Use zu, die deutsche nicht. Ein Verein ohne Bild in de kann in
 # en durchaus eines haben - die Artikeltitel sind bei deutschen Vereinen meist identisch.
 # Wikimedia verlangt einen aussagekraeftigen User-Agent; ohne den drohen 403.
-UA = 'BundesligaArchitect/0.8 (Wappen-Abgleich fuer ein privates Simulationsprojekt)'
+UA = 'football-table-research/1.0 (private, non-commercial)'
 # Titel, die nie ein Verein sind - die Volltextsuche wirft sie sonst nach oben.
 ORTSWAPPEN = re.compile(r'^(DEU|Wappen)[_ ]|COA|Coat[_ ]of|[_ ]in[_ ][A-Z]{2,3}\.|Karte|Lage(karte)?[_ ]|Locator|Municipality', re.I)
 KEIN_VEREIN = ('gymnasium', 'schule', 'liste ', 'stadion', 'sportanlage', 'bahnhof',

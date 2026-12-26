@@ -70,7 +70,7 @@ const Q={
 
 function geo(q){return new Promise((res)=>{
   const url='https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q='+encodeURIComponent(q);
-  https.get(url,{headers:{'User-Agent':'bundesliga-coords/1.0 (cleanup)'}},r=>{
+  https.get(url,{headers:{'User-Agent':'football-table-research/1.0 (private, non-commercial)'}},r=>{
     let d='';r.on('data',c=>d+=c);r.on('end',()=>{try{const j=JSON.parse(d);res(j[0]?{lat:+j[0].lat,lon:+j[0].lon,disp:j[0].display_name}:null);}catch(e){res(null);}});
   }).on('error',()=>res(null));
 });}

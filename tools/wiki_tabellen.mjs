@@ -50,7 +50,7 @@ const SUN_ARTIKEL = [['Oberliga Nord', 1994, 2007], ['Oberliga Nordost', 1994, 2
     .flatMap(([l, a, b]) => Array.from({ length: b - a + 1 }, (_, i) => 'Fußball-' + l + ' ' + saison(a + i)));
 const KONTROLLE = [2013].map(y => ({ titel: '3. Fußball-Liga ' + saison(y), league: '3. Liga', y }));
 
-const UA = 'BundesligaSim-Recherche/1.0 (lokales Analyse-Skript; Tabellen-Ergaenzung)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const CACHE = path.join(os.tmpdir(), 'wiki_tabellen_cache');
 fs.mkdirSync(CACHE, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

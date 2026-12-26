@@ -9,7 +9,7 @@ fs.mkdirSync(DRY, { recursive: true });
 const CACHE = DRY + 'wiki_saison_cache.json', OUT = DRY + 'zwangsabstieg_saetze.txt';
 const cache = fs.existsSync(CACHE) ? JSON.parse(fs.readFileSync(CACHE, 'utf8')) : {};
 for (const k of Object.keys(cache)) if (cache[k] === null || cache[k] === '__429') delete cache[k];   // Fehlschläge neu holen
-const UA = 'BundesligaSimulation-Recherche/1.0 (privates Simulationsprojekt)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const s = y => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
 const titel = [];
 for (let y = 2008; y <= 2025; y++) {

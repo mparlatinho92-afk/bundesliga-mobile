@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROH = process.argv.includes('--roh');
-const UA = 'BundesligaSim-Recherche/1.0 (lokales Analyse-Skript; Aufstiegsrunden)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const CACHE = path.join(os.tmpdir(), 'wiki_aufstieg_cache');
 fs.mkdirSync(CACHE, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

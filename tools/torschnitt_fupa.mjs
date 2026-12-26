@@ -11,7 +11,7 @@
  *
  * Ausgabe: tools/torschnitt_fupa.json (eine Zeile je Liga) + Tabelle je Ebene auf stdout. */
 import fs from 'fs';
-const UA='Mozilla/5.0 (BundesligaSim-Recherche)';
+const UA='Mozilla/5.0 (compatible; football-table-research/1.0)';
 const SEASON='2025-26';
 const AUSLAND=new Set(['luxemburg','zuerich']);
 const PRO_LEVEL=40;                        // ab Ebene 7 gibt es hunderte Ligen -> Stichprobe

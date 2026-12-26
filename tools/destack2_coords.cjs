@@ -38,7 +38,7 @@ const Q={
  // Leinfelden-Echterdingen (Anker: TV Echterdingen/Goldäcker)
  calcioleinfeldenechterdingen_970:["Leinfelden","Leinfelden"],
 };
-function geo(q){return new Promise(res=>{const url='https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q='+encodeURIComponent(q);https.get(url,{headers:{'User-Agent':'bundesliga-coords/1.0'}},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>{try{const j=JSON.parse(d);res(j[0]?{lat:+j[0].lat,lon:+j[0].lon,disp:j[0].display_name}:null);}catch(e){res(null);}});}).on('error',()=>res(null));});}
+function geo(q){return new Promise(res=>{const url='https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q='+encodeURIComponent(q);https.get(url,{headers:{'User-Agent':'football-table-research/1.0 (private, non-commercial)'}},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>{try{const j=JSON.parse(d);res(j[0]?{lat:+j[0].lat,lon:+j[0].lon,disp:j[0].display_name}:null);}catch(e){res(null);}});}).on('error',()=>res(null));});}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fs=require('fs');
 (async()=>{const out=[];for(const[id,[q,sn]]of Object.entries(Q)){const g=await geo(q);await sleep(DELAY);if(!g){out.push({id,q,sn,ok:false});console.log('FAIL',id,q);continue;}out.push({id,q,sn,neu:[g.lat,g.lon],disp:g.disp});console.log(`${id.padEnd(34)} ${g.lat.toFixed(4)},${g.lon.toFixed(4)}  ${(g.disp||'').slice(0,44)}  <- ${q}`);}

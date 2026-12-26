@@ -101,7 +101,7 @@ function nominatim(query) {
     const options = {
       hostname: 'nominatim.openstreetmap.org',
       path: `/search?q=${q}&format=json&limit=1&countrycodes=de`,
-      headers: { 'User-Agent': 'BundesligaSimulation/geocoder (mparlatinho92@gmail.com)' }
+      headers: { 'User-Agent': 'football-table-research/1.0 (private, non-commercial)' }
     };
     https.get(options, res => {
       let body = '';

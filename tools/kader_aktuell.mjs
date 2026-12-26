@@ -16,7 +16,7 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(DIR, '..');
 const CACHE = path.join(process.env.TEMP || os.tmpdir(), 'kader_wiki_cache');
 fs.mkdirSync(CACHE, { recursive: true });
-const UA = 'BundesligaSim-Research/1.0 (private hobby project)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const warte = ms => new Promise(r => setTimeout(r, ms));
 
 // Liga-ID (game_data) -> Artikelstamm; abschnitt = Staffel im gemeinsamen Artikel

@@ -9,7 +9,7 @@
  * Route wie tools/torverteilung_fupa.mjs: v1/competitions/<slug>/seasons/<saison>/matches?sort=desc&limit=100&offset=N
  * Slugs: Spiel-Liga-ID -> Liste von Kandidaten (der erste mit Spielen gewinnt). */
 import fs from 'fs';
-const UA = 'Mozilla/5.0 (BundesligaSim-Recherche)';
+const UA = 'Mozilla/5.0 (compatible; football-table-research/1.0)';
 // --nur 8-1,8-2: nur diese Ligen neu holen und in die bestehende JSON eintragen (nach einer 429-Sperre)
 const NUR = (() => { const i = process.argv.indexOf('--nur'); return i > 0 ? process.argv[i + 1].split(',') : null; })();
 const SAISONS = process.argv.slice(2).filter((a, i, A) => a !== '--nur' && A[i - 1] !== '--nur').length ? process.argv.slice(2).filter((a, i, A) => a !== '--nur' && A[i - 1] !== '--nur') : ['2025-26', '2024-25'];

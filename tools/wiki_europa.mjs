@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROH = process.argv.includes('--roh');
-const UA = 'BundesligaSim-Recherche/1.0 (lokales Analyse-Skript; Europapokal-Startplaetze)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const CACHE = path.join(os.tmpdir(), 'wiki_europa_cache');
 fs.mkdirSync(CACHE, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

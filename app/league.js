@@ -2876,6 +2876,8 @@ _histLuecke: function(id, y, vor, nach) {
     if (vor && vor.y === y - 1 && P.doppel[vor.lid]) return { t: `Doppelsaison ${P.doppel[vor.lid]} – steht unter ${this._seasonStrOf(vor.y)}` };
     const vg = HistExt.vorgaenger(id);
     if (!vor && vg && vg.jahr > y) return { t: `Verein entstand ${vg.jahr} durch Fusion` };
+    const neu = !vor && ((HistExt.vermerk(id) || []).find(v => v.neu) || {}).neu;   // Neugründung (tools/hist_vermerk.json, VfR Heilbronn 96/18)
+    if (neu > y) return { t: `Verein erst ${neu} gegründet` };
     if (!vor && !nach) return null;
     // Anteil der Vereine einer Tabelle, die in Saison Z irgendwo stehen – kaum einer: die Liga selbst fehlt dort
     const da = (rows, Z) => rows.filter(r => r.id !== id && Z.wo[r.id] != null);

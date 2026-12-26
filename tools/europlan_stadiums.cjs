@@ -18,7 +18,7 @@ const WORKERS = 1;
 const CACHE_F = path.join(__dirname, 'europlan_stadiums.json');
 const NEED_F  = path.join(__dirname, 'stadium_needed.json');    // optionale URL-Whitelist für Phase 2
 
-const UA = 'Mozilla/5.0 (stadionbot; contact: mparlatinho92@gmail.com)';
+const UA = 'Mozilla/5.0 (compatible; football-table-research/1.0)';
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 

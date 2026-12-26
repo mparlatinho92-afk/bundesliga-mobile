@@ -11,7 +11,7 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CACHE = path.join(os.tmpdir(), 'fddr_cache', 'seiten');
 fs.mkdirSync(CACHE, { recursive: true });
 const BASIS = 'https://www.fussball-ddr.de';
-const UA = 'Mozilla/5.0 (BundesligaSim-Recherche; lokales Analyse-Skript)';
+const UA = 'Mozilla/5.0 (compatible; football-table-research/1.0)';
 const warte = ms => new Promise(r => setTimeout(r, ms));
 
 async function hole(url) {

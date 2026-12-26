@@ -30,7 +30,7 @@ const ORTE = JSON.parse(fs.readFileSync(path.join(DIR, '_dryrun/hist_orte.json')
 const VZ = JSON.parse(fs.readFileSync(path.join(DIR, 'farchiv_vereine.json'), 'utf8')).zuordnung;
 const KORR = JSON.parse(fs.readFileSync(path.join(DIR, 'farchiv_vereine_korrektur.json'), 'utf8'));
 
-const UA = 'BundesligaSim-Recherche/1.0 (lokales Analyse-Skript; Vereinszuordnung)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const CACHE = path.join(os.tmpdir(), 'wiki_ort_cache');
 fs.mkdirSync(CACHE, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

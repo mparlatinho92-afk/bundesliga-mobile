@@ -21,7 +21,7 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const AM = process.argv.includes('--amateur');
 const CACHE = path.join(process.env.TEMP || os.tmpdir(), AM ? 'ama_wiki_cache' : 'pokal_wiki_cache');
 const NEU = process.argv.includes('--neu');
-const UA = 'BundesligaSim-Research/1.0 (private hobby project)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 fs.mkdirSync(CACHE, { recursive: true });
 
 const saisons = [];

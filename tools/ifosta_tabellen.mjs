@@ -20,7 +20,7 @@ const CACHE = path.join(os.tmpdir(), 'ifosta_cache');
 fs.mkdirSync(CACHE, { recursive: true });
 const ALLE = process.argv.includes('--alle');
 const BASE = 'https://ifosta.de/Sport/Fussball/Maenner/32-DeutscheMeisterschaften/';
-const UA = 'BundesligaSim-Recherche/1.0 (lokales Analyse-Skript; einmalige Abfrage je Seite)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const dec = new TextDecoder('windows-1252');
 let abrufe = 0;
 const pause = ms => new Promise(r => setTimeout(r, ms));

@@ -12,7 +12,7 @@
  *   node tools/amateurpokal_anstoss_fupa.mjs [Mannschaften je Liga, Standard 3]   -> tools/amateurpokal_anstoss_fupa.json
  */
 import fs from 'node:fs';
-const UA = 'BundesligaSim/1.0 (research)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const JE_LIGA = +process.argv[2] || 3;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function api(p) {

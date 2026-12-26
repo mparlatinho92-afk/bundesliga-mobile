@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..') + '/';
 const NEU = process.argv.includes('--neu'), NUR_DATEN = process.argv.includes('--nur-daten');
 const CACHE = path.join(process.env.TEMP || os.tmpdir(), 'liga_wiki_cache');
-const UA = 'BundesligaSim-Research/1.0 (private hobby project)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 fs.mkdirSync(CACHE, { recursive: true });
 
 // ---------- Daten laden ----------

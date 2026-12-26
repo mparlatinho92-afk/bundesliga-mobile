@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const UA = 'BundesligaSim-Recherche/1.0 (lokales Analyse-Skript; Staffelzaehlung Ebene 2-3)';
+const UA = 'football-table-research/1.0 (private, non-commercial)';
 const API = 'https://de.wikipedia.org/w/api.php';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const saison = y => y === 1999 ? '1999/2000' : `${y}/${String(y + 1).slice(-2)}`;

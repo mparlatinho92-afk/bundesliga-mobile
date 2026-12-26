@@ -68,7 +68,7 @@ const cache = fs.existsSync(CACHE) ? JSON.parse(fs.readFileSync(CACHE, 'utf8')) 
 const frage = q => new Promise((ok, nein) => {
     if (cache[q]) return ok(cache[q]);
     https.get({ hostname: 'nominatim.openstreetmap.org', path: `/search?q=${encodeURIComponent(q)}&format=json&limit=3&countrycodes=de&addressdetails=1`,
-        headers: { 'User-Agent': 'BundesligaSimulation-Vereinsbestand/1.0' } }, res => {
+        headers: { 'User-Agent': 'football-table-research/1.0 (private, non-commercial)' } }, res => {
         let d = ''; res.on('data', c => d += c); res.on('end', () => { try { cache[q] = JSON.parse(d); ok(cache[q]); } catch (e) { nein(e); } });
     }).on('error', nein);
 });
