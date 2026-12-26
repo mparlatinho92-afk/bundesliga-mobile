@@ -722,8 +722,15 @@ const Engine = {
     RELE_KLASSE: { bl: { seite: 'hoch', plus: 12 }, zl: { seite: 'tief', plus: 6 } },
     // Ein Spiel des Duells d (leg 'hin' | 'rueck'). Ergebnisse in hoch:tief-Orientierung.
     _releSpiel: function(d, leg) {
+        const x = this._releRechnen(d, leg);
+        if (x) this._releBuchen(d, leg, x);
+    },
+    _releBuchen: function(d, leg, x) { d[leg] = x.s; if (x.winnerId) d.winnerId = x.winnerId; },
+    // Spiel ausrechnen, ohne es einzutragen (Action-Modus: Halbzeit/Konferenz zeigen erst, _releBuchen am Ende).
+    // stufen: Zwischenstände mitliefern wie _simulateKnockoutStaged. → { s, winnerId?, live: {hId, aId, s1, s2, parts, winner, decided, pso} }
+    _releRechnen: function(d, leg, stufen) {
         let H = this.teams[d.hoch], T = this.teams[d.tief];
-        if (!H || !T) return;
+        if (!H || !T) return null;
         const kl = this.RELE_KLASSE[d.k];
         if (kl && kl.plus) {   // Kopie mit Zuschlag – die Stärke des Vereins selbst bleibt unverändert
             if (kl.seite === 'hoch') H = Object.assign({}, H, { strength: (H.strength || 50) + kl.plus });
@@ -733,29 +740,43 @@ const Engine = {
         const [heim, gast] = hochHeim ? [H, T] : [T, H];
         const r = this.simulateMatch(heim, gast);
         const s = hochHeim ? { s1: r.score1, s2: r.score2 } : { s1: r.score2, s2: r.score1 };
-        if (leg === 'hin') { d.hin = s; return; }
-        d.rueck = s;
+        const L = { hId: heim.id, aId: gast.id, s1: r.score1, s2: r.score2, decided: 'reg', winner: null, pso: null, parts: [] };
+        if (stufen) { const hz = this._splitHalves(r.score1, r.score2);
+            L.parts.push({ label: '1. Halbzeit', h: hz.h1, a: hz.h2 }, { label: 'Endstand', h: r.score1, a: r.score2 }); }
+        const aus = id => { if (id) L.winner = id === heim.id ? 'h' : 'a'; return { s, winnerId: id, live: L }; };
+        if (leg === 'hin') return aus(null);
         const aH = d.hin.s1 + s.s1, aT = d.hin.s2 + s.s2;
-        if (aH !== aT) { d.winnerId = aH > aT ? d.hoch : d.tief; return; }
+        if (aH !== aT) return aus(aH > aT ? d.hoch : d.tief);
         const v = this._releVerlaengerung(heim, gast);
         const vH = hochHeim ? v.g1 : v.g2, vT = hochHeim ? v.g2 : v.g1;
+        if (stufen) { const e = this._splitHalves(v.g1, v.g2); L.parts[1].label = '90′';
+            L.parts.push({ label: 'Verläng. 1. HZ', h: L.s1 + e.h1, a: L.s2 + e.h2 }, { label: 'n.V. (120′)', h: L.s1 + v.g1, a: L.s2 + v.g2 }); }
+        L.s1 += v.g1; L.s2 += v.g2; L.decided = 'aet';
         s.s1 += vH; s.s2 += vT; s.nv = 1;
-        if (vH !== vT) { d.winnerId = vH > vT ? d.hoch : d.tief; return; }
+        if (vH !== vT) return aus(vH > vT ? d.hoch : d.tief);
         const hochSiegt = (v.sieger === 'h') === hochHeim;
         s.pen = hochHeim ? v.pen : [v.pen[1], v.pen[0]];   // hoch:tief
-        d.winnerId = hochSiegt ? d.hoch : d.tief;
+        L.decided = 'pen'; L.pso = v.pen.join(':');
+        if (stufen) L.parts.push({ label: `Elfmeterschießen ${L.pso}`, h: L.s1, a: L.s2, pso: L.pso });
+        return aus(hochSiegt ? d.hoch : d.tief);
+    },
+    // Duell der laufenden Saison holen; beim Hinspiel entsteht die Paarung (alle beteiligten Ligen sind dann fertig)
+    _releDuellAnlegen: function(k) {
+        const y = this.getFormattedSeason();
+        if (!this.relegation || this.relegation.y !== y) this.relegation = { y, d: {} };
+        let d = this.relegation.d[k];
+        if (!d) { if (this.fastMode) this.sortTables(); const p = this._relePaarung(k); if (!p) return null; d = this.relegation.d[k] = Object.assign({ k }, p); this.sortTables(); }
+        return d;
     },
     // Termin t: fällige Relegationsspiele (Kalender v2). Die Paarung entsteht beim Hinspiel – dann sind alle beteiligten Ligen fertig.
     _releTag: function(t) {
         const K = this.kalender;
         if (!K || !K.rele || !K.rele.length || !this._kalAktiv()) return;
-        const y = this.getFormattedSeason();
-        if (!this.relegation || this.relegation.y !== y) this.relegation = { y, d: {} };
         K.rele.forEach(r => {
             const i = r.t.indexOf(t);
             if (i < 0) return;
-            let d = this.relegation.d[r.k];
-            if (i === 0 && !d) { if (this.fastMode) this.sortTables(); const p = this._relePaarung(r.k); if (!p) return; d = this.relegation.d[r.k] = Object.assign({ k: r.k }, p); this.sortTables(); }
+            const y = this.getFormattedSeason();
+            const d = i === 0 ? this._releDuellAnlegen(r.k) : this.relegation && this.relegation.y === y ? this.relegation.d[r.k] : null;
             if (!d) return;
             if (i === 0 && !d.hin) this._releSpiel(d, 'hin');
             if (i === 1 && d.hin && !d.rueck) this._releSpiel(d, 'rueck');
@@ -1422,7 +1443,7 @@ const Engine = {
         });
         else if (md < T[1]) (A.sonder || []).forEach(sr => sr.spiele.filter(m => m.r === 'Finale' && m.winnerId).forEach(m => {
             sr.auf = sr.auf.filter(id => id !== m.winnerId);
-            m.hGoals = m.aGoals = m.winnerId = null; delete m.nv; delete m.penalties;
+            m.hGoals = m.aGoals = m.winnerId = null; delete m.nv; delete m.penalties; delete m.pso;
         }));
     },
 
@@ -1529,16 +1550,17 @@ const Engine = {
     },
     // Eine Runde spielen; bereits Gespieltes bleibt. Ein Platz: das Finale entsteht aus den Halbfinalsiegern. Mehrere Plätze: jeder Sieger steigt auf.
     _sonderRunde: function(sr, runde) {
-        sr.spiele.filter(m => m.r === runde && !m.winnerId).forEach(m => {
-            const res = this.simulateKnockoutMatch(this.teams[m.hId], this.teams[m.aId], 9);
-            m.hGoals = res.score1; m.aGoals = res.score2; m.winnerId = res.winner === 'h' ? m.hId : m.aId;
-            if (res.decided === 'aet') m.nv = true; else if (res.decided === 'pen') m.penalties = true;
-            if (runde === 'Finale' || sr.frei > 1) sr.auf.push(m.winnerId);
-        });
+        sr.spiele.filter(m => m.r === runde && !m.winnerId).forEach(m =>
+            this._sonderBuchen(sr, m, this.simulateKnockoutMatch(this.teams[m.hId], this.teams[m.aId], 9)));
         if (runde === 'Halbfinale' && sr.frei === 1 && !sr.spiele.some(m => m.r === 'Finale')) {
             const s = sr.spiele.map(m => m.winnerId);
             if (s.length) sr.spiele.push(this._sonderSpiel('Finale', s.length === 1 ? sr.kand[0].id : s[0], s[s.length - 1]));
         }
+    },
+    _sonderBuchen: function(sr, m, res) {
+        m.hGoals = res.score1; m.aGoals = res.score2; m.winnerId = res.winner === 'h' ? m.hId : m.aId;
+        if (res.decided === 'aet') m.nv = true; else if (res.decided === 'pen') { m.penalties = true; if (res.pso) m.pso = res.pso; }
+        if (m.r === 'Finale' || sr.frei > 1) sr.auf.push(m.winnerId);
     },
     _sonderSpiel: function(r, hId, aId) { return { r, hId, aId, hGoals: null, aGoals: null, winnerId: null }; },
     _sonderWer: function(wer) { return Object.keys(wer || {}).sort().map(l => l + ':' + wer[l].map(x => x.id).sort().join(',')).join('|'); },
@@ -2694,8 +2716,63 @@ const Engine = {
                 }
             }
         }
+        this._koTage(cfg, md, depth).forEach(d => dayList.push(d));   // Relegation, Aufstiegsspiele, Sonder-Relegation
         dayList.sort((a, b) => a.sort - b.sort);                 // gemeinsame Zeitachse über alle Ligen
         this.actionState = { md, days: dayList, cursor: 0, rest };
+    },
+
+    // ── K.-o.-Tage am Saisonende im Action-Modus (Nutzer 26.12.2026): Relegation/Aufstiegsspiele, wenn eine beteiligte Liga gewählt ist
+    // (cfg.leagues), Sonder-Relegation mit cfg.ama. Nicht gewählte Duelle spielt _finalizeActionMatchday (_releTag/_sonderTag) mit.
+    // Anstoß nach echten Ansetzungen (dfb.de 2025/2026): Relegation 20:30, Aufstiegsspiele Mi 19:00 und So 13:30; Sonder-Relegation
+    // zur häufigsten Samstagszeit der Amateurpokale (_AMATEUR_SLOTS).
+    KO_ANSTOSS: { bl: ['20:30', '20:30'], zl: ['20:30', '20:30'], rl: ['19:00', '13:30'], sonder: ['15:00', '15:00'] },
+    // day.ko = [{ art: 'rele', k, leg } | { art: 'sonder', lid, i }], je Eintrag gruppe (Überschrift) und t (Anstoß)
+    _koTage: function(cfg, md, depth) {
+        const K = this.kalender, out = {};
+        if (!this._kalAktiv()) return [];
+        const d = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][this.terminDatum(md).getDay()];
+        const add = (t, wort, e) => { const day = out[t + wort] = out[t + wort] || { key: d, label: `${depth === 2 || depth === 3 ? d + ' ' + t : this._DAY_LABEL[d]} (${wort})`,
+            sort: this._slotSort(d, t), koWort: wort, ko: [], matches: [], halves: depth === 3, conf: depth === 4 }; day.ko.push(Object.assign(e, { t })); };
+        (K.rele || []).forEach(r => {
+            const i = r.t.indexOf(md);
+            if (i < 0 || !r.l.some(l => cfg.leagues && cfg.leagues[l])) return;
+            const leg = i ? 'rueck' : 'hin', du = i ? (this.relegation && this.relegation.y === this.getFormattedSeason() && this.relegation.d[r.k]) : this._releDuellAnlegen(r.k);
+            if (!du || du[leg] || (i && !du.hin)) return;
+            const hh = this._releHinHoch(r.k, du), hin = du.hin && (hh ? [du.hin.s2, du.hin.s1] : [du.hin.s1, du.hin.s2]);   // aus Sicht des Rückspiels (Heim zuerst)
+            add(this.KO_ANSTOSS[r.k][i], r.k === 'rl' ? 'Aufstieg' : 'Relegation', { art: 'rele', k: r.k, leg,
+                gruppe: `${this._RELE[r.k].name} · ${i ? `Rückspiel (Hinspiel ${hin[0]}:${hin[1]})` : 'Hinspiel'}` });
+        });
+        const T = K.sonder, A = this.amateurpokal, si = T ? T.indexOf(md) : -1;
+        if (cfg.ama && si >= 0 && A) {
+            if (!A.sonderPlan || A.sonderPlan.y !== this.getFormattedSeason()) this._sonderPlanen();
+            const runde = si ? 'Finale' : 'Halbfinale';
+            (A.sonder || []).forEach(sr => sr.spiele.forEach((m, i) => { if (m.r === runde && !m.winnerId)
+                add(this.KO_ANSTOSS.sonder[si], 'Sonder-Rel.', { art: 'sonder', lid: sr.lid, i, gruppe: `Sonder-Relegation ${this.leagues[sr.lid].name} · ${runde}` }); }));
+        }
+        return Object.values(out);
+    },
+    // Partien eines K.-o.-Tags ausrechnen, ohne sie einzutragen → [{…Eintrag, ko: true, hId, aId, home, away, s1, s2, parts, winner, decided, pso, buch}]
+    _koRechnen: function(day) {
+        return day.ko.map(e => {
+            let L, buch = null;
+            if (e.art === 'rele') {
+                const x = this._releRechnen(this.relegation.d[e.k], e.leg, true);
+                if (!x) return null;
+                L = x.live; buch = { s: x.s, winnerId: x.winnerId };
+            } else {
+                const sr = this.amateurpokal.sonder.find(x => x.lid === e.lid), m = sr.spiele[e.i];
+                const x = this._simulateKnockoutStaged(this.teams[m.hId], this.teams[m.aId], 9);
+                L = { hId: m.hId, aId: m.aId, s1: x.score1, s2: x.score2, parts: x.parts, winner: x.winner, decided: x.decided, pso: x.pso };
+            }
+            return Object.assign({}, e, L, { ko: true, home: this.teams[L.hId].name, away: this.teams[L.aId].name, buch });
+        }).filter(Boolean);
+    },
+    _koBuchen: function(live) {
+        (live || []).forEach(x => {
+            if (x.art === 'rele') return this._releBuchen(this.relegation.d[x.k], x.leg, x.buch);
+            const sr = this.amateurpokal.sonder.find(s => s.lid === x.lid);
+            this._sonderBuchen(sr, sr.spiele[x.i], { score1: x.s1, score2: x.s2, winner: x.winner, decided: x.decided, pso: x.pso });
+        });
     },
 
     startActionMatchday: function(cfg) {
@@ -2713,7 +2790,15 @@ const Engine = {
         const day = st.days[st.cursor];
         let phase = null;
         if (day) {
-            if (day.pokalRound != null && day.halves) {
+            if (day.ko) {
+                // gestaffelt wie der DFB-Pokal: 1. HZ → 90′ → (Verl. 1. HZ → n.V.) → (Elfmeter); ohne Halbzeit-Tiefe alles auf einmal
+                if (!day.live) { day.live = this._koRechnen(day); day.stage = 0; day.maxParts = Math.max(...day.live.map(x => x.parts.length), 2); }
+                day.stage++;
+                if (!day.halves || day.stage >= day.maxParts) {
+                    this._koBuchen(day.live);
+                    day.results = []; day.played = true; day.phase = 'FT'; this.actionLive = null; phase = 'FT'; st.cursor++;
+                } else { day.phase = 'HZ'; this.actionLive = { koTag: true, stage: day.stage, live: day.live }; phase = 'HZ'; }
+            } else if (day.pokalRound != null && day.halves) {
                 // DFB-Pokal Halbzeit-Modus: gestaffelt 1.HZ → 90′ → (Verl. 1./2. HZ) → (Elfmeter); 2–5 Teile
                 const r = this.pokal && this.pokal.rounds[day.pokalRound], idx = day.pokalIdx || [];
                 if (!day.stage) {
@@ -2800,7 +2885,9 @@ const Engine = {
     // Liga-Tag → simulateMatch+HZ; Pokal-Tag (day.pokalRound) → _simulateKnockoutStaged (inkl. Verläng./Elfmeter).
     confPrepareDay: function(day) {
         if (day.live) return day.live;
-        if (day.pokalRound != null) {
+        if (day.ko) {
+            day.live = this._koRechnen(day).map(x => Object.assign(x, { events: this._goalMinutesFromParts(x.parts) }));
+        } else if (day.pokalRound != null) {
             const r = this.pokal.rounds[day.pokalRound];
             const NOISE = [16,16,12,12,9,9], noise = NOISE[day.pokalRound] != null ? NOISE[day.pokalRound] : 8;
             day.live = (day.matches || []).map(m => {
@@ -2830,7 +2917,8 @@ const Engine = {
     confCommitDay: function() {
         const st = this.actionState; if (!st) return;
         const day = st.days[st.cursor]; if (!day || !day.conf || day.played) return;
-        if (day.pokalRound != null) {                              // Pokal ins Bracket schreiben
+        if (day.ko) { this._koBuchen(day.live); day.results = []; }
+        else if (day.pokalRound != null) {                         // Pokal ins Bracket schreiben
             const r = this.pokal.rounds[day.pokalRound];
             (day.live || []).forEach(x => { const m = r.matches[x.idx]; m.hGoals = x.s1; m.aGoals = x.s2; m.winnerId = x.winner === 'h' ? x.hId : x.aId; m.nv = x.decided === 'aet'; m.penalties = x.decided === 'pen'; m.pso = x.pso || null; });
             this.pokal.hasNewResults = true;
@@ -2848,6 +2936,12 @@ const Engine = {
     },
 
     simulateFullSeason: function() {
+        // Knopf „Saison“/„Multi-Saison“ mitten im Action-Spieltag: ihn erst zu Ende spielen. Bis v0.8.247.1 fielen seine offenen Partien weg
+        // (33 statt 34 Spiele in der ganzen Bundesliga, 26.12.2026).
+        while (this.actionState) {
+            const d = this.actionState.days[this.actionState.cursor];
+            if (d && d.conf && !d.played) { this.confPrepareDay(d); this.confCommitDay(); } else this.playActionStep();
+        }
         while(this.currentMatchday < this.totalMatchdays) { this.playNextMatchday(); }
         if (this.fastMode) this.sortTables();
     },
@@ -6199,7 +6293,7 @@ const Engine = {
             if (this.actionState && this.actionState.days) {
                 this.matchdayResults = [].concat(...this.actionState.days.filter(d => d.played).map(d => d.results || []));
                 const hz = this.actionState.days.find(d => d.phase === 'HZ'); // depth 3: laufende Halbzeit wiederherstellen
-                if (hz) this.actionLive = hz.pokalRound != null
+                if (hz) this.actionLive = hz.ko ? { koTag: true, stage: hz.stage, live: hz.live } : hz.pokalRound != null
                     ? { pokal:true, round: hz.pokalRound, stage: hz.stage, live: hz.plive }
                     : (hz.live || null);
             }

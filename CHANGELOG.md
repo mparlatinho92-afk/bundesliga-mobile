@@ -1,4 +1,10 @@
-﻿## v0.8.247.1 (26.12.2026)
+﻿## v0.8.248 (26.12.2026)
+- NEU: Relegation und Aufstiegsspiele laufen im Action-Modus mit (Tag, Uhrzeit, Halbzeit, Live-Konferenz), sobald eine der beteiligten Ligen gewählt ist
+- NEU: Sonder-Relegation im Action-Modus - eigenes Kästchen in den Einstellungen
+- NEU: Relegation, Aufstiegsspiele und Sonder-Relegation stehen im Kalender auch bei den beteiligten Ligen, mit Anstoßzeiten
+- FIX: Klick auf Saison oder Multi-Saison mitten im Action-Spieltag spielt ihn erst zu Ende - vorher fehlten danach Spiele
+
+## v0.8.247.1 (26.12.2026)
 - FIX: 3. Liga markiert nur noch die vier echten Absteiger - der Fünftletzte stand jede Saison fälschlich als Absteiger da
 - FIX: NEU am DFB-Pokal verschwindet beim Öffnen auch dann, wenn gerade eine frühere Saison angezeigt wird
 
@@ -2315,6 +2321,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

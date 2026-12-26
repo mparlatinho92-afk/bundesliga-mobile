@@ -3,7 +3,12 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.247.1 (aktuell) - 26.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.248 (aktuell) - 26.12.2026</div>
+                    <div>&#8226; NEU: Relegation und Aufstiegsspiele laufen im Action-Modus mit (Tag, Uhrzeit, Halbzeit, Live-Konferenz), sobald eine der beteiligten Ligen gewählt ist</div>
+                    <div>&#8226; NEU: Sonder-Relegation im Action-Modus - eigenes Kästchen in den Einstellungen</div>
+                    <div>&#8226; NEU: Relegation, Aufstiegsspiele und Sonder-Relegation stehen im Kalender auch bei den beteiligten Ligen, mit Anstoßzeiten</div>
+                    <div>&#8226; FIX: Klick auf Saison oder Multi-Saison mitten im Action-Spieltag spielt ihn erst zu Ende - vorher fehlten danach Spiele</div>
+                    <div class="font-bold text-slate-400">v0.8.247.1 - 26.12.2026</div>
                     <div>&#8226; FIX: 3. Liga markiert nur noch die vier echten Absteiger - der Fünftletzte stand jede Saison fälschlich als Absteiger da</div>
                     <div>&#8226; FIX: NEU am DFB-Pokal verschwindet beim Öffnen auch dann, wenn gerade eine frühere Saison angezeigt wird</div>
                     <div class="font-bold text-slate-400">v0.8.247 - 26.12.2026</div>

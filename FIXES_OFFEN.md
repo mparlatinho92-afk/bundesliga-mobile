@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.247, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.246).
+**Abgeglichen gegen:** v0.8.247.1, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.247).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -30,8 +30,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/
 - ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen. Wetterbedingt zieht sich durch das Land, niedrige Ligen eher als die Profi-Ligen, Norden eher als Süden. Regionalbedingt, z. B. Südwestdeutschland an KW 43 Wochenenede stärker gefährdet, Hessen mittelgefährdet, Norden gar nicht (Bereich: Aus dem Sheet – ungeprüft; im Sheet geändert, Original steht weiter in der Liste)
 - ✚ die Verbandsliga Württemberg bekommt je nach Saison das korrekte Wappen des Verbandes https://de.wikipedia.org/wiki/Württembergischer_Fußballverband
-- ✚ das Aufblinken "Neu" im DFB-Pokal bekomme ich gar nicht mehr los.
-- ✚ die Anzeige in der 3. Liga sagt fünftletzter Absteiger in Relegation. Ist das Verhältnis zwischen 3. Liga und Relegation realisitsch?
+- ✚ 2024 2025 Verbandsliga Württemberg VfR Heilbronn
 
 ---
 
@@ -111,6 +110,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| das Aufblinken "Neu" im DFB-Pokal bekomme ich gar nicht mehr los. | v0.8.247.1, 26.12.2026: verschwindet bei jedem Öffnen, auch beim Blättern in einer früheren Saison (showPokal). Prüfung neu_badge_check.mjs |
+| die Anzeige in der 3. Liga sagt fünftletzter Absteiger in Relegation. Ist das Verhältnis zwischen 3. Liga und Relegation realisitsch? | v0.8.247.1, 26.12.2026: Verhältnis ist realistisch (vier Absteiger, vier Aufsteiger aus den Regionalligen), falsch war nur die Anzeige: beide Regionalligisten der Aufstiegsspiele zählten als Aufsteiger (calcZones). Prüfung dritte_liga_zonen_check.cjs, neu_badge_check.mjs |
 | Im Saison-Bericht zeigen, durch welchen Weg sich die beiden Finalisten der Sonder-Relegation qualifiziert haben (Nutzer 26.12.2026) | v0.8.247, 26.12.2026: unter jedem Finalisten Runde im Amateurpokal und Halbfinale (_sonderBericht). Prüfung sonder_saisonende_check.mjs |
 | Sehr selten steigt der Sieger der Aufstiegsspiele zur 3. Liga nicht auf (Befund 26.12.2026) | v0.8.247, 26.12.2026: Paarung und Saisonwechsel beurteilen Zweite nach der Ebene ihrer Ersten in der nächsten Saison, der Sieger selbst steigt auf (_relePaarungRoh, regioWinner). Prüfung aufstiegsspiele_reserve_check.cjs |
 | 3. Liga mit 19 Vereinen, wenn eine Zweite ihrer absteigenden Ersten weichen muss (Befund 26.12.2026) | v0.8.247, 26.12.2026: die Zweite zählt als Absteiger, ein sportlicher Absteiger bleibt drin; 3. Liga und NOFV-Oberligen, Hinweis „weicht der Ersten“. Prüfung reserve_weicht_check.cjs, reserve_weicht_ui_check.mjs |

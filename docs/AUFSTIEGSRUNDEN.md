@@ -123,3 +123,15 @@ unten (1860 München II, Blau-Weiß Lohne). Ist die Erste 16. der 2. Bundesliga,
 
 `calcZones` zählt aus den beiden Aufstiegsspiel-Ligen nur EINEN Zugang für die 3. Liga. Bis v0.8.247 zählten beide, deshalb stand dort
 jede Saison der 16. als Absteiger, obwohl immer 17–20 absteigen (Nutzer 26.12.2026). Prüfung: `tools/dritte_liga_zonen_check.cjs`.
+
+## Action-Modus am Saisonende (26.12.2026)
+
+Relegation, Aufstiegsspiele und Sonder-Relegation sind eigene Tage im Action-Modus (`_koTage` → `day.ko`), in allen vier Tiefen.
+- **Auswahl**: Relegation/Aufstiegsspiele, sobald EINE der beiden Ligen in `cfg.leagues` steht; Sonder-Relegation mit `cfg.ama`. Nicht
+  Gewähltes spielt `_finalizeActionMatchday` wie bisher (`_releTag`, `_sonderTag` überspringen Gespieltes).
+- **Rechnen und Eintragen getrennt**: `_koRechnen` (Zwischenstände, `day.live`, übersteht Neuladen) → `_koBuchen` erst am Ende. Ohne
+  Action-Modus zieht der Code dieselben Zufallszahlen wie vorher (25 Saisons mit gleichem Startwert identisch).
+- **Paarung zu Beginn des Termins**: erlaubt, weil Ebene 1–4 vor dem ersten Hinspiel fertig sind (6 Kalender geprüft).
+- **Anstoß** `KO_ANSTOSS`: Relegation 20:30, Aufstiegsspiele Mi 19:00 / So 13:30 (dfb.de 2025/2026), Sonder-Relegation Sa 15:00.
+- **Kalender**: H/R bzw. HF/F auch in der Zeile der beteiligten Ligen (`_kalKo`). Offen: normale Amateurpokal-Runden im Action-Modus.
+Prüfung `tools/action_ko_check.cjs` (`--kaputt`), Browser `.claude/skills/run/action_ko_ui_check.mjs` (`--selbsttest`).

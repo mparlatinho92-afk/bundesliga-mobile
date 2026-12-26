@@ -86,9 +86,10 @@ Object.assign(App, {
         Engine.confCommitDay();
         document.getElementById('conf-overlay').style.display = 'none';
         this._conf = null;
-        this._afterConf();
+        this._afterConf(c.day);
     },
-    _afterConf: function() {
+    _afterConf: function(day) {
+        if (day && day.ko && this._koGespielt) this._koGespielt(day);
         this._reportShowAll = !Engine.actionState; // Konferenz-Spieltag fertig → alle Schlagzeilen
         this._captureScroll();
         this.activeLeague === '__pokal__' ? this.showPokal() : this.loadLeague(this.activeLeague);
@@ -134,7 +135,7 @@ Object.assign(App, {
         const c = this._conf; if (!c) return;
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
         set('conf-clock', this._fmtClock(c.clock));
-        set('conf-daylabel', (c.day && this._DAY_LABEL && this._DAY_LABEL[c.day.key]) ? this._DAY_LABEL[c.day.key] + (c.day.pokalRound != null ? ' · Pokal' : '') : (c.day?.label || ''));
+        set('conf-daylabel', (c.day && this._DAY_LABEL && this._DAY_LABEL[c.day.key]) ? this._DAY_LABEL[c.day.key] + (c.day.ko ? ' · ' + c.day.koWort : c.day.pokalRound != null ? ' · Pokal' : '') : (c.day?.label || ''));
         const sb = document.getElementById('conf-speeds');
         if (sb) sb.innerHTML = this._CONF_SPEEDS.map(s => `<button class="conf-spd${c.speed === s ? ' on' : ''}" onclick="App.setConfSpeed(${s})">${s}×</button>`).join('') +
             `<button class="conf-spd${c.autoskip ? ' on' : ''}" onclick="App.toggleConfSkip()" title="Leerzeit überspringen">⏩</button>` +
@@ -149,8 +150,8 @@ Object.assign(App, {
         if (pins.length) html += `<div class="conf-pinsec"><div class="conf-liga">📌 Angepinnt</div>${pins.map(m => this._confMatchRow(m, true)).join('')}</div>`;
         // restliche Spiele nach Liga gruppiert
         const byLid = {};
-        rest.forEach(m => (byLid[m.lid || '__pokal__'] = byLid[m.lid || '__pokal__'] || []).push(m));
-        const lids = Object.keys(byLid).sort((a, b) => a === '__pokal__' ? 1 : b === '__pokal__' ? -1 : a.split('-').map(Number).reduce((s, x, i) => s || x - (b.split('-').map(Number)[i] || 0), 0));
+        rest.forEach(m => { const k = m.gruppe || m.lid || '__pokal__'; (byLid[k] = byLid[k] || []).push(m); });   // gruppe: Relegation, Sonder-Relegation
+        const lids = c.day && c.day.ko ? Object.keys(byLid) : Object.keys(byLid).sort((a, b) => a === '__pokal__' ? 1 : b === '__pokal__' ? -1 : a.split('-').map(Number).reduce((s, x, i) => s || x - (b.split('-').map(Number)[i] || 0), 0));
         lids.forEach(lid => {
             html += `<div class="conf-liga">${lid === '__pokal__' ? 'DFB-Pokal' : (Engine.leagues[lid]?.name || lid)}</div>`;
             byLid[lid].forEach(m => html += this._confMatchRow(m, false));

@@ -149,7 +149,7 @@ const App = {
                 const span = (!kal && typeof md === 'number') ? this._matchdaySpan(md || 1, this.activeLeague, Engine.currentSeasonOffset) : '';
                 const mdTxt = kal ? this._kalLabel(this.activeLeague, kal, true)
                     : (typeof md === 'number' && md >= 1) ? `${md}. ST${span ? ` · ${span}` : ''}` : (span ? `Start · ${span}` : `Tag ${md}/${leagueTot}`);
-                if (el) el.innerHTML = `<span ${sS}>${label}</span> | <span ${mS}>${mdTxt}${aDay ? ` · ${aDay}` : ''}</span>`;
+                if (el) el.innerHTML = `<span ${sS}>${label}</span> | <span ${mS}>${aDay && /^Termin /.test(mdTxt) ? aDay : mdTxt + (aDay ? ` · ${aDay}` : '')}</span>`;   // Pokal-Ansicht: „Termin 67“ neben dem Tag ist überflüssig, der Titel braucht den Platz
             }
             const finished = Engine.currentMatchday >= tot;
             const playBtn = document.getElementById('btn-play');

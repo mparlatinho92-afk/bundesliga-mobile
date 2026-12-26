@@ -139,9 +139,9 @@ _amateurMatchRow: function(m, mi, pFeat) {
     const played = m.hGoals != null;
     const hCls = played ? (m.winnerId === m.hId ? 'winner' : 'loser') : '';
     const aCls = played ? (m.winnerId === m.aId ? 'winner' : 'loser') : '';
-    const score = played ? `${m.hGoals} : ${m.aGoals}` : '– : –';
-    const decid = played ? (m.nv ? 'n.V.' : m.penalties ? (m.pso ? `${m.pso} i.E.` : 'i.E.') : '') : '';
-    const noteHtml = decid ? `<div style="font-size:9px;font-weight:normal;color:var(--muted);">${decid}</div>` : '';
+    const score = m.live ? `${m.live.h} : ${m.live.a}` : played ? `${m.hGoals} : ${m.aGoals}` : '– : –';
+    const decid = m.live ? m.live.label : played ? (m.nv ? 'n.V.' : m.penalties ? (m.pso ? `${m.pso} i.E.` : 'i.E.') : '') : '';
+    const noteHtml = decid ? `<div style="font-size:9px;font-weight:normal;color:var(${m.live ? '--c-var-up' : '--muted'});">${decid}</div>` : '';
     const side = (t, id, cls) => `<div class="pm-team ${cls}">${img(t)}<span onclick="App.showSteckbrief('${id}')" style="cursor:pointer" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">${t?.name || id}</span><span style="font-size:11px;opacity:0.45;">${t?.strength != null ? ` (${t.strength})` : ''}</span><span class="pm-liga">${reg(t)}</span></div>`;
     const hl = (pFeat && pFeat.i === mi) ? this._pokalHeadline(m, h, a, pFeat.k) : '';
     const row = `<div class="pokal-match${hl ? ' pm-nb' : ''}">
@@ -231,6 +231,13 @@ _amaFeldSet: function(feld, wert) { this._amaFeld = Object.assign({}, this._amaF
 // (Engine._sonderRelegation, Daten A.sonder im Saison-Schnappschuss). Ohne „Stand zeigen“ nur Feld + Paarungen (kein Spoiler),
 // mit Häkchen Umschalter Halbfinale | Finale | Endstand.
 _SR_ART: { zwang: 'Zwangsabstieg aus', zg: 'Rückzug während der Saison aus', platz: 'gibt den Platz an die Erste ab –' },
+// Action-Modus hat eine Sonder-Relegation gespielt: ist der Amateurpokal offen, den Reiter mit Stand der Runde zeigen
+_koGespielt: function(day) {
+    const e = day.ko.find(x => x.art === 'sonder');
+    if (!e || this.activeLeague !== '__amateur__') return;
+    const sr = (Engine.amateurpokal.sonder || []).find(x => x.lid === e.lid);
+    this.amateurTab = -8; this._amaStandAn = true; this._amaSonderZeige = sr && sr.spiele[e.i].r === 'Finale' ? 'f' : 'hf';
+},
 _amaSonderSet: function(w) { this._amaSonderZeige = w; this.showAmateurpokal(); },
 // Laufende Saison: Sonder-Abstiege ins Ligalose, die schon feststehen (Engine.sonderMeldungen + _zwangZiel wie im Saisonwechsel),
 // je Heimat-Bodenliga – dort wird ein Platz frei (Nutzer 14.11.2026: „ab der ersten Meldung“)
@@ -268,6 +275,7 @@ _renderAmateurSonder: function(A) {
             : 'In dieser Saison gab es keine Sonder-Relegation: Jeder frei gewordene Platz wurde über den Amateurpokal-Aufstieg ausgeglichen.') + regel);
     }
     const an = !!this._amaStandAn;
+    const AL = live && Engine.actionLive && Engine.actionLive.koTag ? Engine.actionLive : null;   // Halbzeit-Modus: Zwischenstand
     const zeige = this._amaSonderZeige || 'hf';
     const tm = id => Engine.teams[id] || GAME_DATA.teams[id];
     const img = t => { const s = t?.thumb || GAME_DATA.teams[t?.id]?.thumb || ''; return s ? `<img src="${s}" width="18" height="18" loading="lazy" style="object-fit:contain;vertical-align:middle;flex-shrink:0;">` : '<span style="width:18px;flex-shrink:0"></span>'; };
@@ -299,9 +307,11 @@ _renderAmateurSonder: function(A) {
         const hf = sr.spiele.filter(m => m.r === 'Halbfinale'), fi = sr.spiele.filter(m => m.r === 'Finale');
         const fOffen = sr.frei === 1 && hf.length && !fi.length;   // Paarung erst nach den Halbfinals
         const fText = '<div style="font-size:12px;color:var(--muted)">' + (hf.length === 1 ? 'Sieger des Halbfinals gegen den Ersten des Felds (Freilos)' : 'Sieger der beiden Halbfinals') + '</div>';
-        const wann = i => ST ? ' · ' + tag(i) : '';
+        const wann = i => ST ? ` · ${tag(i)}, ${Engine.KO_ANSTOSS.sonder[i]} Uhr` : '';
         const direkt = sr.auf.filter(id => !sr.spiele.some(m => m.hId === id || m.aId === id));
-        const zeilen = ms => `<div class="pokal-matches">${ms.map((m, i) => this._amateurMatchRow(an ? m : Object.assign({}, m, { hGoals: null, aGoals: null, winnerId: null }), i, null)).join('')}</div>`;
+        const zeilen = ms => `<div class="pokal-matches">${ms.map((m, i) => {
+            const lx = AL && !m.winnerId && AL.live.find(x => x.art === 'sonder' && x.lid === sr.lid && x.i === sr.spiele.indexOf(m)), lp = lx && lx.parts[Math.min(AL.stage, lx.parts.length) - 1];
+            return this._amateurMatchRow(an ? (lp ? Object.assign({}, m, { live: lp }) : m) : Object.assign({}, m, { hGoals: null, aGoals: null, winnerId: null }), i, null); }).join('')}</div>`;
         if (!an) {   // ohne Stand: nur Paarungen, nichts Entschiedenes
             if (direkt.length) out += kopf('STEIGEN DIREKT AUF') + `<div style="font-size:12px">${direkt.map(id => tm(id)?.name || id).join(' · ')}</div>`;
             if (hf.length) out += kopf('HALBFINALE' + wann(0)) + zeilen(hf);

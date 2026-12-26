@@ -37,6 +37,17 @@ Object.assign(App, {
         return 'spielfrei';
     },
 
+    // Relegation/Aufstiegsspiele und Sonder-Relegation einer Liga: { Termin: { z: Zeichen, txt } } (Nutzer 26.12.2026: „Teil des
+    // Kalenders der betroffenen Ligen“). Sonder-Relegation erst, wenn die Felder ausgelost sind (amateurpokal.sonder).
+    _kalKo: function(lid) {
+        const K = Engine.kalender, out = {};
+        (K.rele || []).forEach(r => { if (r.l.includes(lid)) r.t.forEach((t, i) => out[t] = { z: i ? 'R' : 'H', txt: `${Engine._RELE[r.k].name}, ${i ? 'Rückspiel' : 'Hinspiel'}` }); });
+        const sr = K.sonder && ((Engine.amateurpokal || {}).sonder || []).find(x => x.lid === lid);
+        if (sr) K.sonder.forEach((t, i) => { if (i ? sr.frei === 1 || sr.spiele.some(m => m.r === 'Finale') : sr.spiele.some(m => m.r === 'Halbfinale'))
+            out[t] = { z: i ? 'F' : 'HF', txt: `Sonder-Relegation, ${i ? 'Finale' : 'Halbfinale'}`, sonder: 1 }; });
+        return out;
+    },
+
     // Termin der aktuellen Ansicht (laufend oder per Spieltag-Auswahl) – null, wenn kein Kalender gilt
     _kalTermin: function() {
         if (this.viewHistoryOffset !== null || this.viewArchivedSeason || !Engine._kalAktiv()) return null;
@@ -155,12 +166,13 @@ Object.assign(App, {
             .replace(/<td class="kal-gap"><\/td>/g, '<th class="kal-gap" title="Winterpause"></th>');
         // Liga-Zeile: Zahl = Liga-Spieltag, gespielt / naechster / geplant
         const ligaZeile = (lid, cls) => {
-            const L = K.liga[lid] || [], nx = L.find(x => x > cur);
+            const L = K.liga[lid] || [], nx = L.find(x => x > cur), ko = this._kalKo(lid);
             const z = zellen(t => {
                 const k = L.indexOf(t) + 1;
                 let c = 'kal-c' + colCls(t);
                 if (k) c += t <= cur ? ' kal-gesp' : t === nx ? ' kal-next' : ' kal-plan';
-                return `<td class="${c}" data-t="${t}"><span>${k || ''}</span></td>`;
+                else if (ko[t]) c += ' kal-cup' + (t <= cur ? ' kal-gesp' : '');
+                return `<td class="${c}" data-t="${t}"${!k && ko[t] ? ` title="${ko[t].txt}"` : ''}><span>${k || (ko[t] ? ko[t].z : '')}</span></td>`;
             });
             return `<tr class="${cls}${lid === sel ? ' kal-sel' : ''}" data-l="${lid}"><td class="kal-name" title="${this._attr(this._leagueName(lid))}">${this._leagueName(lid)}</td>${z}</tr>`;
         };
@@ -249,6 +261,13 @@ Object.assign(App, {
                 this.tsView = null; this.zonesCache = null;
                 if (this.activeLeague !== lid) this.loadLeague(lid);
                 this._selectMatchday(idx);
+                return;
+            }
+            const ko = !k && this._kalKo(lid)[t];
+            if (ko) {   // Sonder-Relegation → Reiter im Amateurpokal, Relegation → Spiel-Feed der Liga
+                if (ko.sonder) { this.amateurTab = -8; this.showAmateurpokal(); this.updateStatus(); return; }
+                if (this.activeLeague !== lid || this.matchdayViewIdx !== null) { this.matchdayViewIdx = null; this.tsView = null; this.loadLeague(lid); this.updateStatus(); }
+                const i2 = document.getElementById('kal-info'); if (i2) i2.innerHTML = `<b>${this._leagueName(lid)}</b> · ${ko.txt} · ${wann}`;
                 return;
             }
             if (info) info.innerHTML = `<b>${this._leagueName(lid)}</b> · ${k ? `${k}. Spieltag · ${wann} · ${t <= Engine.currentMatchday ? 'gespielt' : 'geplant'}` : `${wann} · ${this._kalGrund(lid, t)}`}`;

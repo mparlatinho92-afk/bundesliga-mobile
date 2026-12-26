@@ -871,6 +871,7 @@ _nextStepKern: function() {
     // Welche Ergebnisse sind durch DIESEN Klick neu? → sie blitzen kurz auf
     const flashStep = res => {
         this._flashResults = new Set();
+        if (res && res.day && res.day.ko && this._koGespielt) this._koGespielt(res.day);
         if (res && res.phase === 'HZ') (Array.isArray(Engine.actionLive) ? Engine.actionLive : []).forEach(r => this._flashResults.add(r.home + '|' + r.away));
         else if (res && res.day && res.day.results) res.day.results.forEach(r => this._flashResults.add(r.home + '|' + r.away));
     };
@@ -3181,6 +3182,7 @@ _releFeed: function(lid) {
     const nSpan = id => `<span onclick="event.stopPropagation();App.showSteckbrief('${id}')" style="cursor:pointer">${nm(id)}</span>`;
     const tag = t => `${this._kalWt(K.slots[t - 1])} ${this._kalKurz(K.slots[t - 1])}`;
     let out = '';
+    const AL = Engine.actionLive && Engine.actionLive.koTag && this.matchdayViewIdx === null ? Engine.actionLive : null;   // Halbzeit-Modus: Zwischenstand
     K.rele.filter(r => r.l.includes(lid)).forEach(r => {
         const d = R[r.k], info = Engine._RELE[r.k];
         const p = d || Engine._relePaarung(r.k);
@@ -3191,9 +3193,10 @@ _releFeed: function(lid) {
             const spiel = (leg, t) => {
                 const hh = leg === 'hin' ? hinHoch : !hinHoch, s = d && d[leg];
                 const [hId, aId] = hh ? [p.hoch, p.tief] : [p.tief, p.hoch];
-                const erg = s ? (hh ? `${s.s1}:${s.s2}` : `${s.s2}:${s.s1}`) + (s.pen ? ` i.E. ${hh ? s.pen[0] + ':' + s.pen[1] : s.pen[1] + ':' + s.pen[0]}` : s.nv ? ' n.V.' : '') : '–:–';
-                return `<div class="res-row"><span class="res-h">${nSpan(hId)}</span><b class="res-sc">${erg}</b><span class="res-a">${nSpan(aId)}</span></div>
-                    <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:-2px">${leg === 'hin' ? 'Hinspiel' : 'Rückspiel'} · ${tag(t)}</div>`;
+                const lx = AL && !s && AL.live.find(x => x.art === 'rele' && x.k === r.k && x.leg === leg), lp = lx && lx.parts[Math.min(AL.stage, lx.parts.length) - 1];
+                const erg = lp ? `${lp.h}:${lp.a}` : s ? (hh ? `${s.s1}:${s.s2}` : `${s.s2}:${s.s1}`) + (s.pen ? ` i.E. ${hh ? s.pen[0] + ':' + s.pen[1] : s.pen[1] + ':' + s.pen[0]}` : s.nv ? ' n.V.' : '') : '–:–';
+                return `<div class="res-row"><span class="res-h">${nSpan(hId)}</span><b class="res-sc"${lp ? ' style="color:var(--c-var-up)"' : ''}>${erg}</b><span class="res-a">${nSpan(aId)}</span></div>
+                    <div style="font-size:11px;color:${lp ? 'var(--c-var-up)' : 'var(--muted)'};text-align:center;margin-top:-2px">${lp ? '⏱ ' + lp.label + ' · ' : ''}${leg === 'hin' ? 'Hinspiel' : 'Rückspiel'} · ${tag(t)}, ${Engine.KO_ANSTOSS[r.k][leg === 'hin' ? 0 : 1]} Uhr</div>`;
             };
             const fertig = d && d.winnerId, aH = fertig ? d.hin.s1 + d.rueck.s1 : 0, aT = fertig ? d.hin.s2 + d.rueck.s2 : 0;
             zeilen = (d ? '' : '<div style="font-size:11px;color:var(--muted);padding-bottom:2px">Paarung nach Stand jetzt – fest nach dem letzten Spieltag</div>')

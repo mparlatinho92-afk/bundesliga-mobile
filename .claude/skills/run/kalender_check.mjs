@@ -113,7 +113,7 @@ async function lauf(name, ctxOpt) {
         const bl = p.querySelector('tr[data-l="1"]');
         const z = bl ? [...bl.querySelectorAll('td.kal-c')] : [];
         return { offen: p.style.display === 'block' && p.offsetHeight > 100,
-                 felder: z.filter(td => td.innerText.trim()).length, gesp: z.filter(td => td.classList.contains('kal-gesp')).length,
+                 felder: z.filter(td => td.innerText.trim() && !td.classList.contains('kal-cup')).length, gesp: z.filter(td => td.classList.contains('kal-gesp')).length,
                  next: z.filter(td => td.classList.contains('kal-next')).length,
                  zeilen: [...p.querySelectorAll('tbody tr[data-l], tbody tr[data-c]')].map(t => t.dataset.l || t.dataset.c).slice(0, 6),
                  ebenen: [...p.querySelectorAll('tr.kal-ebene')].length, sw: document.documentElement.scrollWidth, iw: innerWidth };
