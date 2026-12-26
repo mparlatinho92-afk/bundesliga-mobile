@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.245, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.244).
+**Abgeglichen gegen:** v0.8.246, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.245).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -23,7 +23,6 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ Regionen-Tags im Vereins-Steckbrief. Ergänzung sämtlicher Logos
 - ✚ Anregungen aus diesem Fremd-Projekt: Schwerpunkt: Speicherplatz https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e
 - ✚ Alle Relegationsspiele/Sonder-Relegationen und Aufstiegsrunden sind Teil des Action-Modus und des Rundenbasierten Kalenders der betroffenen Ligen
-- ✚ Die Sonder-Relegation sollte im Off-Season-Fenster erwähnt werden. Fehler bei der Sonder-Relegation am Saisonende: es heißt nur "Bisher steht fest: frei ....". erst wenn man im Archiv rückblickt, steht die eigentliche Relegation. Einfach synchron mit dem Kalender bzw. den Action-Modus-Einstellungen gehen. Das heißt auch. Der Amateurpokal hat in seinen Action-Modus-Varianten die Sonder-Relegation eingebaut.
 - ✚ später im Spiel selbst, aber erst mal wir beim Coden: alle Ligen durchgehen, ob es noch weitere Relegationen und Aufstiegsrunden gibt.
 - ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen
 - ✚ Reservemannschaften sollen nicht zu weit abdriften - in echt haben sie ja ein höheres Budget. Analysiere die Daten
@@ -70,6 +69,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - Spiel des Tages Problem: Wiedersehen nach so und so viel Jahren auch bei irrelevanten Begegnungen, das sollten schon Derbys sein. Das Konzept Derby ist je nach Liga unterschiedlich. Ich denke reine Mathematik der Luftlinie, DFB-Pokal + Verbandspokal (falls vorhanden) bekommen jetzt identisches Spiel des Tages-Konzept, selbe Mechanik, wann ,welches Thema angesprochen wird, welche Begegnungen bevorzugt werden, Derby etc. nur mit dem notwendigen Unterschied dass Pokale anders funktionieren. Also bis auf das, beide Pakete immer synchron halten. (aus dem Sheet)
 
 ### Spielbetrieb
+- Sehr selten steigt der Sieger der Aufstiegsspiele zur 3. Liga nicht auf (Befund 26.12.2026): alter Stand 1 von 336 Saisons (TSV 1860 München II, während die Erste in die 3. Liga abstieg), neuer Stand einmal Blau-Weiß Lohne in einem Prüflauf. Ursache nicht geklärt. Prüfung relegation_saison_check.cjs
 - realistische Testspielergebnisse, mit echten Ergebnissen abgleichen. Dort schauen, in welcher Liga der Gegner sonst in der Liga spielt (aus dem Sheet)
 - Amateurpokal vergangener Saison (Archiv): Kopfzeile zeigt „Tag ?/44 (Archiv)“ statt des Spieltags (Randbefund 14.11.2026)
 
@@ -109,6 +109,9 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Die Sonder-Relegation sollte im Off-Season-Fenster erwähnt werden. Fehler bei der Sonder-Relegation am Saisonende: es heißt nur "Bisher steht fest: frei ....". erst wenn man im Archiv rückblickt, steht die eigentliche Relegation. Einfach synchron mit dem Kalender bzw. den Action-Modus-Einstellungen gehen. Das heißt auch. Der Amateurpokal hat in seinen Action-Modus-Varianten die Sonder-Relegation eingebaut. (aus dem Sheet) | v0.8.246, 26.12.2026: Auslosung einen Termin vor dem Halbfinale, Halbfinale und Finale an den letzten zwei Samstagen (kalender.sonder, _sonderTag, _sonderPlanen); Amateurpokal, Kalender, Abschlussbericht, Saisonwechsel. Einzelne Tage und Uhrzeiten im Action-Modus: eigener ✚-Punkt. Prüfung sonder_saison_check.cjs, sonder_saisonende_check.mjs |
+| Action-Modus spielte die Relegation nicht an ihren Terminen, sondern erst beim Saisonwechsel (Befund 26.12.2026) | v0.8.246, 26.12.2026: _finalizeActionMatchday ruft _releTag und _sonderTag. Prüfung sonder_saison_check.cjs --kaputt-action |
+| Nach „Saison“ und „Multi-Saison“ falsche Relegationspaarungen bis zum Saisonwechsel, 18 von 60 (Befund 26.12.2026) | v0.8.246, 26.12.2026: _releTag sortiert die Tabelle im fastMode vor der Paarung. Prüfung relegation_saison_check.cjs |
 | Ewige Tabelle „Stand nach Saison …“ weicht in 54 von 226 Ligen von der Gesamttabelle ab (Befund 26.12.2026, ewige_stand_check.mjs, auch schon in v0.8.243.1): _ewigeStand zählt Saisons ohne gewertete Spiele nicht als Jahr (Rot-Weiss Essen 2. Liga 15 statt 16), die Gesamttabelle seit v0.8.228.75 schon; dazu einzelne Punktabweichungen in gespielten Saisons, vermutlich Punktabzüge | v0.8.245, 26.12.2026: _ewigeStand zählt Saisons ohne Wertung als Jahr und zieht Punktabzüge ab; ewige_stand_check.mjs grün |
 | Hinweis bei Saisons ohne Wertung für alle Vereine, nicht nur Essen, auch klein in der Saison-Historie (Nutzer 26.12.2026) | v0.8.245, 26.12.2026: 81 Saisons, 59 mit belegtem Grund (_OW_GRUND, _owIdx) in Abschlusstabelle, Steckbrief, Saison-Historie und Ewiger Tabelle. Prüfung ohne_wertung_check.mjs |
 | Ligazugehörigkeit im Steckbrief switchen zwischen Historisch, nur Simuliert oder beides. Beides ist Standard. Browser-Cache aber speichert die Einstellung (aus dem Sheet) | v0.8.244, 26.12.2026: Knöpfe Beides/Historisch/Simuliert über der Ligazugehörigkeit (_sbLzHtml, _sbHistAnteil), Merker ba_sb_lz. Prüfung ligazugehoerigkeit_schalter_check.mjs |

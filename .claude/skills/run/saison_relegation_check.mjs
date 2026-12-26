@@ -13,7 +13,7 @@ await Promise.all([['desktop', { viewport: { width: 1300, height: 900 } }], ['ha
     await p.waitForTimeout(2500);
     // Abschlussbericht: drei Duelle, Ergebnis-Spalten untereinander, nichts ragt heraus
     const br = await p.evaluate(() => { const E = [...document.querySelectorAll('#view-rele .rele-e')].map(e => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; });
-        const v = document.getElementById('view-rele'); return { n: E.length, diff: Math.max(...E) - Math.min(...E), quer: v.scrollWidth - v.clientWidth, direkt: v.querySelectorAll('.rele-d').length, gekuerzt: [...v.querySelectorAll('.rele-n')].filter(x => x.scrollWidth > x.clientWidth + 1).length, txt: v.innerText.slice(0, 200) }; });
+        const v = document.getElementById('view-rele'); return { n: E.length - document.querySelectorAll('#view-rele .rele-sonder ~ .rele-k .rele-e').length, diff: Math.max(...E) - Math.min(...E), quer: v.scrollWidth - v.clientWidth, direkt: v.querySelectorAll('.rele-d').length, gekuerzt: [...v.querySelectorAll('.rele-n')].filter(x => x.scrollWidth > x.clientWidth + 1).length, txt: v.innerText.slice(0, 200) }; });
     ok(br.n === 3 && br.diff < 12 && br.quer <= 0 && !br.gekuerzt && br.direkt === 3, `${g}: Bericht 3 Duelle + 3 Direktaufsteiger, Ergebnisse untereinander ${JSON.stringify(br)}`);
     await p.screenshot({ path: `docs/relegation/bericht_${g}.png` });
     // Kopf: Titel nicht unter dem Schließen-Knopf, Reiter im Fenster
@@ -24,7 +24,7 @@ await Promise.all([['desktop', { viewport: { width: 1300, height: 900 } }], ['ha
     // Im Nachhinein: „Wechsel“ → Relegation zeigt dieselben Duelle wie der Abschlussbericht, für jede Saison die richtigen
     const nachher = await p.evaluate(() => { const roh = h => h.replace(/\s+/g, ' '), bericht = roh(document.getElementById('view-rele').innerHTML), H = Engine.history, aus = [];
         H.forEach((h, i) => { App.showSaisonwechsel(h.year); const k = [...document.querySelectorAll('#sw-box .sw-sort')].find(x => x.textContent === 'Relegation'); if (!k) return aus.push(h.year + ' kein Reiter'); k.click();
-            const box = document.getElementById('sw-box'), R = Engine.archive.relegation.find(r => r.y === h.year).results.filter(e => e.hId && e.aId), P = [...box.querySelectorAll('.rele-p')];
+            const box = document.getElementById('sw-box'), R = Engine.archive.relegation.find(r => r.y === h.year).results.filter(e => e.hId && e.aId), P = [...box.querySelectorAll('.rele-p')].filter(x => !x.closest('.rele-sonder ~ .rele-k'));
             if (P.length !== 3 || !R.every((e, j) => P[j].innerHTML.includes(`'${e.hId}'`) && P[j].innerHTML.includes(`'${e.aId}'`)) || box.querySelectorAll('.rele-d').length !== 3 || box.scrollWidth > box.clientWidth) aus.push(h.year + ' ' + P.length);
             if (i === H.length - 1 && !roh(box.innerHTML).includes(bericht)) aus.push(h.year + ' anders als Abschlussbericht'); });
         return { n: H.length, aus }; });

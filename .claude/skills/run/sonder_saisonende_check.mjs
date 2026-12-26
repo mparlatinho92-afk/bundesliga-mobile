@@ -25,16 +25,34 @@ await Promise.all(Object.entries(geraete).map(async ([g, opt]) => {
     if (!da) return f('keine Sonder-Relegation in 6 Saisons – keine Aussage');
     await reiter(); let t = await text();
     if (!/Halbfinale Sa .*Finale Sa /.test(t)) f('Termine fehlen vor dem Halbfinale');
+    const paar = () => page.evaluate(() => (Engine.amateurpokal.sonder || []).flatMap(s => s.spiele.map(m => [Engine.teams[m.hId].name, Engine.teams[m.aId].name])));
+    const angesetzt = await paar();
+    if (!angesetzt.length || !/(HALBFINALE|FINALE) · Sa /.test(t)) f('keine Ansetzungen vor dem Halbfinale');
+    angesetzt.flat().forEach(x => { if (!t.includes(x)) f(`Ansetzung ohne ${x}`); });
+    await page.evaluate(() => { App._amaStandAn = true; App._amaSonderSet('end'); });
+    if (!/Halbfinale ist noch nicht gespielt/.test(await text())) f('Endstand vor dem Halbfinale falsch');
+    await page.evaluate(() => { App._amaSonderSet('f'); }); if (/Aufstieg ohne Spiel/.test(await text()) && angesetzt.length) f('Finale vor dem Halbfinale als unnötig bezeichnet');
+    await page.evaluate(() => { App._amaStandAn = false; }); await reiter();
     await breit('Vorschau'); await page.screenshot({ path: `docs/ewige-mobil/sonder-saisonende-${g}-1vorher.png` });
-    await page.evaluate(() => { App.actionCfg = null; App.playMatchday ? App.playMatchday() : Engine.playNextMatchday(); });
-    await reiter(); t = await text();
+    await page.evaluate(() => { App._nextStepKern(); });
+    t = await text();
     if (/Bisher steht fest/.test(t) || !/TEILNEHMER/.test(t)) f('nach dem ersten Termin kein Feld');
     await page.evaluate(() => { App._amaStandAn = true; App._amaSonderSet('end'); }); t = await text();
     if (!/noch nicht gespielt/.test(t)) f('Endstand nennt das offene Finale nicht');
     // Kalender
     const kal = await page.evaluate(() => { App._kalOffen = true; App._kalRender(); const r = document.querySelector('tr[data-c="rele"]'); const z = r ? [...r.querySelectorAll('td span')].map(x => x.textContent).filter(Boolean).join(' ') : ''; App._kalZu(); return z; });
     if (!/HF F$/.test(kal)) f(`Kalenderzeile „${kal}“ ohne HF F`);
-    await page.evaluate(() => { App.playMatchday ? App.playMatchday() : Engine.playNextMatchday(); });
+    // Neuladen zwischen Halbfinale und Finale: Feld und Plan bleiben
+    const stand = () => page.evaluate(() => JSON.stringify([Engine.currentMatchday, Engine.amateurpokal.sonder, Engine.amateurpokal.sonderPlan]));
+    const vor = await stand();
+    await page.evaluate(() => Engine.saveGame()); await page.waitForTimeout(1500); await page.reload();
+    await page.waitForFunction(() => typeof Engine !== 'undefined' && Engine.teams && Object.keys(Engine.teams).length > 100 && Engine.currentMatchday > 0, null, { timeout: 60000 });
+    if (await stand() !== vor) f('Neuladen verändert die Sonder-Relegation');
+    await page.evaluate(() => { App.viewHistoryOffset = null; App._nextStepKern(); });
+    // Rückgängig nimmt nur das Finale zurück, danach weiter
+    await page.evaluate(() => App.undoLastMatchday()); await page.waitForTimeout(300);
+    if (await stand() !== vor) f('Rückgängig stellt den Stand vor dem Finale nicht her');
+    await page.evaluate(() => { App._nextStepKern(); App._amaStandAn = true; });
     await reiter(); await page.evaluate(() => App._amaSonderSet('end')); await breit('Endstand');
     const soll = await page.evaluate(() => (Engine.amateurpokal.sonder || []).map(s => s.auf.map(id => Engine.teams[id].name)));
     t = await text(); soll.flat().forEach(x => { if (!t.includes(x)) f(`Reiter ohne Aufsteiger ${x}`); });
