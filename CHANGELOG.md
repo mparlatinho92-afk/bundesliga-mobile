@@ -1,4 +1,8 @@
-﻿## v0.8.243.1 (25.12.2026)
+﻿## v0.8.244 (26.12.2026)
+- NEU: Steckbrief – Ligazugehörigkeit umschaltbar zwischen beides, historisch und simuliert
+- NEU: Ewige Tabelle jeder Liga – gleicher Filter, die Wahl wird gemerkt
+
+## v0.8.243.1 (25.12.2026)
 - NEU: Seitenleiste – Ligen ab Ebene 4 zuklappbar, alle auf einmal oder je Ebene
 - FIX: Seitenleiste bleibt am Handy beim Auf- und Zuklappen offen
 
@@ -2291,6 +2295,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

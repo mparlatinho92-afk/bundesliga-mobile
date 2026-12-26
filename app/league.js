@@ -1476,11 +1476,25 @@ _renderEwigeTabelle: function(lid, combi, standY) {
     const standJ = standY ? parseInt(String(standY)) || 0 : 0;
     const standEt = standJ ? this._ewigeStand(lids, standJ) : null;
     if (standJ && !standEt) return `<div id="ew-stand-lade" style="padding:20px;color:var(--muted)">Ewige Tabelle nach ${standY} wird berechnet…</div>`;
-    const { sorted, ranks } = finalize(standJ ? standEt : tableAsOf(idx));
+    // Filter beides/historisch/simuliert (Nutzer 26.12.2026): historisch = Summen vor dem Sim-Start, simuliert = Stand minus diese Summen.
+    // Archivstand rechnet beide Teile mit _ewigeStand (gleiche Regeln); Stände vor dem Sim-Start sind ganz historisch, dort kein Filter
+    const S0 = Engine.startYear, hist = histL ? null : standJ ? (standJ >= S0 ? this._ewigeStand(lids, S0 - 1) : null) : this._ewHistSummen(lids);
+    const quelle = hist && Object.keys(hist).length ? this._ewQuelle() : null;
+    const teilVon = et => {
+        if (quelle === 'h') return hist;
+        if (quelle === 's') for (const id in hist) if (et[id]) {
+            ['years','p','w','d','l','gf','ga','pts','titles','promotions'].forEach(k => et[id][k] = Math.max(0, (et[id][k]||0) - (hist[id][k]||0)));
+            if (et[id].years <= 0) delete et[id];
+        }
+        return et;
+    };
+    const { sorted, ranks } = finalize(teilVon(standJ ? standEt : tableAsOf(idx)));
     let prevRanks = null;
-    if (standJ)            prevRanks = finalize(this._ewigeStand(lids, standJ - 1)).ranks;
-    else if (idx === null) prevRanks = finalize(cloneArchive()).ranks;        // vor laufender Saison
-    else if (idx - 1 >= 0) prevRanks = finalize(tableAsOf(idx - 1)).ranks;
+    if (quelle === 'h')    prevRanks = null;                                  // ändert sich nicht mehr
+    else if (standJ)       prevRanks = finalize(teilVon(this._ewigeStand(lids, standJ - 1))).ranks;
+    else if (idx === null) prevRanks = finalize(teilVon(cloneArchive())).ranks;        // vor laufender Saison
+    else if (idx - 1 >= 0) prevRanks = finalize(teilVon(tableAsOf(idx - 1))).ranks;
+    if (quelle === 's' && prevRanks && !Object.keys(prevRanks).length) prevRanks = null;   // erste gespielte Saison: sonst überall „NEU“
 
     const seasonLabel = i => i === null ? 'Aktuell' : (history[i] ? history[i].year : `Saison ${i+1}`);
     // Hervorhebung folgt dem angezeigten Stand: Stand nach Saison Y → Teilnehmer von Y, sonst heutige (reine Archiv-Liga ohne Saison: keine)
@@ -1521,8 +1535,9 @@ _renderEwigeTabelle: function(lid, combi, standY) {
     const zur = this._ewStandZurueck;
     if (!standJ && zur && zur.ziel === lid) out += `<div style="padding:6px 15px;border-bottom:1px solid var(--border);font-size:12px">
         <button id="ew-zurueck" class="btn" onclick="App._ewStandZurueckGo()" style="padding:3px 10px;font-size:12px;white-space:nowrap">◂ Stand nach Saison ${zur.y}</button></div>`;
-    if (!histL) out += this._feSchalter(lids.some(l => Engine.archive && Engine.archive.histExtFe && Engine.archive.histExtFe[l] && Object.keys(Engine.archive.histExtFe[l]).length), 'liga');
-    if (!histL) out += this._vorgaengerHinweis(lids);
+    if (quelle) out += this._ewQuelleHtml(quelle);
+    if (!histL && quelle !== 's') out += this._feSchalter(lids.some(l => Engine.archive && Engine.archive.histExtFe && Engine.archive.histExtFe[l] && Object.keys(Engine.archive.histExtFe[l]).length), 'liga');
+    if (!histL && quelle !== 's') out += this._vorgaengerHinweis(lids);
     if (!sorted.length) return out + '<div style="padding:20px;opacity:0.5;text-align:center;">Noch keine Daten.</div>';
 
     // Vereinssuche (gilt je Liga, filtert ohne Neuaufbau) + Sortierung nach jeder Spalte. Der Platz bleibt der echte Rang.
@@ -1531,7 +1546,7 @@ _renderEwigeTabelle: function(lid, combi, standY) {
     const so = this._ewSort || { k: 'pl', d: 1 };
     const vbAn = this._ewVerbleibAn();
     const yrH = s => parseInt(String(s || '').split('/')[0]) || 0;
-    const zl = vbAn ? this._ewZuletzt(lids, standJ || (idx !== null && history[idx] ? yrH(history[idx].year) : null)) : null;
+    const zl = vbAn ? this._ewZuletzt(lids, quelle === 'h' ? S0 - 1 : standJ || (idx !== null && history[idx] ? yrH(history[idx].year) : null)) : null;
     const wert = this._ewigeSortWert(ranks, prevRanks, zl);
     const zeigen = so.k === 'pl' && so.d === 1 ? sorted : sorted.slice().sort((a, b) => {
         const va = wert(so.k, a), vb = wert(so.k, b);
@@ -1589,7 +1604,7 @@ _renderEwigeTabelle: function(lid, combi, standY) {
             ${vbAn ? this._ewVerbleibTd(e.id) : ''}
         </tr>`;
     });
-    return out + '</tbody></table>' + this._ewigeFussnoten(lids);
+    return out + '</tbody></table>' + (quelle === 'h' ? '' : this._ewigeFussnoten(lids));   // Strafen gibt es nur in gespielten Saisons
 },
 
 // Fußzeile der Ewigen Tabelle wie in echten Ewigen Tabellen (Nutzer 08.11.2026): Punktabzüge (in den Punkten enthalten) und Rückzüge
@@ -1605,6 +1620,50 @@ _ewigeFussnoten: function(lids) {
     if (!zeilen.length) return '';
     return `<div class="ew-fn" style="padding:8px 12px;font-size:11px;color:var(--muted);line-height:1.5"><b>Anmerkungen</b> · Punktabzüge sind in den Punkten enthalten; annullierte Spiele zählen nicht, die Saison zählt als Jahr.<br>`
         + zeilen.map(z => this._esc ? this._esc(z) : z).join('<br>') + '</div>';
+},
+
+// Quelle der Ewigen Tabelle: b = beides (Standard), h = historisch, s = simuliert (localStorage ba_ew_quelle, gilt für alle Ligen)
+_ewQuelle: function() {
+    let q = 'b';
+    try { q = localStorage.getItem('ba_ew_quelle') || 'b'; } catch (e) {}
+    return ['b', 'h', 's'].includes(q) ? q : 'b';
+},
+_ewQuelleSetzen: function(q) {
+    try { localStorage.setItem('ba_ew_quelle', q); } catch (e) {}
+    this.loadLeague(this.activeLeague);
+},
+_ewQuelleHtml: function(q) {
+    const S = Engine.startYear, txt = { b: '', h: `Saisons bis ${this._seasonStrOf(S - 1)}`, s: `Saisons ab ${this._seasonStrOf(S)}` };
+    return `<div id="ew-quelle" style="display:flex;align-items:center;gap:8px;padding:6px 15px;font-size:11px;border-bottom:1px solid var(--border);flex-wrap:wrap"><div class="sb-lz-wahl">`
+        + [['b', 'Beides'], ['h', 'Historisch'], ['s', 'Simuliert']].map(([m, t]) => `<button class="sb-lz-b${m === q ? ' an' : ''}" aria-pressed="${m === q}" onclick="App._ewQuelleSetzen('${m}')">${t}</button>`).join('')
+        + `</div><span style="color:var(--muted)">${txt[q]}</span></div>`;
+},
+// Summen der Ligen lids VOR dem Sim-Start {id: Summen}, nach den Regeln von Engine._seedHistory und Engine._foldHistExt (Vorgänger-Ligen,
+// Covid-Vorrunde, Zeile ohne Spiele = nur ein Jahr) samt Schalter „frühere Ebenen“. Sind die historischen Ligen noch gepackt: null,
+// nach dem Entpacken wird neu gezeichnet. Prüfung .claude/skills/run/ewige_quelle_check.mjs vergleicht mit archive.ewige.
+_ewHistSummen: function(lids) {
+    if (typeof HistExt === 'undefined' || !HistExt.available()) return null;
+    const x = HistExt.loaded();
+    if (!x) { HistExt.load().then(y => { if (y && document.getElementById('ew-tab')) this.loadLeague(this.activeLeague); }); return null; }
+    const RM = HistExt.remap(), auf = Engine._histAufstiege(x), fe = this._feZaehlen(), GL = GAME_DATA.leagues || {}, HL = HIST_EXT.ligen || {}, et = {};
+    const add = (y, lid, r, s, u, n, gf, ga) => {
+        const id = RM[r.id] || r.id, sp = s + u + n;
+        const e = et[id] || (et[id] = { name: Engine._histHeuteName(id), years: 0, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, titles: 0, promotions: 0 });
+        e.years++; e.p += sp; e.w += s; e.d += u; e.l += n; e.gf += gf; e.ga += ga; e.pts += 3 * s + u;
+        if (r.rank === 1 && sp) e.titles++;
+        if ((auf[parseInt(y) + '|' + lid] || {})[id]) e.promotions++;
+    };
+    ((typeof HISTORY_SEED !== 'undefined' && HISTORY_SEED && HISTORY_SEED.seasons) || []).forEach(z => {
+        if (lids.includes(z.lid)) (z.table || []).forEach(r => add(z.y, z.lid, r, r.s, r.u, r.n, r.gf, r.ga));
+    });
+    lids.forEach(ziel => [ziel, ...HistExt.ligaVorgaenger(ziel)].forEach(src => (x.byLid[src] || []).forEach(rec => {
+        const andere = src !== ziel ? GL[ziel] && HL[src] && HL[src].level !== GL[ziel].level : rec.fe;
+        if (!fe && andere) return;
+        const vr = {}; (rec.vr || []).forEach(v => v.rows.forEach(q => { vr[q.id] = q; }));
+        rec.rows.forEach(r => { const q = vr[r.id], S = q && !rec.kumS, T = q && !rec.kumT;
+            add(rec.y, src, r, r.s + (S ? q.s : 0), r.u + (S ? q.u : 0), r.n + (S ? q.n : 0), r.gf + (T ? q.gf : 0), r.ga + (T ? q.ga : 0)); });
+    })));
+    return et;
 },
 
 // Sortierwert einer Spalte der Ewigen Tabelle; mv = Plätze gewonnen (NEU zuerst)

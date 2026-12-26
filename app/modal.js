@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.243.1 (aktuell) - 25.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.244 (aktuell) - 26.12.2026</div>
+                    <div>&#8226; NEU: Steckbrief – Ligazugehörigkeit umschaltbar zwischen beides, historisch und simuliert</div>
+                    <div>&#8226; NEU: Ewige Tabelle jeder Liga – gleicher Filter, die Wahl wird gemerkt</div>
+                    <div class="font-bold text-slate-400">v0.8.243.1 - 25.12.2026</div>
                     <div>&#8226; NEU: Seitenleiste – Ligen ab Ebene 4 zuklappbar, alle auf einmal oder je Ebene</div>
                     <div>&#8226; FIX: Seitenleiste bleibt am Handy beim Auf- und Zuklappen offen</div>
                     <div class="font-bold text-slate-400">v0.8.243 - 25.12.2026</div>
@@ -2526,19 +2529,10 @@ showSteckbrief: function(teamId) {
     // LIGAZUGEHÖRIGKEIT: dauerhafte Saisons-je-Liga aus dem Archiv (komplette Historie, nicht nur letzte 50),
     // je Liga mit Titeln (Ewige Tabelle) und Vizemeisterschaften – ein Kreisliga-Titel steht so nicht neben
     // einem Bundesliga-Titel in derselben Summe.
-    const careerSorted = Object.values(careerLeagues).sort((a, b) => a.level - b.level || b.years - a.years);
-    const careerTotal = careerSorted.reduce((s, l) => s + l.years, 0);
-    let freqHtml = '';
-    if (careerTotal > 0) {
-        freqHtml = `<div style="border-top:1px solid var(--border);padding-top:6px;margin:6px 0 2px"><div style="font-size:11px;font-weight:bold;color:var(--muted);margin-bottom:4px">LIGAZUGEHÖRIGKEIT · ${careerTotal} Saison${careerTotal===1?'':'s'}</div>`;
-        careerSorted.forEach(l => {
-            const col = LC[l.level] || '#777';
-            const bar = Math.round((l.years / (careerTotal || 1)) * 140);
-            const vz = vizeL[l.lid] || 0;
-            freqHtml += `<div style="margin-bottom:2px"><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:1px"><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.name}</span><span style="flex-shrink:0;margin-left:4px;color:var(--muted)">${l.titles ? `<b style="color:var(--text)">🏆 ${l.titles}</b> · ` : ''}<span data-vize-lid="${l.lid}" style="display:${vz ? 'inline' : 'none'}">🥈 ${vz} · </span>${l.years}×</span></div><div style="height:4px;border-radius:2px;background:var(--border)"><div style="height:100%;width:${bar}px;max-width:100%;border-radius:2px;background:${col}"></div></div></div>`;
-        });
-        freqHtml += '</div>';
-    }
+    // Umschalter historisch/simuliert/beides (Nutzer 26.12.2026): _sbLzHtml
+    this._sbLz = { team: teamId, LC, ligen: Object.values(careerLeagues), vize: vizeL, vizeH: this._sbVizeJeLiga(this._sbVorStart(rows), seasonDone) };
+    const freqHtml = `<div id="sb-lz">${this._sbLzHtml()}</div>`;
+    if (typeof HistExt !== 'undefined' && HistExt.available() && !HistExt.loaded()) HistExt.load().then(x => { if (x) this._sbLzNeu(); });
 
     // AUFSTIEGSRUNDEN: eigene Sparte (Nutzerentscheidung 20.09.2026) – Teilnahmen und Erfolge an Aufstiegsrunden
     // und Entscheidungsspielen. Bewusst NICHT Teil der Ligazugehörigkeit oder einer Ewigen Tabelle: eine Aufstiegsrunde ist
@@ -2707,15 +2701,61 @@ _sbVizeJeLiga: function(rows, seasonDone) {
     return v;
 },
 
-// Vize-Zahlen nachträglich in Ligazugehörigkeit und 🥈-Chip schreiben (volle Historie aus _fillFullHistory)
-_sbVizeSetzen: function(vizeL) {
-    document.querySelectorAll('[data-vize-lid]').forEach(el => {
-        const n = vizeL[el.dataset.vizeLid] || 0;
-        el.textContent = `🥈 ${n} · `;
-        el.style.display = n ? 'inline' : 'none';
-    });
+// Vize-Zahlen nachträglich in Ligazugehörigkeit und 🥈-Chip schreiben (volle Historie aus _fillFullHistory); vizeH = Anteil vor dem Sim-Start
+_sbVizeSetzen: function(vizeL, vizeH) {
+    if (this._sbLz) { this._sbLz.vize = vizeL; this._sbLz.vizeH = vizeH; this._sbLzNeu(); }
     const chip = document.getElementById('sb-vize-chip'), sum = Object.values(vizeL).reduce((s, n) => s + n, 0);
     if (chip) { chip.innerHTML = `🥈 ${sum}`; chip.style.display = sum ? 'inline-flex' : 'none'; }
+},
+
+// Saisonzeilen vor dem Sim-Start
+_sbVorStart: function(rows) {
+    return rows.filter(r => !r.isCurrent && parseInt(r.year) < Engine.startYear);
+},
+
+// Saisons und Titel eines Vereins je Liga VOR dem Sim-Start, aus denselben Daten, die _seedHistory und _foldHistExt in die Ewigen
+// Tabellen falten. null, solange die historischen Ligen nicht entpackt sind.
+_sbHistAnteil: function(id) {
+    const x = typeof HistExt !== 'undefined' && HistExt.loaded(); if (!x) return null;
+    const RM = HistExt.remap(), out = {};
+    const add = (lid, r) => { const z = out[lid] = out[lid] || { years: 0, titles: 0 }; z.years++; if (r.rank === 1 && r.s + r.u + r.n) z.titles++; };
+    ((typeof HISTORY_SEED !== 'undefined' && HISTORY_SEED && HISTORY_SEED.seasons) || []).forEach(s => (s.table || []).forEach(r => { if ((RM[r.id] || r.id) === id) add(s.lid, r); }));
+    for (const lid in x.byLid) x.byLid[lid].forEach(rec => rec.rows.forEach(r => { if (r.id === id) add(lid, r); }));
+    return out;
+},
+
+// Block LIGAZUGEHÖRIGKEIT aus this._sbLz. Modus b = beides (Standard), h = historisch, s = simuliert (localStorage ba_sb_lz).
+// Der Umschalter erscheint nur, wenn der Verein beides hat; sonst steht immer alles da. Die Chips oben bleiben Gesamtwerte.
+_sbLzHtml: function() {
+    const D = this._sbLz;
+    if (!D) return '';
+    const H = this._sbHistAnteil(D.team) || {}, summe = L => L.reduce((s, l) => s + l.years, 0);
+    const teil = { b: D.ligen.map(l => Object.assign({}, l, { vize: D.vize[l.lid] || 0 })) };
+    const mitH = f => D.ligen.map(l => { const h = H[l.lid] || { years: 0, titles: 0 };
+        return Object.assign({}, l, f(l, { years: Math.min(h.years, l.years), titles: Math.min(h.titles, l.titles), vize: Math.min(D.vizeH[l.lid] || 0, D.vize[l.lid] || 0) })); }).filter(l => l.years > 0);
+    teil.h = mitH((l, h) => h);
+    teil.s = mitH((l, h) => ({ years: l.years - h.years, titles: l.titles - h.titles, vize: (D.vize[l.lid] || 0) - h.vize }));
+    if (!summe(teil.b)) return '';
+    const wahl = teil.h.length > 0 && teil.s.length > 0;
+    let modus = 'b';
+    try { modus = localStorage.getItem('ba_sb_lz') || 'b'; } catch (e) {}
+    if (!wahl || !teil[modus]) modus = 'b';
+    const ligen = teil[modus].sort((a, b) => a.level - b.level || b.years - a.years), total = summe(ligen);
+    const knopf = (m, t) => `<button class="sb-lz-b${m === modus ? ' an' : ''}" aria-pressed="${m === modus}" onclick="App._sbLzModus('${m}')">${t}</button>`;
+    let h = `<div style="border-top:1px solid var(--border);padding-top:6px;margin:6px 0 2px"><div class="sb-lz-kopf"><div style="font-size:11px;font-weight:bold;color:var(--muted)">LIGAZUGEHÖRIGKEIT · ${total} Saison${total === 1 ? '' : 's'}</div>${wahl ? `<div class="sb-lz-wahl">${knopf('b', 'Beides')}${knopf('h', 'Historisch')}${knopf('s', 'Simuliert')}</div>` : ''}</div>`;
+    ligen.forEach(l => {
+        const bar = Math.round((l.years / total) * 140);
+        h += `<div style="margin-bottom:2px"><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:1px"><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.name}</span><span style="flex-shrink:0;margin-left:4px;color:var(--muted)">${l.titles ? `<b style="color:var(--text)">🏆 ${l.titles}</b> · ` : ''}${l.vize ? `🥈 ${l.vize} · ` : ''}${l.years}×</span></div><div style="height:4px;border-radius:2px;background:var(--border)"><div style="height:100%;width:${bar}px;max-width:100%;border-radius:2px;background:${D.LC[l.level] || 'var(--panel-2)'}"></div></div></div>`;
+    });
+    return h + '</div>';
+},
+_sbLzNeu: function() {
+    const el = document.getElementById('sb-lz');
+    if (el) el.innerHTML = this._sbLzHtml();
+},
+_sbLzModus: function(m) {
+    try { localStorage.setItem('ba_sb_lz', m); } catch (e) {}
+    this._sbLzNeu();
 },
 
 // Steckbrief-Historie aus IndexedDB (season_tables) zur Voll-Historie erweitern (Union mit 50er-Fenster).
@@ -2742,7 +2782,7 @@ _fillFullHistory: function(teamId, seasonDone) {
         const ord = r => r.isCurrent ? Infinity : yr(r.year);
         const asc = Object.values(byYear).sort((a, b) => ord(a) - ord(b));
         if (asc.length <= win.length) return; // nichts dazugewonnen
-        this._sbVizeSetzen(this._sbVizeJeLiga(asc, seasonDone));
+        this._sbVizeSetzen(this._sbVizeJeLiga(asc, seasonDone), this._sbVizeJeLiga(this._sbVorStart(asc), seasonDone));
         this._sbBadges(asc, teamId, seasonDone, rel[teamId]);
         const sorted = asc.reverse();
         this._sbHist = { rows: sorted, page: 0, per: 12, team: teamId };
