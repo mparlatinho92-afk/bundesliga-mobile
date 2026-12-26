@@ -9,6 +9,8 @@ const SHOT = path.resolve('../../../docs/strafen');
 fs.mkdirSync(SHOT, { recursive: true });
 const URL = process.env.HIST_URL || 'http://localhost:3334/template.html';
 const SELBST = process.argv.includes('--selbsttest');
+// Die Chronik kommt erst mit dem Speichern in die Datenbank (seit v0.8.242 nach dem Bild) – vor jeder Archivtabelle abschließen
+const sichern = async page => { if (await page.evaluate(() => { if (!Engine._idbPending) return false; Engine._archiveDirty = true; Engine.saveGame(); Engine.saveAbschluss(); return true; })) await page.waitForTimeout(1500); };
 const browser = await chromium.launch({ headless: true });
 const befunde = [];
 const ok = (name, bed, txt) => { console.log(`${bed ? '✓' : '✗'} ${name}: ${txt}`); if (!bed) befunde.push(name + ': ' + txt); };
@@ -65,7 +67,7 @@ async function lauf(name, ctxOpt) {
     const ab = nach.find(s => s.art === 'abzug'), zw = nach.find(s => s.art === 'zwang'), vz = nach.find(s => s.art === 'verzicht');
     ok(`${name} archive.strafen ${fund.y}`, !!(ab && vz), `${nach.filter(s => s.art === 'abzug').length} Abzug, ${nach.filter(s => s.art === 'verzicht').length} Verzicht, ${nach.filter(s => s.art === 'zwang').length} Zwang`);
     const archiv = async (s, pruef) => {
-        await page.evaluate(([y, lid]) => { App.tableView = 'gesamt'; App.viewArchivedSeason = { y, lid }; App.loadLeague(lid); }, [fund.y, s.lid]);
+        await sichern(page); await page.evaluate(([y, lid]) => { App.tableView = 'gesamt'; App.viewArchivedSeason = { y, lid }; App.loadLeague(lid); }, [fund.y, s.lid]);
         await page.waitForFunction(() => !/lädt…/.test(document.getElementById('content').textContent), null, { timeout: 30000 }).catch(() => {});
         await page.waitForTimeout(600);
         return page.evaluate(([id, pruef]) => {
@@ -108,7 +110,7 @@ async function lauf(name, ctxOpt) {
         const zeile = async (lid, id) => {
             const zu = page.locator('#modal .modal-header button', { hasText: 'Schließen' });
             if (await zu.isVisible().catch(() => false)) await zu.click();
-            await page.evaluate(([y, lid]) => { App.tableView = 'gesamt'; App.viewArchivedSeason = { y, lid }; App.loadLeague(lid); }, [tf.y, lid]);
+            await sichern(page); await page.evaluate(([y, lid]) => { App.tableView = 'gesamt'; App.viewArchivedSeason = { y, lid }; App.loadLeague(lid); }, [tf.y, lid]);
             await page.waitForFunction(() => !/lädt…/.test(document.getElementById('content').textContent), null, { timeout: 30000 }).catch(() => {});
             await page.waitForTimeout(600);
             return page.evaluate(id => { const t = Engine.teams[id];
@@ -161,7 +163,7 @@ async function lauf(name, ctxOpt) {
     await page.screenshot({ path: path.join(SHOT, `live-rueckzug-gewertet-${name}.png`) });
     await page.evaluate(() => { Engine.processSeasonTransition(); Engine._strafeZahl = window.__zgZahl; });
     // Archiv
-    await page.evaluate(([y, lid]) => { App.tableView = 'gesamt'; App.viewArchivedSeason = { y, lid }; App.loadLeague(lid); }, [zg.y, '5-9']);
+    await sichern(page); await page.evaluate(([y, lid]) => { App.tableView = 'gesamt'; App.viewArchivedSeason = { y, lid }; App.loadLeague(lid); }, [zg.y, '5-9']);
     await page.waitForFunction(() => !/lädt…/.test(document.getElementById('content').textContent), null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(600);
     const ar = await page.evaluate(id => { const t = Engine.teams[id]; const tr = [...document.querySelectorAll('#content table tbody tr')].find(r => { const m = r.querySelector('.tmn'); return m && m.dataset.full === t.name; });
@@ -187,8 +189,8 @@ async function lauf(name, ctxOpt) {
     if (fehler.length) befunde.push(name + ': JS-Fehler ' + fehler.slice(0, 3).join(' | '));
     await ctx.close();
 }
-await lauf('desktop', { viewport: { width: 1280, height: 900 } });
-await lauf('handy', { viewport: { width: 393, height: 851 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true });
+await Promise.all([lauf('desktop', { viewport: { width: 1280, height: 900 } }),
+    lauf('handy', { viewport: { width: 393, height: 851 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true })]);
 await browser.close();
 console.log(befunde.length ? `\n${befunde.length} Befund(e)${SELBST ? ' – Selbsttest wie erwartet durchgefallen' : ''}` : '\nalles grün');
 process.exit(befunde.length ? 1 : 0);

@@ -3,7 +3,11 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.244 (aktuell) - 26.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.245 (aktuell) - 26.12.2026</div>
+                    <div>&#8226; NEU: Saisons ohne Wertung – Hinweis mit Grund in Abschlusstabelle, Steckbrief, Saison-Historie und Ewiger Tabelle</div>
+                    <div>&#8226; FIX: Ewige Tabelle Stand nach Saison – Saisons ohne Wertung zählen als Jahr, Punktabzüge sind abgezogen</div>
+                    <div>&#8226; FIX: Vereinsnamen am Handy neben Hinweisen nicht mehr unnötig gekürzt</div>
+                    <div class="font-bold text-slate-400">v0.8.244 - 26.12.2026</div>
                     <div>&#8226; NEU: Steckbrief – Ligazugehörigkeit umschaltbar zwischen beides, historisch und simuliert</div>
                     <div>&#8226; NEU: Ewige Tabelle jeder Liga – gleicher Filter, die Wahl wird gemerkt</div>
                     <div class="font-bold text-slate-400">v0.8.243.1 - 25.12.2026</div>
@@ -2532,7 +2536,7 @@ showSteckbrief: function(teamId) {
     // Umschalter historisch/simuliert/beides (Nutzer 26.12.2026): _sbLzHtml
     this._sbLz = { team: teamId, LC, ligen: Object.values(careerLeagues), vize: vizeL, vizeH: this._sbVizeJeLiga(this._sbVorStart(rows), seasonDone) };
     const freqHtml = `<div id="sb-lz">${this._sbLzHtml()}</div>`;
-    if (typeof HistExt !== 'undefined' && HistExt.available() && !HistExt.loaded()) HistExt.load().then(x => { if (x) this._sbLzNeu(); });
+    if (typeof HistExt !== 'undefined' && HistExt.available() && !HistExt.loaded()) HistExt.load().then(x => { if (x && this._sbLz && this._sbLz.team === teamId) { this._sbLzNeu(); const o = document.getElementById('sb-ow'); if (o) o.innerHTML = this._sbOwHtml(teamId); } });
 
     // AUFSTIEGSRUNDEN: eigene Sparte (Nutzerentscheidung 20.09.2026) – Teilnahmen und Erfolge an Aufstiegsrunden
     // und Entscheidungsspielen. Bewusst NICHT Teil der Ligazugehörigkeit oder einer Ewigen Tabelle: eine Aufstiegsrunde ist
@@ -2571,7 +2575,7 @@ showSteckbrief: function(teamId) {
         ? `<div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px"><div style="font-size:11px;font-weight:bold;color:var(--muted);margin-bottom:4px">CHRONIK</div><div style="font-size:12px;line-height:1.5">${chronikTxt}</div></div>`
         : '';
 
-    const body = `<div style="text-align:center;padding:0 0 4px">${thumb ? `<img src="${thumb}" width="52" height="52" style="object-fit:contain;display:block;margin:0 auto 4px">` : ''}<div style="font-size:16px;font-weight:bold;margin-bottom:3px">${t.name}</div>${liga ? `<span style="font-size:11px;padding:2px 7px;border-radius:3px;background:${LC[level]};color:#fff">Level ${level}</span>` : ''}${erfHtml}<div onclick="App.showTeamRecords('${teamId}')" style="display:inline-block;margin-top:7px;cursor:pointer;font-size:11px;padding:3px 10px;border-radius:11px;border:1px solid var(--border);background:var(--chip-bg);color:var(--text)">📏 Rekorde</div></div>${GAME_DATA.teams[teamId] ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">LIGA</div><div style="font-size:13px;cursor:pointer;color:var(--c-link)" onclick="App.loadLeague('${leagueId || '__amateur__'}')">${liga?.name || '🏅 Amateurpokal'}${leagueId && live && live.rank ? ` <span style="color:var(--text);font-weight:bold">· Platz ${live.rank}</span><span style="color:var(--muted);font-size:11px"> ${live.stats && live.stats.p ? `nach ${live.stats.p} Spiel${live.stats.p === 1 ? '' : 'en'} · ${live.stats.pts} Pkt` : 'vor dem 1. Spieltag'}</span>` : ''}</div>${typeof this._sbFieberHtml === 'function' ? this._sbFieberHtml(teamId, leagueId) : ''}<div style="margin-top:6px;font-size:11px;color:var(--muted)">REGIONEN</div><div style="margin-top:2px">${regsHtml}</div>` : ''}${this._stadionHtml(GAME_DATA.teams[teamId])}${t.lat != null && t.lon != null ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">KOORDINATEN <span style="color:var(--text)">${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}</span></div>` : ''}${freqHtml}${aufHtml}${this._sbFusionHtml(teamId, LC)}${this._sbNamenHtml(teamId)}<div id="sb-verlauf" data-team="${teamId}"></div>${chronikHtml}${histHtml}${pokalHtml}${tsHtml}${typeof this._sbAmateurDM === 'function' ? this._sbAmateurDM(teamId) : ''}`;
+    const body = `<div style="text-align:center;padding:0 0 4px">${thumb ? `<img src="${thumb}" width="52" height="52" style="object-fit:contain;display:block;margin:0 auto 4px">` : ''}<div style="font-size:16px;font-weight:bold;margin-bottom:3px">${t.name}</div>${liga ? `<span style="font-size:11px;padding:2px 7px;border-radius:3px;background:${LC[level]};color:#fff">Level ${level}</span>` : ''}${erfHtml}<div onclick="App.showTeamRecords('${teamId}')" style="display:inline-block;margin-top:7px;cursor:pointer;font-size:11px;padding:3px 10px;border-radius:11px;border:1px solid var(--border);background:var(--chip-bg);color:var(--text)">📏 Rekorde</div></div>${GAME_DATA.teams[teamId] ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">LIGA</div><div style="font-size:13px;cursor:pointer;color:var(--c-link)" onclick="App.loadLeague('${leagueId || '__amateur__'}')">${liga?.name || '🏅 Amateurpokal'}${leagueId && live && live.rank ? ` <span style="color:var(--text);font-weight:bold">· Platz ${live.rank}</span><span style="color:var(--muted);font-size:11px"> ${live.stats && live.stats.p ? `nach ${live.stats.p} Spiel${live.stats.p === 1 ? '' : 'en'} · ${live.stats.pts} Pkt` : 'vor dem 1. Spieltag'}</span>` : ''}</div>${typeof this._sbFieberHtml === 'function' ? this._sbFieberHtml(teamId, leagueId) : ''}<div style="margin-top:6px;font-size:11px;color:var(--muted)">REGIONEN</div><div style="margin-top:2px">${regsHtml}</div>` : ''}${this._stadionHtml(GAME_DATA.teams[teamId])}${t.lat != null && t.lon != null ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">KOORDINATEN <span style="color:var(--text)">${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}</span></div>` : ''}${freqHtml}${aufHtml}${this._sbFusionHtml(teamId, LC)}${this._sbNamenHtml(teamId)}<div id="sb-ow">${this._sbOwHtml(teamId)}</div><div id="sb-verlauf" data-team="${teamId}"></div>${chronikHtml}${histHtml}${pokalHtml}${tsHtml}${typeof this._sbAmateurDM === 'function' ? this._sbAmateurDM(teamId) : ''}`;
     this.openModal(t.name, body, false);
     const mc = document.querySelector('.modal-content');
     if (mc) mc.style.maxWidth = '440px';
@@ -2675,12 +2679,15 @@ _sbBadges: function(rowsAsc, teamId, seasonDone, rel) {
         const s = r.isCurrent ? (typeof Engine !== 'undefined' && Engine.teams[teamId] && Engine.teams[teamId].zg ? { art: 'zg' } : null)
             : (S[r.year] || []).find(x => x.id === teamId && x.art !== 'abzug')
                 || (r.leagueId && this._histRaus ? this._histRaus(teamId, r.leagueId, parseInt(r.year)) : null);   // vor dem Sim-Start aus den Tabellen
-        r.strafe = s;
+        // Saison ohne Wertung (Nutzer 26.12.2026) geht vor „Rückzug“/„verschwunden“ aus den Tabellen: sie erklärt den Fall
+        const ow = !r.isCurrent && this._owIdx && ((this._owIdx() || { byId: {} }).byId[teamId] || []).find(o => o.jahr === jahr && o.lid === r.leagueId);
+        r.strafe = ow ? { art: 'ow', tip: this._owText(teamId, jahr) } : s;
     });
 },
 // Zeichen + Text einer Strafe in der Saisonhistorie (r.strafe aus _sbBadges)
 // [Zeichen, Kurzwort, Langtext (title), Farbe]
-_SB_STRAFE: { raus: ['↘', 'Rückzug', 'kein sportlicher Abstieg', 'var(--c-fix-down)'],
+_SB_STRAFE: { ow: ['⊘', 'o. W.', 'Saison ohne gewertete Spiele', 'var(--c-fix-down)'],
+              raus: ['↘', 'Rückzug', 'kein sportlicher Abstieg', 'var(--c-fix-down)'],
               weg: ['?', 'verschwunden', 'danach in keiner Tabelle', 'var(--muted)'],
               zg: ['↘', 'Rückzug', 'Rückzug während der Saison', 'var(--c-fix-down)'],
               zwang: ['⛔', 'Zwangsabstieg', 'Zwangsabstieg / Rückzug nach der Saison', 'var(--c-fix-down)'],
@@ -2706,6 +2713,16 @@ _sbVizeSetzen: function(vizeL, vizeH) {
     if (this._sbLz) { this._sbLz.vize = vizeL; this._sbLz.vizeH = vizeH; this._sbLzNeu(); }
     const chip = document.getElementById('sb-vize-chip'), sum = Object.values(vizeL).reduce((s, n) => s + n, 0);
     if (chip) { chip.innerHTML = `🥈 ${sum}`; chip.style.display = sum ? 'inline-flex' : 'none'; }
+},
+
+// Abschnitt SAISONS OHNE WERTUNG: historisch aus _owIdx, simuliert aus archive.strafen (Rückzug mit Annullierung, Art A)
+_sbOwHtml: function(teamId) {
+    const C = this._owIdx ? this._owIdx() : null, S = (Engine.archive && Engine.archive.strafen) || {};
+    const L = ((C && C.byId[teamId]) || []).map(o => [o.y, o.lid, this._owText(teamId, o.jahr)]);
+    Object.keys(S).sort().forEach(y => S[y].forEach(s => { if (s.id === teamId && s.art === 'zg' && s.v === 'A') L.push([y, s.lid, `Rückzug nach dem ${s.k}. Spiel – ohne Wertung`]); }));
+    if (!L.length) return '';
+    return `<div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px"><div style="font-size:11px;font-weight:bold;color:var(--muted);margin-bottom:4px">SAISONS OHNE WERTUNG</div>`
+        + L.map(([y, l, t]) => `<div style="font-size:11px;line-height:1.4;padding:1px 0;overflow-wrap:anywhere"><span style="color:var(--muted)">${y} · ${this._archLeagueName(l, parseInt(y))}</span> ${t}</div>`).join('') + '</div>';
 },
 
 // Saisonzeilen vor dem Sim-Start

@@ -1,4 +1,9 @@
-﻿## v0.8.244 (26.12.2026)
+﻿## v0.8.245 (26.12.2026)
+- NEU: Saisons ohne Wertung – Hinweis mit Grund in Abschlusstabelle, Steckbrief, Saison-Historie und Ewiger Tabelle
+- FIX: Ewige Tabelle Stand nach Saison – Saisons ohne Wertung zählen als Jahr, Punktabzüge sind abgezogen
+- FIX: Vereinsnamen am Handy neben Hinweisen nicht mehr unnötig gekürzt
+
+## v0.8.244 (26.12.2026)
 - NEU: Steckbrief – Ligazugehörigkeit umschaltbar zwischen beides, historisch und simuliert
 - NEU: Ewige Tabelle jeder Liga – gleicher Filter, die Wahl wird gemerkt
 
@@ -2295,6 +2300,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

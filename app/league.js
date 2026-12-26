@@ -1604,15 +1604,20 @@ _renderEwigeTabelle: function(lid, combi, standY) {
             ${vbAn ? this._ewVerbleibTd(e.id) : ''}
         </tr>`;
     });
-    return out + '</tbody></table>' + (quelle === 'h' ? '' : this._ewigeFussnoten(lids));   // Strafen gibt es nur in gespielten Saisons
+    return out + '</tbody></table>' + this._ewigeFussnoten(lids, quelle, standJ);
 },
 
 // Fußzeile der Ewigen Tabelle wie in echten Ewigen Tabellen (Nutzer 08.11.2026): Punktabzüge (in den Punkten enthalten) und Rückzüge
 // während der Saison (annullierte Spiele sind nicht enthalten, die Saison zählt als Jahr) aus Engine.archive.strafen, je Liga.
-_ewigeFussnoten: function(lids) {
+// Dazu Saisons ohne Wertung vor dem Sim-Start (_owIdx). quelle h/s = nur historisch/simuliert, bis = Archivstand
+_ewigeFussnoten: function(lids, quelle, bis) {
     const S = (typeof Engine !== 'undefined' && Engine.archive && Engine.archive.strafen) || {}, zeilen = [];
     const nm = id => (Engine.teams[id] || GAME_DATA.teams[id] || {}).name || id;
-    Object.keys(S).sort().forEach(y => S[y].forEach(s => {
+    const ow = quelle !== 's' && this._owIdx();
+    if (ow) lids.concat(...lids.map(l => HistExt.ligaVorgaenger(l))).forEach(l => (ow.byLid[l] || []).forEach(o => {
+        if (!bis || o.jahr <= bis) zeilen.push([o.jahr, `${o.y} ${this._histClubName(o.id, o.y) || this._sbName(o.id)}: ${this._owText(o.id, o.jahr)}`]); }));
+    zeilen.sort((a, b) => a[0] - b[0]).forEach((z, i) => { zeilen[i] = z[1]; });
+    if (quelle !== 'h') Object.keys(S).sort().forEach(y => S[y].forEach(s => {
         if (!lids.includes(s.lid)) return;
         if (s.art === 'abzug') zeilen.push(`${y} ${nm(s.id)}: ${s.n} Punkt${s.n === 1 ? '' : 'e'} abgezogen`);
         else if (s.art === 'zg') zeilen.push(`${y} ${nm(s.id)}: ${(this._ZG_TEXT[s.v] || 'zurückgezogen')} (nach dem ${s.k}. Spiel)`);
@@ -1768,7 +1773,7 @@ _ewZuletzt: function(lids, cap) {
 
 // Ewige Tabelle „Stand nach Saison y“ für abgeschlossene Saisons ohne history-Fenster (Nutzer 25.10.2026): aus allen
 // Abschlusstabellen bis y neu aufaddiert, nach denselben Regeln wie die Summen im Archiv (_seedHistory, _foldHistExt,
-// _archiveSeason): Vorgänger-Ligen zählen mit, zurückgezogene Vereine (0 Spiele) nicht, 3-Punkte-Regel, Covid-Vorrunde dazu,
+// _archiveSeason): Vorgänger-Ligen zählen mit, Saison ohne gewertete Spiele nur als Jahr, Punktabzüge abgezogen, 3-Punkte-Regel, Covid-Vorrunde dazu,
 // Schalter „frühere Ebenen“. Aufstiege vor dem Sim-Start aus Engine._histAufstiege, danach aus der Ebene der Folgesaison.
 // Ein Lauf über alle Tabellen je Spielstand, danach aus dem Zwischenspeicher. Liefert {id: Summen} oder null (lädt, zeichnet neu).
 _ewigeStand: function(lids, y) {
@@ -1806,15 +1811,15 @@ _ewigeStand: function(lids, y) {
             if (!fe && GL[ziel] && (vorgEbene || (ziel === src && rec.fe))) return;
             const vr = {}; (rec.vr || []).forEach(v => v.rows.forEach(q => { vr[q.id] = q; }));
             const l = this._archLevelOf(src), aufH = yy < S ? (C.auf[yy + '|' + src] || {}) : null;
+            const abzug = {}; ((yy >= S && Engine.archive && Engine.archive.strafen && Engine.archive.strafen[rec.y]) || []).forEach(z => { if (z.art === 'abzug' && z.lid === src) abzug[z.id] = (abzug[z.id] || 0) + z.n; });
             rec.rows.forEach(r => {
                 const q = vr[r.id], s = r.s + (q && !rec.kumS ? q.s : 0), u = r.u + (q && !rec.kumS ? q.u : 0), n = r.n + (q && !rec.kumS ? q.n : 0);
-                if (!(s + u + n) && yy < S) return;
                 const id = C.RM[r.id] || r.id, nx = C.wo[id + '|' + (yy + 1)];
                 const e = et[id] || (et[id] = { name: (((Engine.archive && Engine.archive.ewige || {})[ziel] || {})[id] || {}).name || (Engine.teams[id] || GAME_DATA.teams[id] || {}).name
                     || Engine._histHeuteName(id), years: 0, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, titles: 0, promotions: 0 });
-                e.years++; e.p += s + u + n; e.w += s; e.d += u; e.l += n; e.pts += 3 * s + u;
+                e.years++; e.p += s + u + n; e.w += s; e.d += u; e.l += n; e.pts += 3 * s + u - (abzug[r.id] || 0);
                 e.gf += r.gf + (q && !rec.kumT ? q.gf : 0); e.ga += r.ga + (q && !rec.kumT ? q.ga : 0);
-                if (r.rank === 1) e.titles++;
+                if (r.rank === 1 && s + u + n) e.titles++;
                 if (aufH ? aufH[id] : nx && nx < l) e.promotions++;
             });
         });
@@ -2157,8 +2162,8 @@ _fitTeamNames: function() {
         if (s.textContent !== full) s.textContent = full;          // erst vollen Namen versuchen
         const cs = getComputedStyle(td);
         const innerW = td.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
-        let othersW = 0;                                           // Platz von Badges + Stärke-Wert
-        for (const c of td.children) if (c !== s) othersW += c.getBoundingClientRect().width;
+        let othersW = 0;                                           // Platz von Badges + Stärke-Wert; .strf-txt steht am Handy in eigener Zeile (block)
+        for (const c of td.children) if (c !== s && getComputedStyle(c).display !== 'block') othersW += c.getBoundingClientRect().width;
         const frei = innerW - othersW - 2;
         if (s.getBoundingClientRect().width <= frei) return;
         // Handgepflegtes Kürzel schlägt jede Rechnung – aber nur, wenn es ganz passt.
@@ -2612,7 +2617,9 @@ _renderArchivedSeason: function(lid, y, extraBar) {
         const strafeAm = {};
         (((typeof Engine !== 'undefined' && Engine.archive && Engine.archive.strafen) || {})[y] || []).forEach(s => { if (s.lid === lid && s.art !== 'abzug') strafeAm[s.id] = s; });
         const tName = id => (Engine.teams[id] || GAME_DATA.teams[id] || {}).name || id;
-        const strafeHtml = id => { const s = strafeAm[id]; if (!s) return '';
+        const owL = (this._owIdx() || { byLid: {} }).byLid[lid] || [];
+        const strafeHtml = id => { const s = strafeAm[id];
+            if (!s) return owL.some(o => o.id === id && o.y === y) ? ` <span class="strf-txt ow" title="${this._attr(this._owText(id, sy))}">ohne Wertung${this._OW_GRUND[id + '|' + sy] ? ' – ' + this._OW_GRUND[id + '|' + sy][0] : ''}</span>` : '';
             if (s.art === 'zg') return ' <span class="strf" style="cursor:help">⛔</span>' + this._zgHtml(s, ' – danach ' + (s.tausch ? `die Zweite wird zur Ersten: Platz der ${tName(s.tausch)} in ${this._archLeagueName(s.nach, sy)}`
                 : s.nach ? 'in ' + this._archLeagueName(s.nach, sy) : 'ligalos, Amateurpokal'));
             // „Die Zweite wird zur Ersten“ (Nutzer 08.11.2026): ausdrücklich so benennen – bei der Ersten und bei der Reserve
@@ -2980,6 +2987,90 @@ _ARCH_OST: [['Mecklenburg-Vorpommern', ['rostock', 'schwerin', 'neubrandenburg']
     ['Sachsen(?!-Anhalt)', ['dresden', 'leipzig', 'karlmarxstadt']]],
 // Vorgänger, die NICHT als ligaNachfolger eingetragen sind (eine Liga damals, zwei heute)
 _ARCH_DAMALS_KERN: { '6-25': ['westfalen-verbandsliga'], '6-26': ['westfalen-verbandsliga'] },
+// Saisons OHNE WERTUNG vor dem Sim-Start (Nutzer 26.12.2026, Anlass Rot-Weiss Essen 1993/94): die Tabelle führt den Verein mit 0 Spielen,
+// die Saison zählt als Jahr, sonst nichts. Grund (und sportliche Bilanz) je 'id|Startjahr' aus den Saisonartikeln der deutschen Wikipedia,
+// Stand 26.12.2026; ohne Eintrag steht nur „ohne Wertung“ – keine Gründe raten
+_OW_GRUND: {
+    'rotweissessen_1127|1993': ['Lizenz während der Saison entzogen', '9-11-18, 44:60 Tore; Gegner behielten ihre Ergebnisse'],
+    'hist_fa_traktormirow|1964': ['Rückzug in der Rückrunde (21. Spieltag)'],
+    'hist_fa_chemieboehlenii|1978': ['Rückzug vor Saisonbeginn'],
+    'hist_fa_hummelsbuettlersv|1986': ['Rückzug nach dem 14. Spieltag'],
+    'ksvhessenkassel_994|1997': ['Konkurs in der Winterpause'],
+    'tuerkguecuemuenchen_20|2021': ['Rückzug nach dem 31. Spieltag'],
+    'djksportfreundebadhomburg_1063|1998': ['Rückzug nach dem 16. Spieltag (Finanzen)'],
+    'hist_fa_baesweiler09|1999': ['Rückzug während der Saison'],
+    'hist_fa_harburgertb|2000': ['Rückzug im Dezember 2000'],
+    'greifswalderfc_699|2001': ['Insolvenz'],
+    'bfcdynamo_701|2001': ['Insolvenz'],
+    'bsgstahlriesa_891|2001': ['Insolvenz nach Saisonende'],
+    'eintrachtnorderstedt_480|2002': ['Rückzug vor dem ersten Spieltag'],
+    'hist_fa_rheydtersv|2002': ['Insolvenz, Spielbetrieb nach dem 9. Spieltag eingestellt'],
+    'hist_fa_1fcpforzheim|2003': ['Insolvenz im April 2004'],
+    '1fcschweinfurt05_17|2004': ['Insolvenz im Oktober 2004'],
+    'hist_stahleisenhuettenstadt|2004': ['Insolvenz kurz nach Saisonstart'],
+    'scfortunakoeln_1074|2004': ['Spielbetrieb nach dem 18. Spieltag eingestellt'],
+    'hist_fa_psiyurdumsporkoeln|2005': ['Insolvenz, Spielbetrieb nach dem 18. Spieltag eingestellt'],
+    'hist_fa_svweingarten|2005': ['Insolvenz, Rückzug vor Saisonbeginn'],
+    'hist_fa_fckutzhof|2006': ['Insolvenz, Rückzug vor Saisonbeginn'],
+    'hist_fa_svyesilyurt|2007': ['Rückzug im November 2007'],
+    'ssvulm1846_906|2010': ['Insolvenz im Januar 2011'],
+    'vfbluebeck_638|2012': ['Insolvenz, Rückzug in der Winterpause'],
+    'vfcplauen_837|2014': ['Insolvenz im Januar 2015'],
+    'rotweisserfurt_824|2019': ['Rückzug im Januar 2020 (Zahlungsunfähigkeit)'],
+    'sgwattenscheid09_1210|2019': ['Insolvenzantrag, Rückzug im Herbst 2019'],
+    'kfcuerdingen05_1140|2024': ['Insolvenz, Spielbetrieb im April 2025 eingestellt'],
+    'spvgfrechen20_1083|1998': ['Rückzug während der Saison'],
+    'hist_fa_gfcdueren09|1998': ['Rückzug während der Saison'],
+    'hist_fa_tuslangerwehe|1999': ['Rückzug während der Saison'],
+    'hist_fb_fcbremerhavenii|2000': ['Rückzug nach dem 8. Spieltag'],
+    'hist_fa_ssvkoerrenzig|2000': ['Rückzug während der Saison'],
+    'hist_fa_eschweilersg|2001': ['Rückzug während der Saison'],
+    'hist_fb_svhuelser_nv|2002': ['Rückzug während der Saison'],
+    'hist_fa_tsceuskirchen|2004': ['Rückzug während der Saison'],
+    '1fckleve_1149|2010': ['Rückzug im Dezember 2010'],
+    'hist_fa_vflkirchheimteck|2011': ['Rückzug vor Saisonbeginn (Finanzen)'],
+    'hist_fa_eintrachtnordhorn|2011': ['Insolvenz im Februar 2012'],
+    'tuerkiyemsporberlin_790|2011': ['Insolvenz, Spielbetrieb im Dezember 2011 eingestellt'],
+    'hist_fa_1fcgera03|2011': ['Insolvenz, Rückzug im Februar 2012'],
+    'tsvwulsdorf_463|2012': ['im März 2013 nach drei Nichtantritten ausgeschlossen'],
+    'hist_wk_fcsylt|2012': ['Rückzug nach dem 9. Spieltag'],
+    'hist_wk_fcelmshorn|2014': ['Rückzug im Dezember 2014 (Finanzen)'],
+    'hist_wk_svnzweibruecken|2015': ['Rückzug im Januar 2016'],
+    'hist_fa_schassel|2017': ['Rückzug nach dem 12. Spieltag'],
+    'hist_fa_tsceuskirchen|2018': ['Rückzug vor Saisonbeginn'],
+    'hist_wk_tsvschilksee|2018': ['nach drei Nichtantritten aus der Wertung genommen'],
+    'hist_wk_vfl05hohensteinernstthal|2019': ['Rückzug im Januar 2020'],
+    'vfbmerseburg_897|2021': ['Rückzug in der Winterpause'],
+    'hist_svroechlingvoelklingen|2021': ['Rückzug im Mai 2022 (Spielermangel)'],
+    'bcviktoriagleschpaffendorf_1087|2023': ['Rückzug während der Saison'],
+    'svstraelen_1135|2023': ['Rückzug in der Winterpause'],
+    'cfchertha06_713|2023': ['Insolvenz, Auflösung im Februar 2024'],
+    'tusboevinghausen_1213|2024': ['Insolvenz, Rückzug im März 2025'],
+    'hist_fa_1fclokleipzigii|2003': ['Insolvenz des VfB Leipzig im Februar 2004'],
+    'hist_dresdnersc|2005': ['Insolvenz im April 2006'],
+    'hist_fb_nfvgelbweissgoerlitz|2016': ['Rückzug'],
+    'hist_fb_svolbernhau|2018': ['Rückzug nach dem 9. Spieltag']
+},
+_owText: function(id, jahr) {
+    const g = this._OW_GRUND[id + '|' + jahr];
+    return (g ? g[0] + ' – ' : '') + 'ohne Wertung' + (g && g[1] ? ` (sportlich ${g[1]})` : '');
+},
+// Alle Zeilen ohne gewertete Spiele: {byId, byLid} je [{id, y, jahr, lid}], null solange HistExt gepackt ist. Hat die ganze Tabelle/Staffel
+// keine Zahlen (2. Amateurliga Südwest 1966/67), fehlen nur die Daten – kein Hinweis. Gewertete Covid-Vorrunde = hat Spiele.
+_owIdx: function() {
+    const x = typeof HistExt !== 'undefined' && HistExt.loaded(); if (!x) return null;
+    if (this._owC && this._owC.x === x) return this._owC;
+    const C = this._owC = { x, byId: {}, byLid: {} }, RM = HistExt.remap(), sp = r => r.s + r.u + r.n;
+    const nimm = (y, lid, rows, vr) => rows.forEach(r => {
+        if (sp(r) || !rows.some(q => (q.g || '') === (r.g || '') && sp(q)) || (vr || []).some(v => v.rows.some(q => q.id === r.id && sp(q)))) return;
+        const o = { id: RM[r.id] || r.id, y, jahr: parseInt(y), lid };
+        (C.byId[o.id] = C.byId[o.id] || []).push(o); (C.byLid[lid] = C.byLid[lid] || []).push(o);
+    });
+    ((typeof HISTORY_SEED !== 'undefined' && HISTORY_SEED && HISTORY_SEED.seasons) || []).forEach(s => nimm(s.y, s.lid, s.table || []));
+    for (const lid in x.byLid) x.byLid[lid].forEach(rec => nimm(rec.y, lid, rec.rows, rec.kumS ? null : rec.vr));
+    for (const id in C.byId) C.byId[id].sort((a, b) => a.jahr - b.jahr);
+    return C;
+},
 // Rückzug während der Saison (Engine.RUECKZUG_ART): „zg.“ + sichtbare Zeile, wie gewertet wird (mobil unter dem Namen, .strf-txt)
 _ZG_TEXT: { A: 'zurückgezogen – alle Spiele annulliert', C: 'zurückgezogen – Hinrunde gewertet, Rückrunde gestrichen',
     D: 'zurückgezogen – Spiele bis zum Rückzug gewertet, Rest gestrichen', B: 'zurückgezogen – Restspiele 2:0 für den Gegner gewertet' },
