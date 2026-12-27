@@ -3,7 +3,12 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.249.1 (aktuell) - 26.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.250 (aktuell) - 27.12.2026</div>
+                    <div>&#8226; NEU: Wappen je Saison – 1. und 2. Bundesliga, 3. Liga, Regionalligen, NRW-Liga, DDR-Ligen, DFB-Pokal und FDGB-Pokal zeigen in früheren Saisons das damalige Liga- oder Verbandswappen</div>
+                    <div>&#8226; NEU: Verbandsliga Württemberg mit den Verbandswappen 1951–2005, 2005–2026 und ab 2026, ebenso Südbaden und Berlin samt früheren Ligen</div>
+                    <div>&#8226; FIX: Berlin zeigt das aktuelle Verbandswappen, die Berlin-Liga ihr eigenes Logo</div>
+                    <div>&#8226; FIX: Lange Namen früherer Ligen werden am Handy in der Kopfzeile gekürzt statt abgeschnitten</div>
+                    <div class="font-bold text-slate-400">v0.8.249.1 - 26.12.2026</div>
                     <div>&#8226; FIX: VfR Heilbronn (bis 2003, dann FC Heilbronn) und die Neugründung VfR Heilbronn 96/18 sind getrennte Vereine - die Saison 2024/25 der Verbandsliga Württemberg gehört zum neuen</div>
                     <div>&#8226; NEU: Ligaverlauf nennt bei Neugründungen das Gründungsjahr statt einer nicht erfassten Liga</div>
                     <div class="font-bold text-slate-400">v0.8.249 - 26.12.2026</div>

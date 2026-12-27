@@ -63,9 +63,10 @@ loadLeague: function(lid) {
     this.renderSidebar();
     const histL = this._histLeague(lid);
     const l = Engine.leagues[lid] || histL;
-    const logo = leagueLogo(lid);
-    const vaT = this.viewArchivedSeason, tName = histL && vaT && vaT.lid === lid ? this._histNameIn(histL, parseInt(vaT.y)) : l.name;
-    document.getElementById('league-title').innerHTML = (logo ? `<img src="${logo}">` : '') + `<span class="lt-name">${tName}</span>`;
+    const vaT = this.viewArchivedSeason, hEl = this.viewHistoryOffset !== null && Engine.history[this.viewHistoryOffset];
+    const logo = lid === 'ddr1' && this.tableView === 'fdgbpokal' ? LOGO_PFAD + 'fdgb.png' : leagueLogo(lid, vaT ? vaT.y : histL ? histL.lastYear : hEl ? hEl.year : null);   // Wappen der gezeigten Saison
+    const tName = histL && vaT && vaT.lid === lid ? this._histNameIn(histL, parseInt(vaT.y)) : l.name;
+    document.getElementById('league-title').innerHTML = (logo ? `<img src="${logo}" onload="App._kopfFit && App._kopfFit()">` : '') + `<span class="lt-name">${tName}</span>`;
     if (this._kopfFit) this._kopfFit();   // Handy: Datum bleibt ganz, Liganame kürzt (app/kalender.js)
 
     // Virtuelle Archiv-only-Liga (z.B. DDR-Oberliga): kein Live-Betrieb → immer Archiv-Ansicht.

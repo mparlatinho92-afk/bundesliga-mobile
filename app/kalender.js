@@ -94,7 +94,7 @@ Object.assign(App, {
         if (!sp) return;
         if (!this._kopfFitResize) { this._kopfFitResize = true; window.addEventListener('resize', () => { clearTimeout(this._kopfFitT); this._kopfFitT = setTimeout(() => App._kopfFit(), 120); }); }
         if (sp.dataset.voll == null) sp.dataset.voll = sp.textContent;   // neuer Titel = neues <span>
-        const voll = sp.dataset.voll, lid = this.activeLeague, l = Engine.leagues && Engine.leagues[lid];
+        const voll = sp.dataset.voll, lid = this.activeLeague, l = (Engine.leagues && Engine.leagues[lid]) || this._histLeague(lid);
         const stufen = [voll];
         if (l && l.name === voll) stufen.push(this._nameMittel(lid), this._nameKurz(lid));
         if (c) c.classList.remove('kal-eng');

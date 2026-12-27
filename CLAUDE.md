@@ -33,6 +33,7 @@ Neues Fachwissen kommt nach `docs/THEMA.md`, hier nur eine Zeile mit der Kurzreg
 | Deutsche Amateurmeisterschaft | `docs/AMATEURMEISTERSCHAFT.md` | Pokal-Kette mit `--amateur`; „Am.“ = Reserve; Teilnehmerliste ist Instanz für Reserve; Rückspiel-Fettung = Tagessieger; `amateur_dm_test.cjs` |
 | Punktabzug, Verzicht, Zwangsabstieg, Rückzug | `docs/STRAFEN_RUECKZUG.md` | Werte gemessen, nicht geschätzt; fest je Spielstand+Verein+Saison; Zwangsabsteiger zählt als Absteiger seiner Liga; `strafen_check.cjs` + Drift vor/nach |
 | Patch-Skripte | `docs/PATCHSKRIPTE.md` | `\\` überlebt die Bash-Zeile nicht (auch kein Heredoc) → Skript mit dem Write-Tool anlegen; alle Ersetzungen einmal am Schluss schreiben; Anker aus der Datei kopieren |
+| Liga-/Verbandswappen je Saison | `docs/LIGAWAPPEN.md` | `LEAGUE_LOGOS_ZEIT` in `app/core.js`; nur Wappen mit belegtem Wechseljahr; dunkles Design und Handy ansehen |
 | manage-v, drei Stände | `docs/MANAGE_V_ARCHIV.md` | kein `archive/`, die drei neuesten `bundesliga-v*.html` bleiben |
 | Fix-Liste ↔ Google Sheet | `docs/fixes-sync/KONZEPT.md` | s. unten |
 

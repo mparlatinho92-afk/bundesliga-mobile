@@ -23,7 +23,33 @@ const LEAGUE_LOGOS = {
     '7-8':'berlin.png','7-9':'berlin.png',
     '8-1':'suedwestdeutscher_fussballverband.png','8-2':'suedwestdeutscher_fussballverband.png','8-3':'suedwestdeutscher_fussballverband.png','8-4':'suedwestdeutscher_fussballverband.png'
 };
-const leagueLogo = id => { const f = LEAGUE_LOGOS[id]; return f ? `Wappen/Ligen, Verbände und Pokale/${f}` : null; };
+// Liga- und Verbandswappen je Saison (Nutzer 26./27.12.2026; Quellen und offene Punkte: docs/LIGAWAPPEN.md). [letzte Saison (Startjahr), Datei];
+// null = bewusst keins. Ohne eigenes Ligalogo steht das damalige Verbandswappen. Saisons danach: LEAGUE_LOGOS.
+const _LZ_DFB = [[1994, 'dfb_1945.png'], [2002, 'dfb_1995.png'], [2007, 'dfb_2003.png'], [2015, 'dfb_2008.png']];
+const _LZ_RL = [_LZ_DFB[0], _LZ_DFB[1], [2011, 'regionalliga_1994.png']];   // das Logo enthält das DFB-Emblem von 2003
+const _LZ_WFV = [[2004, 'wuerttemberg_1951.png'], [2025, 'wuerttemberg.png'], [Infinity, 'wuerttemberg_2026.png']];
+const _LZ_SBFV = [[2016, 'suedbaden_alt.png']], _LZ_BFV = [[2022, 'berlin.png'], [Infinity, 'berlin_2023.png']];
+const LEAGUE_LOGOS_ZEIT = {
+    '1': [[1994, 'dfb_1945.png'], [1995, 'dfb_1995.png'], [2001, 'bundesliga_1996.png'], [2009, 'bundesliga_2002.png'], [2011, 'bundesliga_2010.png'], [2012, 'bundesliga_2012.png'], [2016, 'bundesliga_2010.png']],
+    '2': [[1994, 'dfb_1945.png'], [2000, 'dfb_1995.png']],   // ab 2001 Ligaverband; Logo 2001–2017 nicht gefunden → heutiges
+    '3': [[2013, '3_liga_2008.png'], [2016, '3_liga_2014.png'], [2017, '3_liga_2017.png'], [2018, '3_liga_2014.png']],
+    '4-1': [[2011, 'regionalliga_1994.png'], [2022, 'regionalliga_suedwest_2012.png']], '4-2': _LZ_RL, '4-3': _LZ_RL, '4-4': _LZ_RL, 'h4-sued-regionalliga': _LZ_RL,
+    'h3-nord-regionalliga': _LZ_RL, 'h3-nordost-regionalliga': _LZ_RL, 'h3-sued-regionalliga': _LZ_RL, 'h3-westsuedwest-regionalliga': _LZ_RL,
+    '5-2': [[2016, null]], 'h5-nrw-oberliga': [[2011, 'nrw_liga.png']],
+    '6-5': _LZ_SBFV, '6-6': _LZ_WFV, '6-21': [[2007, 'berlin.png'], [Infinity, 'berlin_liga.png']], '7-8': _LZ_BFV, '7-9': _LZ_BFV,
+    'ddr1': [[1957, null], [1990, 'ddr_dfv.png']]
+};
+// Vorgänger-IDs (app/history_ext.js) mit denselben Wappen; h3d-…-landesliga/-verbandsliga 1990/91 gehören schon den neuen Landesverbänden
+const _LZ_VOR = [[/^h\d-suedbaden-/, _LZ_SBFV], [/^h\d-(nord|)wuerttemberg-|^h3-schwarzwaldbodensee-/, _LZ_WFV], [/^h\d-berlin-(amateur|ober|verbands)liga/, _LZ_BFV], [/^h2d-|^h3d-.*-bezirksliga$/, LEAGUE_LOGOS_ZEIT.ddr1]];
+const LOGO_PFAD = 'Wappen/Ligen, Verbände und Pokale/';
+// saison = '2004/05' oder 2004; ohne Angabe die laufende Saison
+const leagueLogo = (id, saison) => {
+    const z = LEAGUE_LOGOS_ZEIT[id] || (_LZ_VOR.find(e => e[0].test(id)) || [])[1], y = z && parseInt(saison || Engine.getFormattedSeason());
+    const e = z && z.find(e => y <= e[0]), f = e ? e[1] : LEAGUE_LOGOS[id];
+    return f ? LOGO_PFAD + f : null;
+};
+// DFB-Pokal: bis 2015/16 das damalige DFB-Wappen, danach das Pokal-Logo (dessen erstes Jahr ist nicht belegt)
+const pokalLogo = saison => { const e = saison && _LZ_DFB.find(e => parseInt(saison) <= e[0]); return e ? LOGO_PFAD + e[1] : DFB_POKAL_BASE64; };
 document.addEventListener('DOMContentLoaded', () => {
     const el = document.getElementById('btn-changelog');
     if (el) el.textContent = '📋 v' + VERSION;

@@ -1,4 +1,10 @@
-﻿## v0.8.249.1 (26.12.2026)
+﻿## v0.8.250 (27.12.2026)
+- NEU: Wappen je Saison – 1. und 2. Bundesliga, 3. Liga, Regionalligen, NRW-Liga, DDR-Ligen, DFB-Pokal und FDGB-Pokal zeigen in früheren Saisons das damalige Liga- oder Verbandswappen
+- NEU: Verbandsliga Württemberg mit den Verbandswappen 1951–2005, 2005–2026 und ab 2026, ebenso Südbaden und Berlin samt früheren Ligen
+- FIX: Berlin zeigt das aktuelle Verbandswappen, die Berlin-Liga ihr eigenes Logo
+- FIX: Lange Namen früherer Ligen werden am Handy in der Kopfzeile gekürzt statt abgeschnitten
+
+## v0.8.249.1 (26.12.2026)
 - FIX: VfR Heilbronn (bis 2003, dann FC Heilbronn) und die Neugründung VfR Heilbronn 96/18 sind getrennte Vereine - die Saison 2024/25 der Verbandsliga Württemberg gehört zum neuen
 - NEU: Ligaverlauf nennt bei Neugründungen das Gründungsjahr statt einer nicht erfassten Liga
 
@@ -2330,6 +2336,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

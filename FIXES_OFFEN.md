@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.249, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.248).
+**Abgeglichen gegen:** v0.8.249.1, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.249).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -28,8 +28,6 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ Stärkeverlauf eines Vereins einsehbar
 - ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/
 - ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen. Wetterbedingt zieht sich durch das Land, niedrige Ligen eher als die Profi-Ligen, Norden eher als Süden. Regionalbedingt, z. B. Südwestdeutschland an KW 43 Wochenenede stärker gefährdet, Hessen mittelgefährdet, Norden gar nicht (Bereich: Aus dem Sheet – ungeprüft; im Sheet geändert, Original steht weiter in der Liste)
-- ✚ die Verbandsliga Württemberg bekommt je nach Saison das korrekte Wappen des Verbandes https://de.wikipedia.org/wiki/Württembergischer_Fußballverband
-- ✚ 2024 2025 Verbandsliga Württemberg VfR Heilbronn
 
 ---
 
@@ -52,6 +50,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - zurückgezogene Mannschaften und aufgelöste Vereine: nur aus Sim rausschmeißen, wenn die Chronik solide vorhanden ist. Denn Legenden bleiben in Erinnerung! (aus dem Sheet)
 
 ### Historische Daten
+- Historische Wappen, Rest (27.12.2026, docs/LIGAWAPPEN.md): Logo der 2. Bundesliga 2001/02–2016/17 nicht gefunden (zeigt das heutige) · Sachsen-Anhalt und Thüringen: altes Wappen bekannt, Wechseljahr nicht belegt · übrige Landesverbände ohne älteren Fund, ihre früheren Ligen zeigen kein Wappen
 - Verbandsliga Westfalen 1994–2007 (Ebene 5, zwei Staffeln, heute Westfalenliga 1/2) fehlt in den historischen Daten – Archiv der Westfalenliga zeigt dort keine Tabelle (Befund 07.11.2026)
 - Ligaverlauf: die „ungespült"-Prüfung kann mit 12 Saisons nicht durchfallen, echte Gegenprobe braucht mehr als 50 Saisons
 
@@ -109,6 +108,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| die Verbandsliga Württemberg bekommt je nach Saison das korrekte Wappen des Verbandes https://de.wikipedia.org/wiki/Württembergischer_Fußballverband | v0.8.250, 27.12.2026: 1951–2005, 2005–2026, ab 2026; auf Wunsch auch andere Liga- und Verbandswappen je Saison (Bundesligen, 3. Liga, Regionalligen, NRW-Liga, DDR, DFB- und FDGB-Pokal, Südbaden, Berlin) |
+| 2024 2025 Verbandsliga Württemberg VfR Heilbronn | v0.8.249.1, 26.12.2026: alter VfR (2003 im FC Heilbronn aufgegangen) und Neugründung VfR Heilbronn 96/18 (2018) sind getrennte Vereine, 2024/25 gehört zum neuen (Nutzer: „taucht auf obwohl es nicht mehr unter diesem Namen existieren darf“). Hinweis in beiden Steckbriefen |
 | Live-Konferenz: „Abbrechen“ verbuchte die Ergebnisse wie „Sofort durchrechnen“ (Nutzer 26.12.2026: „abbrechen soll einfach ignorieren was im action-modus gerade passiert ist“) | v0.8.249, 26.12.2026: confVerwerfen verwirft, erst „Fertig“ bucht und speichert, keine Rückfrage mehr. Prüfung konferenz_abbrechen_check.mjs --selbsttest |
 | Alle Relegationsspiele/Sonder-Relegationen und Aufstiegsrunden sind Teil des Action-Modus und des Rundenbasierten Kalenders der betroffenen Ligen | v0.8.248, 26.12.2026: eigene Tage in allen vier Tiefen (_koTage), Relegation/Aufstiegsspiele bei einer gewählten beteiligten Liga, Sonder-Relegation mit eigenem Kästchen, Termine in der Kalenderzeile der beteiligten Ligen. v0.8.249: auch alle Runden des Amateurpokals, Halbzeit und Live-Konferenz ab dem Achtelfinale. Prüfung action_ko_check.cjs, action_amateur_check.cjs |
 | Klick auf „Saison“ mitten im Action-Spieltag verlor dessen offene Partien (Befund 26.12.2026) | v0.8.248, 26.12.2026: simulateFullSeason spielt den Spieltag erst zu Ende. Prüfung action_ko_check.cjs --kaputt-saison |
