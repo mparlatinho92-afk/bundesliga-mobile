@@ -5,7 +5,7 @@
 //   node .claude/skills/run/sb_strafen_check.mjs [port] [saisons]
 import { chromium } from 'playwright';
 const a = process.argv.slice(2), PORT = a[0] || 3334, N = +(a[1] || 8);
-const WORT = { zg: 'Rückzug', zwang: 'Zwangsabstieg', verzicht: 'Verzicht', sperre: 'Aufstiegsverbot', platz: 'Platz an Erste' };
+const WORT = { zg: 'Rückzug', zwang: 'Zwangsabstieg', verzicht: 'Verzicht', sperre: 'Aufstiegsverbot', platz: 'Platz an ', erste: 'Platz der ', weicht: 'weicht der Ersten' };
 const befund = [], browser = await chromium.launch();
 for (const [geraet, opt] of [['desktop', { viewport: { width: 1400, height: 900 } }],
                              ['handy', { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2.6 }]]) {
@@ -27,20 +27,25 @@ for (const [geraet, opt] of [['desktop', { viewport: { width: 1400, height: 900 
     const jeArt = {}; fall.forEach(f => jeArt[f.art] = (jeArt[f.art] || 0) + 1);
     console.log(`${geraet}: Fälle ${fall.length} ${JSON.stringify(jeArt)}`);
     for (const art of ['zg', 'verzicht', 'sperre']) if ((jeArt[art] || 0) < 3) befund.push(`${geraet}: nur ${jeArt[art] || 0} Fälle „${art}“ – keine Aussage, mehr Saisons`);
-    const proVerein = {}; fall.forEach(f => (proVerein[f.id] = proVerein[f.id] || []).push(f));
+    // je Verein und Saison zählt der letzte Vermerk
+    const letzte = new Map(fall.map(f => [f.id + '|' + f.y, f]));
+    const proVerein = {}; [...letzte.values()].forEach(f => (proVerein[f.id] = proVerein[f.id] || []).push(f));
     let geprueft = 0;
     for (const [id, fs] of Object.entries(proVerein)) {
         await page.evaluate(id => App.showSteckbrief(id), id); await page.waitForTimeout(150);
         const zeilen = await page.evaluate(() => {
             const list = document.getElementById('sb-hist-list'); if (!list) return null;
             return { lw: list.clientWidth, z: [...list.children].filter(d => d.querySelector('span')).map(d => ({ y: d.firstElementChild.textContent.trim(),
-                s: (d.querySelector('.sb-strf') || {}).textContent || '', w: d.scrollWidth, aktuell: /Laufende/.test(d.getAttribute('title') || '') })) };
+                s: (d.querySelector('.sb-strf') || {}).textContent || '', liga: d.children[1].children[1].textContent,
+                // Vermerk darf den Liganamen nicht verdrängen: gleiche Breite für den Namen wie ohne Vermerk
+                eng: (() => { const v = d.querySelector('.sb-strf'), n = d.children[1].children[1]; if (!v) return false; const w = n.clientWidth; v.style.display = 'none'; const o = n.clientWidth; v.style.display = ''; return w < o; })(), w: d.scrollWidth, aktuell: /Laufende/.test(d.getAttribute('title') || '') })) };
         });
         if (!zeilen) { befund.push(`${geraet} ${id}: keine Saisonhistorie`); continue; }
         for (const f of fs) {
             const z = f.y ? zeilen.z.find(x => x.y === f.y) : zeilen.z.find(x => x.aktuell);
             if (!z) { befund.push(`${geraet} ${id} ${f.y || 'laufend'}: Zeile fehlt auf Seite 1`); continue; }
             geprueft++;
+            if (z.eng) befund.push(`${geraet} ${id} ${f.y || 'laufend'}: „${z.s}“ schneidet „${z.liga}“ ab`);
             if (!z.s.includes(WORT[f.art])) befund.push(`${geraet} ${id} ${f.y || 'laufend'}: „${z.s}“ statt „${WORT[f.art]}“`);
         }
         const soll = new Set(fs.map(f => f.y || '__akt'));

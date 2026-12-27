@@ -16,7 +16,7 @@ const neu = await p.evaluate(id => ({ t: document.getElementById('sb-staerke').i
 ok(!neu.svg && neu.t.includes('Jetzt ' + neu.s) && /aufgezeichnet/.test(neu.t), 'neuer Spielstand: Wert und Hinweis, keine Linie');
 // 14 Saisons; die Stärke wird unabhängig davon VOR dem Saisonwechsel mitgeschrieben
 const soll = await p.evaluate(() => { const o = []; Engine.fastMode = true;
-    for (let i = 0; i < 14; i++) { Engine.simulateFullSeason(); const m = {}, l = {}; Object.values(Engine.teams).forEach(t => { if (t.leagueId) { m[t.id] = [t.strength, t.leagueId]; (l[t.leagueId] = l[t.leagueId] || []).push(t.strength); } });
+    for (let i = 0; i < 14; i++) { Engine.simulateFullSeason(); const m = {}, l = {}, ss = Engine._saisonStaerke(); Object.values(Engine.teams).forEach(t => { if (t.leagueId) { m[t.id] = [ss[t.id] ?? t.strength, t.leagueId]; (l[t.leagueId] = l[t.leagueId] || []).push(ss[t.id] ?? t.strength); } });
         for (const id in m) { const x = l[m[id][1]]; m[id][1] = x.reduce((a, c) => a + c, 0) / x.length; } o.push(m); Engine.processSeasonTransition(); }
     Engine.fastMode = false; Engine._archiveDirty = true; Engine.saveGame(); return o; });
 await p.evaluate(async () => { Engine.saveAbschluss(); await Engine._archivSchreibt; }); await p.waitForTimeout(2500);
