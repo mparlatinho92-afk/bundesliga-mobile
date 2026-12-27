@@ -1,4 +1,12 @@
-﻿## v0.8.252 (27.12.2026)
+﻿## v0.8.253 (27.12.2026)
+- NEU: Zweite und dritte Mannschaften halten ihr Niveau besser, ihr Kader schwankt während der Saison
+- NEU: Tabelle zeigt die aktuelle Stärke, der Stärkeverlauf den Saisonschnitt
+- NEU: Die Erste steht nie mehr unter der Zweiten – fällt sie in den Amateurpokal, übernimmt sie deren Platz (auch Zweite und Dritte)
+- NEU: Platztausch steht in der Ligatabelle, in der Saisonhistorie und im Saisonwechsel-Bericht
+- FIX: Pfeile bei Zwangsabstieg und Rückkehr aus dem Amateurpokal
+- FIX: Zwangsabstieg, Rückzug und Verzicht verdecken in der Saisonhistorie nicht mehr den Liganamen
+
+## v0.8.252 (27.12.2026)
 - NEU: Alle Wappen verlustfrei als WebP, der Download sinkt von 34 auf rund 13 MB
 - NEU: Liga-, Verbands- und Pokalwappen stecken in der Spieldatei und sind auch ohne Internet da
 - FIX: Hinweistexte im Platzierungsdiagramm zeigten den Seitentitel statt Verein und Platz
@@ -2349,6 +2357,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

@@ -47,6 +47,19 @@ Unter 3 Fällen ist eine Zahl keine Aussage – dort Nachbarwert bzw. kleiner Re
 - **Zweite weicht der Ersten** (Nutzer 26.12.2026): steigt eine Erste in eine Liga fester Größe ab (min = max: 3. Liga, NOFV-Oberligen), in der ihre
   Zweite spielt, plant Phase 2 die Zweite als `down_reserve` ein (Strafe `weicht`, `fuer`). Der Schrumpf-Schutz lässt dafür den bestplatzierten
   sportlichen Absteiger drin. Sonst bleibt es bei 5b (Reserve-Cascade), das Band gleicht aus. Prüfung: `tools/reserve_weicht_check.cjs`.
+- **Zwangsabsteiger auf einem Aufstiegsplatz** (Nutzer 27.12.2026, `_zwangBekannt`): ab der Meldung ▼ mit seinem Ziel statt ▲, der Nächste
+  bekommt das ▲. `_ebeneNaechsteSaison` rechnet Zwangsabsteiger auf ihrer Zielebene, daher ist auch ihre Zweite rechtzeitig gesperrt
+  – in Anzeige UND Saisonwechsel; vorher stieg sie auf, wurde zurückgestuft und der Platz verfiel. Falsche ▲ an Zweiten: 33 in 548
+  Saisons → 3 in 352. Dazu zählt eine ligalose Erste, die über den Amateurpokal zurückkehrt, auf ihrer neuen Ebene (`_pokalLiga`,
+  Internationale 1980: gleiche Ebene in der Nachbarstaffel bleibt erlaubt). Rest: Liga-Schutz (≤ 8 Vereine, betrifft alle) und Überhang-Absteiger, beide vorab nicht sicher. Prüfung
+  `.claude/skills/run/zwang_pfeil_check.mjs`.
+- **Die Erste nie tiefer als die Zweite** (Nutzer 27.12.2026, `_ersteVorZweite`, alle Vereine): auch nach sportlichem Abstieg in den
+  Amateurpokal übernimmt die höhere Mannschaft den Platz der höchsten tieferen (I→II, II→III), die wird ligalos (steht
+  die höhere in einer tieferen Liga, tauschen beide: Werder II/III); ein Reserveteam kommt
+  nicht vor ihr zurück. Gleiche Ebene in der Bodenliga bleibt möglich. Prüfung `tools/nachbarstaffel_test.cjs`, `reserve_rueckhalt_check.cjs`.
+- **Platztausch sichtbar** (Nutzer 27.12.2026): beide Seiten in `archive.strafen` – `platz` (gibt ab, `fuer`, `nach`) und `erste` (übernimmt,
+  `tausch`, `nach`; bei Zwangsabstieg/Rückzug stattdessen `tausch`/`nach` am vorhandenen Eintrag). Zeile über der Ligatabelle der Saison
+  (`_tauschZeilen`, beide Ligen, beide Archivansichten), Zeichen am Namen, Saisonhistorie, Saisonwechsel-Bericht. Prüfung `platztausch_check.mjs`.
 - **Ewige Tabelle**: Fußzeile „Anmerkungen“ mit Punktabzügen und Rückzügen (wie echte Ewige Tabellen).
 - **Wann ein Sonder-Abstieg feststeht** (Nutzer 14.11.2026: „realistisch machen“; gezählt, nicht geschätzt: `docs/rueckzug_messung/zwangsabstieg_gruende.md`,
   92 Wikipedia-Saisonartikel 3. Liga/RL 2008–2026, `tools/zwangsabstieg_gruende.cjs`): `ZWANG_ART` – Ebene 3 Insolvenz 15 % (bei 25–85 % der

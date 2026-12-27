@@ -15,7 +15,7 @@ global.LZString = { compressToUTF16: s => s, decompressFromUTF16: s => s };
 ['game_data.js', 'app/history_data.js', 'game_engine.js'].forEach(f =>
     (0, eval)(fs.readFileSync(ROOT + f, 'utf8').replace(/^const /gm, 'var ')));
 Engine.log = () => {};
-if (SELBST) Engine._nachbarStaffelRegel = () => {};
+if (SELBST) Engine._nachbarStaffelRegel = Engine._ersteVorZweite = () => {};
 
 const II = 'fcinternationale1980ii_792', I = 'fcinternationale1980_806';
 const befunde = [];
@@ -73,6 +73,13 @@ pruefe(Engine._darfAufsteigen(Engine.teams[II], 6) === false, '_darfAufsteigen: 
 Engine.teams[I].leagueId = '7-8';
 pruefe(Engine._darfAufsteigen(Engine.teams[II], 7) === true, '_darfAufsteigen: Landesliga neben der Ersten erlaubt');
 pruefe(Engine._darfAufsteigen(Engine.teams[II], 6) === false, '_darfAufsteigen: nie über die Erste');
+
+// e) Die Erste nie tiefer als die Zweite (Nutzer 27.12.2026): fällt sie in den Amateurpokal, übernimmt sie den Platz der Zweiten
+Engine.teams[I].leagueId = null; Engine.teams[II].leagueId = '7-9';
+Engine._ersteVorZweite();
+pruefe(Engine.teams[I].leagueId === '7-9' && !Engine.teams[II].leagueId, 'Erste ligalos: übernimmt den Platz der Zweiten, die Zweite wird ligalos');
+Engine.teams[I].leagueId = null; Engine.teams[II].leagueId = null;
+pruefe(SELBST || Engine._darfAufsteigen(Engine.teams[II], 7, () => 0) === false, '_darfAufsteigen: beide ligalos, die Zweite kehrt nicht vor der Ersten zurück');
 
 console.log(befunde.length ? `\nBEFUND (${befunde.length})` : '\nOK');
 process.exit(befunde.length ? 1 : 0);

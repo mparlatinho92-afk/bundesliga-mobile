@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.251, Prüfdatum **2026-12-27** (vorher 2026-12-27 @ v0.8.250.1).
+**Abgeglichen gegen:** v0.8.252, Prüfdatum **2026-12-27** (vorher 2026-12-27 @ v0.8.251).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -20,7 +20,6 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar / Entscheidung 
 
 Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
 
-- ✚ Anregungen aus diesem Fremd-Projekt: Schwerpunkt: Speicherplatz https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e
 - ✚ später im Spiel selbst, aber erst mal wir beim Coden: alle Ligen durchgehen, ob es noch weitere Relegationen und Aufstiegsrunden gibt.
 - ✚ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen
 - ✚ Reservemannschaften sollen nicht zu weit abdriften - in echt haben sie ja ein höheres Budget. Analysiere die Daten
@@ -99,6 +98,11 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - Build in der Cloud: zurückgestellt am 04.10.2026 („es eilt nicht"), Abwägung in `docs/BUILD_IN_DER_CLOUD.md`
 - Spielstand-Isolation Stufe 2 (Stempellauf über ~43.000 IndexedDB-Zeilen) nur bei Befund: doppelte `champions`-Einträge je Liga und Saison
 - Browser-Handouts P3: Stadien für 7 Vereine – Stand 01.11.2026: 6 haben weiterhin kein Stadion in game_data (venues leer: Sportfreunde Hamborn 07, HEBC Hamburg, ETSV Hamburg, SVGO Bremen, CFC Hertha 06, SV Wermelskirchen; „HNT“ nicht eindeutig zugeordnet) – ohne Stadion fehlt ihnen die Vereinsgröße aus der Kapazität. Dazu 4 Entscheidungen (Stand unklar)
+- Mehr Ligen als Erweiterung (nur Konzept, Nutzer 27.12.2026)
+  - Was möglich wäre (Hochrechnung nach v0.8.252, neue Wappen als WebP): Spieldatei heute 24,1 MB, Download 13,6 MB. Wieder so groß wie vor WebP (50,8 MB, Download rund 34 MB) = 2.550–2.850 neue Vereine in rund 190–210 Ligen: Ebene 7 komplett, Ebene 8 etwa zur Hälfte. Variante 90 MB (Download rund 64 MB) = 6.300–7.000 Vereine in rund 455–505 Ligen: Ebene 7 und 8 komplett, Ebene 9 etwa zu einem Drittel
+  - Vorschlag, falls es dazu kommt: zuerst nur Ebene 7 komplett – 85 neue Ligen, gut 900 neue Vereine, Spieldatei etwa 33 MB, Download etwa 20 MB
+  - Grundlage: europlan-online.de 2026/27, 1.928 Männerligen (Ebene 7: 94, 8: 239, 9: 436, 10: 598, 11: 407; ohne Frauen-, Jugend- und Reserveligen), davon im Spiel Ebene 7: 9 und Ebene 8: 4. Stichprobe 14–16 Ligen je Ebene: knapp 17 Vereine je Liga, zweite Mannschaften 11 % (Ebene 7/8) und 21 % (Ebene 9), diese ohne eigenes Wappen gerechnet. Je Verein 9–10 KB Wappen + 0,6 KB Daten (Schätzung). Annahme: die 320 ligalosen Vereine gehören zu Ebene 7. Genauigkeit etwa ±10 %
+  - Grenzen: GitHub erlaubt 100 MB je Datei (alle Ligen bräuchten 200–220 MB) · Spielstand der letzten 50 Saisons wächst mit der Vereinszahl, bei 90 MB sieben- bis achtmal so groß und nahe am Browserlimit · Rechenzeit je Saison, vor allem am Handy (nicht gemessen) · größter Aufwand: Wappen, Stadien, Koordinaten und Gebiete beschaffen und prüfen
 
 ---
 
@@ -106,6 +110,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Anregungen aus diesem Fremd-Projekt: Schwerpunkt: Speicherplatz https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e | v0.8.252, 27.12.2026: Chat gelesen (Rennspiel in 603 KB ohne eingebettete Bilder). Übertragen: alle Wappen verlustfrei als WebP, Download 33,9 → 13,6 MB; Liga- und Verbandswappen eingebettet, damit auch offline da. tools/wappen_webp.py |
 | Stärkeverlauf eines Vereins einsehbar | v0.8.251, 27.12.2026: Abschnitt im Steckbrief mit Linie, Ligaschnitt, Höchst- und Tiefstwert. Werte werden erst ab dieser Version je Saison gespeichert, frühere Saisons bleiben leer statt geschätzt; staerkeverlauf_check.mjs |
 | Regionen-Tags im Vereins-Steckbrief. Ergänzung sämtlicher Logos | v0.8.251, 27.12.2026: alle 21 Landesverbände mit Wappen, auch im Kopf der Vereinsliste einer Region; verbandslogo_check.mjs |
 | Historische DFB-Pokal-Saisons waren nur über Umwege aufrufbar (Nutzer 27.12.2026) | v0.8.250.1, 27.12.2026: << >> und Saisonauswahl führen durchgehend bis 1935, Kopfzeile zeigt die alte Saison, Zurück-Geste findet sie wieder; pokal_hist_check.mjs |

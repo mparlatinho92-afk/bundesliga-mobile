@@ -964,7 +964,7 @@ Object.assign(App, {
         id: m._teamId, name: gd.name, thumb: gd.thumb,
         leagueId: lid, ligaName: lg?.name || '– ohne Liga –',
         level: lg?.level || 99,
-        strength: Math.round(eng?.[m._teamId]?.strength || 0)
+        strength: Engine.staerkeJetzt(eng?.[m._teamId]) || 0
       });
     }
     return out;

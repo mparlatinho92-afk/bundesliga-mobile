@@ -160,7 +160,7 @@ _pyrBaue: function(y, cur, nxt, prv, regel) {
             rr.forEach((r, i) => {
                 let zo = '';
                 if (z) {
-                    zo = aufZ[r.id] === 'fix' ? 'up' : aufZ[r.id] === 'var' ? 'rel' : i >= n - z.fixDown ? 'down' : i >= n - z.fixDown - z.varDown ? 'reld' : '';
+                    zo = aufZ[r.id] === 'fix' ? 'up' : aufZ[r.id] === 'var' ? 'rel' : aufZ[r.id] === 'zwang' ? 'down' : i >= n - z.fixDown ? 'down' : i >= n - z.fixDown - z.varDown ? 'reld' : '';
                 } else if (hatNext) {
                     const w = woN[r.id];
                     const wl = w ? lvlIn(nxt, w.lid, sy + 1) : null;   // ohne Folgeliga: Abstieg (unten)

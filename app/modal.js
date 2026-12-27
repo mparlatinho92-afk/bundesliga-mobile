@@ -3,7 +3,14 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.252 (aktuell) - 27.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.253 (aktuell) - 27.12.2026</div>
+                    <div>&#8226; NEU: Zweite und dritte Mannschaften halten ihr Niveau besser, ihr Kader schwankt während der Saison</div>
+                    <div>&#8226; NEU: Tabelle zeigt die aktuelle Stärke, der Stärkeverlauf den Saisonschnitt</div>
+                    <div>&#8226; NEU: Die Erste steht nie mehr unter der Zweiten – fällt sie in den Amateurpokal, übernimmt sie deren Platz (auch Zweite und Dritte)</div>
+                    <div>&#8226; NEU: Platztausch steht in der Ligatabelle, in der Saisonhistorie und im Saisonwechsel-Bericht</div>
+                    <div>&#8226; FIX: Pfeile bei Zwangsabstieg und Rückkehr aus dem Amateurpokal</div>
+                    <div>&#8226; FIX: Zwangsabstieg, Rückzug und Verzicht verdecken in der Saisonhistorie nicht mehr den Liganamen</div>
+                    <div class="font-bold text-slate-400">v0.8.252 - 27.12.2026</div>
                     <div>&#8226; NEU: Alle Wappen verlustfrei als WebP, der Download sinkt von 34 auf rund 13 MB</div>
                     <div>&#8226; NEU: Liga-, Verbands- und Pokalwappen stecken in der Spieldatei und sind auch ohne Internet da</div>
                     <div>&#8226; FIX: Hinweistexte im Platzierungsdiagramm zeigten den Seitentitel statt Verein und Platz</div>
@@ -2405,7 +2412,7 @@ showRegionClubs: function(regionStr, sort) {
         const lg  = lid ? GAME_DATA.leagues[lid] : null;
         teams.push({ id: t.id, name: t.name, thumb: eng?.[t.id]?.thumb || t.thumb,
             leagueId: lid, ligaName: lg?.name || '– ohne Liga –',
-            level: lg?.level || 99, strength: Math.round(eng?.[t.id]?.strength || 0) });
+            level: lg?.level || 99, strength: Engine.staerkeJetzt(eng?.[t.id]) || 0 });
     }
     teams.sort((a, b) => byLiga
         ? (a.level - b.level || a.ligaName.localeCompare(b.ligaName, 'de') || b.strength - a.strength || a.name.localeCompare(b.name, 'de'))
@@ -2750,7 +2757,7 @@ _sbBadges: function(rowsAsc, teamId, seasonDone, rel) {
         // der Saison; laufende Saison: Rückzug steht bis zum Saisonwechsel am Verein (t.zg)
         const S = (typeof Engine !== 'undefined' && Engine.archive && Engine.archive.strafen) || {};
         const s = r.isCurrent ? (typeof Engine !== 'undefined' && Engine.teams[teamId] && Engine.teams[teamId].zg ? { art: 'zg' } : null)
-            : (S[r.year] || []).find(x => x.id === teamId && x.art !== 'abzug')
+            : (S[r.year] || []).filter(x => x.id === teamId && x.art !== 'abzug').pop()   // der letzte Vermerk zählt, wie in der Ligatabelle
                 || (r.leagueId && this._histRaus ? this._histRaus(teamId, r.leagueId, parseInt(r.year)) : null);   // vor dem Sim-Start aus den Tabellen
         // Saison ohne Wertung (Nutzer 26.12.2026) geht vor „Rückzug“/„verschwunden“ aus den Tabellen: sie erklärt den Fall
         const ow = !r.isCurrent && this._owIdx && ((this._owIdx() || { byId: {} }).byId[teamId] || []).find(o => o.jahr === jahr && o.lid === r.leagueId);
@@ -2767,11 +2774,21 @@ _SB_STRAFE: { ow: ['⊘', 'o. W.', 'Saison ohne gewertete Spiele', 'var(--c-fix-
               verzicht: ['✋', 'Verzicht', 'Aufstiegsverzicht (Geld, Stadion oder Lizenz)', 'var(--muted)'],
               sperre: ['🔒', 'Aufstiegsverbot', 'kein Aufstiegsrecht – Reserve darf nicht neben oder über die erste Mannschaft', 'var(--muted)'],
               weicht: ['↘', 'weicht der Ersten', 'musste absteigen, weil die erste Mannschaft in diese Liga kam', 'var(--c-fix-down)'],
-              platz: ['⇄', 'Platz an Erste', 'Platz an die erste Mannschaft abgegeben (die Zweite wird zur Ersten)', 'var(--c-fix-down)'] },
+              platz: ['⇄', 'Platz an Erste', 'Platz an die erste Mannschaft abgegeben (die Zweite wird zur Ersten)', 'var(--c-fix-down)'],
+              erste: ['⇄', 'Platz der Zweiten', 'Platz der tieferen Mannschaft übernommen', 'var(--c-fix-down)'] },
 _sbStrafeHtml: function(s) {
     const d = s && this._SB_STRAFE[s.art]; if (!d) return '';
-    const lang = s.tip ? this._attr(s.tip) : s.art === 'zwang' && s.tausch ? 'Zwangsabstieg – die Zweite wird zur Ersten' : d[2];
-    return `<span class="sb-strf" title="${lang}" style="flex:0 0 auto;font-size:10px;color:${d[3]};white-space:nowrap">${d[0]} ${d[1]}</span>`;
+    if (s.art === 'platz' || s.tausch) return '';   // eigene Zeile, s. _sbTauschHtml
+    return `<span class="sb-strf" title="${s.tip ? this._attr(s.tip) : d[2]}" style="grid-row:2;grid-column:2/-1;font-size:10px;line-height:1.3;color:${d[3]};padding-left:11px">${d[0]} ${d[1]}</span>`;   // eigene Zeile: neben dem Liganamen schnitt der Vermerk ihn am Handy ab (Nutzer 27.12.2026)
+},
+// Platztausch im Verein (Nutzer 27.12.2026): eigene Zeile unter der Saison, bei beiden Mannschaften – am Handy fehlt neben dem
+// Liganamen der Platz und es gibt keinen Tooltip. Auch bei Zwangsabstieg/Rückzug mit übernommenem Platz (tausch)
+_sbTauschHtml: function(s) {
+    if (!s || !(s.art === 'platz' || s.tausch)) return '';
+    const liga = l => (Engine.leagues[l] || {}).name || l, an = s.art === 'platz';
+    const txt = an ? `Platz an ${this._mWort(s.fuer)} abgegeben, danach ${s.nach ? liga(s.nach) : 'Amateurpokal'}` : `Platz der ${this._mWort(s.tausch)}n übernommen: ${liga(s.nach)}`;
+    const tip = an ? `Platz in ${liga(s.lid)} an ${this._sbName(s.fuer)} abgegeben` : `Platz von ${this._sbName(s.tausch)} in ${liga(s.nach)} übernommen`;
+    return `<span class="sb-tausch sb-strf" title="${this._attr(tip)}" style="grid-row:2;grid-column:2/-1;font-size:10px;line-height:1.3;color:var(--muted);padding-left:11px">${this._SB_STRAFE[s.art] && !an && s.art !== 'erste' ? `<span style="color:var(--c-fix-down)">${this._SB_STRAFE[s.art][0]} ${this._SB_STRAFE[s.art][1]}</span> · ` : ''}⇄ ${txt}</span>`;
 },
 
 // Vizemeisterschaften je Liga aus Saisonzeilen {leagueId, rank, isCurrent}. Rang zählt je Staffel (2. Liga Nord/Süd).
@@ -2915,14 +2932,14 @@ _sbVerlauf: function(teamId) {
     // Fenster und laufende Saison ERGÄNZEN nur, sie überschreiben die DB nicht. known = diese Saison ist
     // belegt; wer dort in keiner Tabelle steht, war ligalos – nicht "unbekannt".
     const put = (y, teams, withRank) => {
-        const cnt = {}, stk = {};
+        const cnt = {}, stk = {}, wert = t => teams === Engine.teams ? Engine.staerkeJetzt(t) : t.strength;   // laufend: aktuelle Stärke, sonst Saisonschnitt
         Object.values(teams).forEach(t => { if (!t || !t.leagueId) return; cnt[t.leagueId] = (cnt[t.leagueId] || 0) + 1;
-            if (t.strength && !t.strSch) { const k = stk[t.leagueId] = stk[t.leagueId] || [0, 0]; k[0] += t.strength; k[1]++; } });
+            if (t.strength && !t.strSch) { const k = stk[t.leagueId] = stk[t.leagueId] || [0, 0]; k[0] += wert(t); k[1]++; } });
         if (!Object.keys(cnt).length) return;
         for (const l in cnt) if (lids.has(l)) { const s = D.sizes[l] = D.sizes[l] || {}; if (!s[y]) s[y] = cnt[l]; }
         const t = teams[teamId];
         if (t && t.leagueId && !D.mine[y]) D.mine[y] = { lid: t.leagueId, rank: withRank ? t.rank : null, n: cnt[t.leagueId] };
-        if (t && t.leagueId && t.strength && !t.strSch && !D.mine[y].st) { D.mine[y].st = t.strength; D.mine[y].sl = stk[t.leagueId][0] / stk[t.leagueId][1]; }
+        if (t && t.leagueId && t.strength && !t.strSch && !D.mine[y].st) { D.mine[y].st = wert(t); D.mine[y].sl = stk[t.leagueId][0] / stk[t.leagueId][1]; }
         D.known[y] = true;
     };
     const fill = idb => {
@@ -3260,7 +3277,7 @@ _sbStaerkeRender: function() {
     if (!D || !box || box.dataset.team !== D.team) return;
     const live = Engine.teams[D.team];
     if (!live || !live.strength) { box.innerHTML = ''; return; }
-    const at = y => { const m = D.mine[y]; return m && m.st ? { y, v: m.st, l: m.sl || null, lid: m.lid } : y === D.cur ? { y, v: live.strength, l: null, lid: null } : null; };
+    const at = y => { const m = D.mine[y]; return m && m.st ? { y, v: m.st, l: m.sl || null, lid: m.lid } : y === D.cur ? { y, v: Engine.staerkeJetzt(live), l: null, lid: null } : null; };
     let y0 = D.cur; for (let y = D.simStart; y < D.cur; y++) if (at(y)) { y0 = y; break; }
     const st = []; for (let y = y0; y <= D.cur; y++) st.push(at(y) || { y });
     const V = st.filter(s => s.v), jetzt = st[st.length - 1], sai = y => this._seasonStrOf(y);
@@ -3383,7 +3400,7 @@ _sbHistRowHtml: function(r) {
     // dessen Zeile den laufenden Pokal HINTER dem offenen Steckbrief (wirkte nicht anklickbar, Nutzer 13.11.2026).
     const klick = `App._sbSaisonGo('${ziel}','${r.isCurrent ? '' : r.year}')`;
     const tip = ` title="${r.isAmateur ? 'Amateurpokal ' : ''}${r.isCurrent ? 'Laufende Saison' : 'Saison ' + r.year} ansehen"`;
-    return `<div onclick="${klick}"${tip} style="display:grid;grid-template-columns:48px 1fr 104px;align-items:baseline;gap:6px;padding:1px 6px;border-radius:4px;cursor:pointer;background:${bg}" onmouseover="this.style.background='var(--hover-bg)'" onmouseout="this.style.background='${bg}'"><span style="font-size:10px;color:var(--muted)">${r.year}</span><span style="min-width:0;display:flex;align-items:baseline;gap:5px;overflow:hidden"><span style="align-self:center;width:6px;height:6px;border-radius:50%;${dotCss};flex:0 0 auto"></span><span style="font-size:11px;${r.isCurrent?'font-weight:bold;':''}color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${r.ligaName}</span>${this._sbStrafeHtml(r.strafe)}</span><span style="display:flex;align-items:baseline;gap:5px;font-size:11px;color:var(--muted)">${badges}${erg}</span></div>`;
+    return `<div onclick="${klick}"${tip} style="display:grid;grid-template-columns:48px 1fr 104px;align-items:baseline;gap:6px;padding:1px 6px;border-radius:4px;cursor:pointer;background:${bg}" onmouseover="this.style.background='var(--hover-bg)'" onmouseout="this.style.background='${bg}'"><span style="font-size:10px;color:var(--muted)">${r.year}</span><span style="min-width:0;display:flex;align-items:baseline;gap:5px;overflow:hidden"><span style="align-self:center;width:6px;height:6px;border-radius:50%;${dotCss};flex:0 0 auto"></span><span style="font-size:11px;${r.isCurrent?'font-weight:bold;':''}color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${r.ligaName}</span></span>${this._sbStrafeHtml(r.strafe)}${this._sbTauschHtml(r.strafe)}<span style="display:flex;align-items:baseline;gap:5px;font-size:11px;color:var(--muted)">${badges}${erg}</span></div>`;
 },
 // Klick auf eine Zeile der Saison-Historie: Steckbrief schliessen und die Tabelle dieser Saison zeigen. Saisonwahl ueber
 // _navSaisonSetzen (dieselbe Zuordnung live / history-Fenster / Archiv wie der Zurueck-Verlauf); loadLeague haengt eine

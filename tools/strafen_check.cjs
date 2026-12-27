@@ -91,7 +91,8 @@ for (let i = 0; i < N; i++) {
         Engine._strafeZahl = zahl;
         const st = (Engine.archive.strafen[y] || []);
         const eZ = st.find(s => s.id === erste.id && s.art === 'zwang'), rZ = st.find(s => s.id === res.id && s.art === 'platz');
-        const ok = erste.leagueId === resLiga && !res.leagueId && eZ && eZ.tausch === res.id && rZ && rZ.fuer === erste.id;
+        // der Staffelausgleich danach darf ihn auf derselben Ebene verschieben (Bayernliga Süd → Nord); übernommen wurde der Platz (nach)
+        const ok = eZ && eZ.nach === resLiga && lvl(erste) === Engine.leagues[resLiga].level && !res.leagueId && eZ.tausch === res.id && rZ && rZ.fuer === erste.id;
         console.log(`${ok ? '✓' : '✗'} Zweite wird zur Ersten: ${erste.name} → ${Engine.leagues[erste.leagueId]?.name || 'ligalos'} (bisher Liga der ${res.name}: ${Engine.leagues[resLiga].name}), ${res.name} → ${res.leagueId ? Engine.leagues[res.leagueId].name : 'ligalos'}; archive: ${JSON.stringify([eZ, rZ])}`);
         if (!ok) befund.push('Zweite wird zur Ersten: ' + erste.name);
     }

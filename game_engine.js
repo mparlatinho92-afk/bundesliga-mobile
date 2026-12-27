@@ -927,6 +927,12 @@ const Engine = {
     STR_AUF_5: -3, STR_AB_5: 0,
     STR_AUF_6: 8, STR_AUF_7: 8, STR_AUF_8: 8,   // = Altbestand, nur zum Messen benannt
     STR_CAP: 122,          // Obergrenze der Staerke (vorher 99)
+    // RÜCKHALT DER RESERVEN (Nutzer 27.12.2026, s. _reserveRueckhalt): Punkte je Ebene, die eine Zweite/Dritte unter ihrer üblichen
+    // Ebene spielt. Üblich = gemessen an den echten Tabellen 2012–2024, je Ebene der nächsthöheren Mannschaft des Vereins.
+    STR_RES: 10, STR_RES_MAX: 20, STR_RES_NEG: 6,   // je Ebene, höchstens nach oben / als Bremse, wenn sie höher spielt als üblich
+    // Kader der Zweiten in der Saison (s. _kaderHilfe): Schnitt, Wellen, Punkte je fehlendem Punkt im Punkteschnitt, Grenze
+    RES_KADER: 5, RES_WELLE: 5, RES_TABELLE: 25, RES_SCHNITT: 1.35, RES_TRAEGE: 10, RES_MAX: 20,
+    STR_RES_SOLL: { 1: 3.9, 2: 4.4, 3: 5.2, 4: 5.8, 5: 6.3, 6: 7, 7: 8 },
     // Standort (s. _standort): Einwohner je Verein der eigenen Gemeinde, gegen den Median der eigenen Ebene.
     STR_ORT: 0.7,          // Staerkepunkte je Zehnerpotenz Einwohner-je-Verein Vorsprung. Kalibriert mit tools/standort_sim.cjs:
                            // echt spielt ein Verein 0,70 Ebenen hoeher je Zehnerpotenz; ohne Standort zerfliesst das in
@@ -2066,6 +2072,30 @@ const Engine = {
         return M;
     },
 
+    // RÜCKHALT DER RESERVEN: Größe und Standort zählen für Reserven nicht, sie liefen deshalb zum Schnitt ihrer Liga und sackten ab
+    // (Zweite der Bundesligisten auf Ebene 6+: nach 35 Saisons 31 %, echt 0 %). Wer tiefer spielt als für seinen Verein üblich, wird
+    // stärker; steigt die Erste ab, sinkt der Anspruch. Kaskade: maßgeblich ist die nächsthöhere Mannschaft, eine Dritte richtet
+    // sich also nach der Zweiten. Je Ebene zentriert, damit das Ligniveau (Torkalibrierung) stehen bleibt. Rückgabe {id: Punkte}.
+    _reserveRueckhalt: function(jeEbene) {
+        const R = {};
+        if (!this.STR_RES) return R;
+        const lv = t => (this.leagues[t.leagueId] || {}).level;
+        for (const l in jeEbene) {
+            const ids = jeEbene[l];
+            let summe = 0;
+            ids.forEach(id => {
+                const t = this.teams[id];
+                if (!t.isReserve) return;
+                const oben = this._hoehereMannschaften(t).map(lv).filter(Boolean);
+                const soll = oben.length ? this.STR_RES_SOLL[Math.max(...oben)] : null;
+                if (soll == null) return;
+                summe += R[id] = Math.max(-this.STR_RES_NEG, Math.min(this.STR_RES_MAX, (l - soll) * this.STR_RES));
+            });
+            ids.forEach(id => { R[id] = (R[id] || 0) - summe / ids.length; });
+        }
+        return R;
+    },
+
     calculateStrengths: function() {
         const groesse = this._vereinsGroesse();
         // Gedaechtnis je Verein, verglichen mit dem Median der Ebene, auf der er GERADE spielt (wie
@@ -2132,6 +2162,7 @@ const Engine = {
                 ids.forEach(id => { ortOf[id] -= m; });
             }
         }
+        const resOf = this._reserveRueckhalt(jeEbene);
         const kad = this._kader();
         Object.values(this.teams).forEach(t => {
             if (!t.leagueId || !this.leagues[t.leagueId]) {
@@ -2170,7 +2201,7 @@ const Engine = {
             // Verein, ein kleines heisst vor allem kleine Stadt - die Mannschaft kann trotzdem
             // gut sein.
             // STR_BL_PLUS: zusätzlicher Abstand der Bundesliga zur 2. Liga (Nutzer 15.11.2026, Pokal BL gegen 2. BL echt 71 %, tools/ligaabstand_messung.cjs)
-            let base = Math.min(this.STR_CAP, 109 - (lvl * 10) + (lvl === 1 ? this.STR_BL_PLUS : 0) + (identOf[t.id] || 0) * wirk + (ortOf[t.id] || 0) + (kad[t.id] || 0));
+            let base = Math.min(this.STR_CAP, 109 - (lvl * 10) + (lvl === 1 ? this.STR_BL_PLUS : 0) + (identOf[t.id] || 0) * wirk + (ortOf[t.id] || 0) + (resOf[t.id] || 0) + (kad[t.id] || 0));
             if (!t.strength) t.strength = base;
             t.strength = Math.min(this.STR_CAP, Math.round((t.strength * 0.7) + (base * 0.3)));
         });
@@ -3065,13 +3096,45 @@ const Engine = {
         });
     },
 
+    // KADER DER ZWEITEN (Nutzer 27.12.2026: „höherwertiger Kader, aber genauso gut gehen die Spieler wieder weg“, keine geskriptete Rettung):
+    // Reserven von Vereinen aus Liga 1–3 sind im Schnitt etwas besser besetzt (RES_KADER), der Kader schwankt in Wellen (RES_WELLE, wie
+    // die Form), und der Punkteschnitt wirkt fließend ab dem 1. Spiel in BEIDE Richtungen: unten kommt eher Hilfe, oben werden eher
+    // Spieler hochgezogen (RES_TABELLE je Punkt Abstand zu RES_SCHNITT, gedämpft wie RES_TRAEGE Durchschnittsspiele). Nur auf der üblichen
+    // Ebene oder darunter (STR_RES_SOLL), nicht in der 3. Liga. Ändert t.strength nicht; hängt nur an Verein, seasonSeed, Spielen und
+    // Punkten – „rückgängig“ und _saisonStaerke rechnen also dasselbe nach. p/pts optional (Vorgabe: aktueller Stand).
+    _kaderHilfe: function(t, p, pts) {
+        if (!t || !t.isReserve || !t.leagueId) return 0;
+        const e = this.teams[t.parentId], L = e && this.leagues[e.leagueId];
+        if (!L || L.level > 3 || (this.leagues[t.leagueId] || {}).level < Math.round(this.STR_RES_SOLL[L.level])) return 0;
+        if (p == null) { p = (t.stats && t.stats.p) || 0; pts = (t.stats && t.stats.pts) || 0; }
+        const schnitt = (pts + this.RES_SCHNITT * this.RES_TRAEGE) / (p + this.RES_TRAEGE);
+        const h = this.RES_KADER + this._form(t.id + '|kader', p + 1) / this.STR_FORM_SD * this.RES_WELLE + (this.RES_SCHNITT - schnitt) * this.RES_TABELLE;
+        return Math.max(-this.RES_MAX, Math.min(this.RES_MAX, h));
+    },
+    // Stärke, mit der ein Verein gerade antritt (Anzeige): Grundstärke + Kader-Schwankung der Reserve
+    staerkeJetzt: function(t) { return t && t.strength != null ? Math.max(1, Math.round(t.strength + this._kaderHilfe(t))) : null; },
+    // Durchschnittliche Stärke der laufenden Saison je Reserve mit Kader-Schwankung { id: Stärke } – aus den Ergebnissen nachgerechnet,
+    // geht in den Saison-Schnappschuss (Stärkeverlauf). Die nächste Saison rechnet weiter mit der Grundstärke (calculateStrengths).
+    _saisonStaerke: function() {
+        const Z = {}, out = {};
+        (this.seasonResults || []).forEach(r => { if (r.an) return;
+            [[r.hId, r.s1, r.s2], [r.aId, r.s2, r.s1]].forEach(([id, gf, ga]) => {
+                const t = this.teams[id]; if (!t || !t.isReserve) return;
+                const z = Z[id] = Z[id] || { p: 0, pts: 0, s: 0, n: 0 };
+                if (!r.w) { z.s += this._kaderHilfe(t, z.p, z.pts); z.n++; }
+                z.p++; z.pts += gf > ga ? 3 : gf === ga ? 1 : 0;
+            }); });
+        for (const id in Z) if (Z[id].n && this.teams[id].strength != null) out[id] = Math.max(1, Math.round(this.teams[id].strength + Z[id].s / Z[id].n));
+        return out;
+    },
+
     // Ligaspiel. Bis v0.8.128 wurde der Sieger ueber margin bestimmt und die Torzahl danach
     // GLEICHVERTEILT aus 1..4 gezogen - 4:0 war damit das hoechstmoegliche Ligaergebnis ueberhaupt,
     // und untere Ligen spielten genauso torarm wie die Bundesliga. Jetzt dasselbe Poisson-Modell
     // wie im Pokal (_goalRates). Remis entstehen dabei von selbst, der alte Sonderzweig entfaellt.
     simulateMatch: function(t1, t2) {
-        const s1 = t1.strength || 50;
-        const s2 = t2.strength || 50;
+        const s1 = (t1.strength || 50) + this._kaderHilfe(t1);
+        const s2 = (t2.strength || 50) + this._kaderHilfe(t2);
         const f = this.STR_FORM;                                  // Tagesform-Amplitude
         const p1 = s1 + this._tagesform(t1.id, f) + this.GOAL_HOME; // leichter Heimvorteil
         const p2 = s2 + this._tagesform(t2.id, f);
@@ -3493,8 +3556,7 @@ const Engine = {
         }
         // „Die Zweite wird zur Ersten“ (Nutzer 08.11.2026): fiele die Erste auf die Ebene ihrer höchsten Reserve oder darunter (auch
         // ligalos), übernimmt sie deren Ligaplatz – der Verein spielt mit der Ersten dort weiter, wo bisher die Zweite spielte. Die Reserve
-        // gibt den Platz ab und wird ligalos (Amateurpokal). Sonst stünde die Zweite über der Ersten. Nicht bei nachbarStaffel (gleiche
-        // Ebene) und nicht, wenn die Reserve selbst Zwangsabsteiger ist.
+        // gibt den Platz ab und wird ligalos (Amateurpokal). Sonst stünde die Zweite über der Ersten. Nicht, wenn die Reserve selbst Zwangsabsteiger ist.
         for (const z of [...zwang.values()]) {
             const t = z.t;
             if (t.isReserve) continue;
@@ -3503,11 +3565,22 @@ const Engine = {
                 .sort((a, b) => this.leagues[a.leagueId].level - this.leagues[b.leagueId].level)[0];
             if (!res) continue;
             const rLvl = this.leagues[res.leagueId].level;
-            if (rLvl <= lv || (z.ziel ? z.ziel.level : 99) < rLvl) continue;
+            if (rLvl < lv || (z.ziel ? z.ziel.level : 99) < rLvl) continue;   // auch bei gleicher Ebene (Bodenliga, Internationale)
             z.ziel = this.leagues[res.leagueId]; z.tausch = res;
             zwang.set(res.id, { t: res, lid: res.leagueId, ziel: null, fall: 0, platzFuer: t });
         }
         return zwang;
+    },
+    // Dieselbe Liste für Anzeige und Vorausschau, aber nur, was schon gemeldet ist (sonderMeldungen) – nie vorab verraten. Im
+    // Saisonwechsel gilt _zwangJetzt (alle). Reserven, deren Platz die Erste übernimmt (platzFuer), gehören dazu.
+    _zwangBekannt: function() {
+        if (this._zwangJetzt instanceof Map) return this._zwangJetzt;
+        const key = [this.saveId, this.getFormattedSeason(), this.currentMatchday, (this.seasonResults || []).length].join('|'), C = this._zbCache;
+        if (C && C.key === key && C.src === this.teams) return C.v;
+        const da = new Set(Object.keys(this.leagues).flatMap(l => this.sonderMeldungen(l).map(m => m.id))), v = new Map();
+        if (da.size) this._zwangBestimmen().forEach((z, id) => { if (da.has(id) || (z.platzFuer && da.has(z.platzFuer.id))) v.set(id, z); });
+        this._zbCache = { key, src: this.teams, v };
+        return v;
     },
     // Ziel eines Zwangsabsteigers: meist 2 Ebenen tiefer, selten 3; unter der Bodenliga seiner Heimat ligalos (ziel null).
     // Saisonwechsel (1b) und Vorschau im Reiter „Sonder-Relegation“ (App._renderAmateurSonder) rechnen hiermit.
@@ -3578,6 +3651,13 @@ const Engine = {
         });
     },
 
+    // Liga, in die ein ligaloser Verein nach dieser Saison über den Amateurpokal aufsteigt (steht ab dem Sechzehntelfinale fest), sonst null
+    _pokalLiga: function(id) {
+        const A = this.amateurpokal, t = this.teams[id];
+        if (!t || t.leagueId || !A || !(A.promoted || []).includes(id)) return null;
+        const l = (A.sonderPlan && A.sonderPlan.y === this.getFormattedSeason() && A.sonderPlan.ziel[id]) || this.amateurTargetLeagueId(t);
+        return l && this.leagues[l] ? l : null;
+    },
     _darfAufsteigen: function(t, zielLvl, ebeneVon) {
         if (t && this._zwangJetzt && this._zwangJetzt.has(t.id)) return false;   // Zwangsabsteiger dieses Saisonwechsels
         if (this._verzichtet(t)) return false;
@@ -3593,6 +3673,16 @@ const Engine = {
             }
             if (zielLvl <= hLvl) return false;          // nie neben/über Erster oder (bei III) der II
         }
+        // Vorausschau: eine ligalose Erste, die über den Amateurpokal zurückkehrt, zählt auf ihrer neuen Ebene (FC Internationale 1980,
+        // Nutzer 27.12.2026: ▲ an der Zweiten, obwohl beide danach Landesliga spielen – mit nachbarStaffel ist DAS erlaubt, darüber nicht)
+        // Ebenso eine ligalose II für ihre III (HSV: III stieg auf Ebene 5, während die II auf Ebene 6 zurückkam)
+        if (ebeneVon) for (const h of this._hoehereMannschaften(t, true)) {
+            const neu = this._pokalLiga(h.id);
+            if (!neu && !t.leagueId) return false;   // die höhere Mannschaft bleibt ligalos: die Reserve kommt nicht vor ihr zurück
+            if (!neu) continue;
+            const nLvl = this.leagues[neu].level;
+            if (zielLvl < nLvl || (zielLvl === nLvl && !(t.nachbarStaffel && h.id === t.parentId && this._nachbarStaffelId(neu)))) return false;
+        }
         return true;
     },
 
@@ -3605,7 +3695,8 @@ const Engine = {
     // Tempo (28.10.2026): statt je Aufruf alle ~1.300 Vereine zu durchsuchen, ein Verzeichnis Erste -> alle Mannschaften des
     // Vereins. Gilt für genau ein teams-Objekt (Laden/Neues Spiel tauscht es aus) und wird zu Beginn jedes Saisonwechsels
     // neu gebaut. leagueId wird weiter LIVE geprüft – nur die Zugehörigkeit steht im Verzeichnis. Reihenfolge wie zuvor.
-    _hoehereMannschaften: function(t) {
+    // ligalos = true: statt der Mannschaften mit Liga die ligalosen (für die Rückkehr über den Amateurpokal, _darfAufsteigen)
+    _hoehereMannschaften: function(t, ligalos) {
         if (!t || !t.isReserve || !t.parentId) return [];
         const s = this._reserveStufe(t);
         let V = this._vereinIdx;
@@ -3613,21 +3704,22 @@ const Engine = {
             V = this._vereinIdx = { src: this.teams, g: {} };
             for (const x of Object.values(this.teams)) { const k = x.isReserve && x.parentId ? x.parentId : x.id; (V.g[k] = V.g[k] || []).push(x); }
         }
-        return (V.g[t.parentId] || []).filter(x => x !== t && x.leagueId &&
+        return (V.g[t.parentId] || []).filter(x => x !== t && !x.leagueId === !!ligalos &&
             (x.id === t.parentId || (x.isReserve && x.parentId === t.parentId && this._reserveStufe(x) < s)));
     },
 
     // Wer in dieser Tabelle steigt auf, wer spielt Relegation? Die Zonen aus calcZones zählen nur
     // Plätze; gesperrte Reserven überspringt die Simulation (_aufstiegsKandidaten), die Anzeige muss
     // es genauso tun, sonst steht „▲ 2. Bundesliga“ an einer II. teams = Anzeige-Reihenfolge.
-    // Ergebnis: { id: 'fix' | 'var' | 'gesperrt' } – 'gesperrt' nur für Plätze innerhalb der Zone.
+    // Ergebnis: { id: 'fix' | 'var' | 'gesperrt' | 'verzicht' | 'zwang' } – 'gesperrt' nur für Plätze innerhalb der Zone.
     aufstiegsZonen: function(lid, teams, zonen) {
         const l = this.leagues[lid], z = zonen && zonen[lid], out = {};
         if (!l || l.level <= 1 || !z) return out;
         let fix = z.fixUp || 0, vari = z.varUp || 0;
-        const ebeneVon = h => this._ebeneNaechsteSaison(h, zonen);
+        const ebeneVon = h => this._ebeneNaechsteSaison(h, zonen), zb = this._zwangBekannt();
         for (const t of teams) {
             if (fix + vari === 0) break;
+            if (zb.has(t.id)) { out[t.id] = 'zwang'; continue; }   // Zwangsabsteiger/Rückzieher: ▼ statt ▲, der Nächste rückt nach
             if (!this._darfAufsteigen(this.teams[t.id] || t, l.level - 1, ebeneVon)) { out[t.id] = this._verzichtet(this.teams[t.id] || t) ? 'verzicht' : 'gesperrt'; continue; }
             if (fix > 0) { out[t.id] = 'fix'; fix--; } else { out[t.id] = 'var'; vari--; }
         }
@@ -3639,7 +3731,8 @@ const Engine = {
     // Nicht gezählt: die Relegationsplätze von Liga 1/2 (extraVarDown in calcZones) – die entscheidet erst das Spiel.
     // byL (optional): Vereine je Liga, schon gruppiert (Tempo, Saisonwechsel Phase 1) – sonst aus allen Vereinen gefiltert
     _ebeneNaechsteSaison: function(h, zonen, byL) {
-        const lvl = this.leagues[h.leagueId]?.level || 0, z = zonen && zonen[h.leagueId];
+        const lvl = this.leagues[h.leagueId]?.level || 0, z = zonen && zonen[h.leagueId], za = this._zwangBekannt().get(h.id);
+        if (za) return za.ziel ? za.ziel.level : 0;   // Zwangsabstieg: 2–3 Ebenen tiefer oder ligalos
         if (!z || h.rank == null) return lvl;
         const n = byL ? (byL[h.leagueId] || []).length : Object.values(this.teams).filter(x => x.leagueId === h.leagueId).length;
         const runter = (z.fixDown || 0) + Math.max(0, (z.varDown || 0) - (lvl <= 2 ? 1 : 0));
@@ -3659,6 +3752,42 @@ const Engine = {
     _nachbarStaffelId: function(lid) {
         const basis = id => (this.leagues[id]?.name || '').replace(/\s*(Staffel|St\.)\s*\S+$/, '');
         return (this.DOWN_MAP[this.UP_MAP[lid]] || []).find(id => id !== lid && this.leagues[id] && basis(id) === basis(lid)) || null;
+    },
+
+    // DIE ERSTE NIE TIEFER ALS DIE ZWEITE (Nutzer 27.12.2026, erst Internationale, dann alle Vereine): ist eine Mannschaft nach allen Auf- und
+    // Abstiegen ligalos (Amateurpokal), während eine tiefere desselben Vereins noch eine Liga hat, übernimmt sie den Platz der höchsten
+    // davon, die wird ligalos – wie beim Zwangsabstieg (_zwangBestimmen). Von oben nach unten, so rückt auch eine II auf den Platz der III.
+    // Tausch 1:1, die Ligagrößen bleiben. Vor den Staffel-Ausgleichen, damit die den Verein wie jeden anderen einsortieren.
+    _ersteVorZweite: function() {
+        const V = {};
+        Object.values(this.teams).forEach(t => { if (t.isReserve && t.parentId && this.teams[t.parentId]) (V[t.parentId] = V[t.parentId] || [this.teams[t.parentId]]).push(t); });
+        const stufe = t => t.isReserve ? this._reserveStufe(t) : 1, lv = t => (this.leagues[t.leagueId] || {}).level || 99;
+        for (const id in V) {
+            const L = V[id].sort((a, b) => stufe(a) - stufe(b));
+            for (const o of L) {
+                const u = L.filter(x => stufe(x) > stufe(o) && x.leagueId && lv(x) < lv(o)).sort((a, b) => lv(a) - lv(b))[0];
+                if (!u) continue;
+                const lid = u.leagueId, alt = o.leagueId || null;   // alt: Werder II nach Zwangsabstieg auf Ebene 6, III auf Ebene 5 → Tausch
+                o.leagueId = lid;
+                if (o.berlinHome) o.berlinHome = lid;
+                if (o.homeStaffel) o.homeStaffel = lid;
+                u.leagueId = alt;
+                if (!alt) u.rank = 0;
+                else { if (u.berlinHome) u.berlinHome = alt; if (u.homeStaffel) u.homeStaffel = alt; }
+                this.log('info', `Platz an die höhere Mannschaft: ${u.name} gibt den Platz in ${this.leagues[lid]?.name} an ${o.name} ab (${alt ? this.leagues[alt]?.name : 'ligalos'})`);
+                this.logMigration(o, alt, lid, (((this.archive || {}).strafen || {})[this.getFormattedSeason()] || []).some(x => x.id === o.id && (x.art === 'zwang' || x.art === 'zg')) ? 'down_zwang_tausch' : 'platz_erste');
+                this.logMigration(u, lid, alt, 'down_platz_reserve');
+                const y = this.getFormattedSeason(), st = this.archive && (this.archive.strafen = this.archive.strafen || {});
+                if (!st) continue;
+                // Beide Seiten vermerken (Ligatabelle, Saisonhistorie, Bericht): wer schon Zwangsabstieg/Rückzug/„Platz an …“ trägt, behält
+                // den Grund und bekommt den übernommenen Platz dazu, sonst eigener Vermerk 'erste' (lid = Liga der Saison, null = Amateurpokal)
+                const L2 = st[y] = st[y] || [], h = (this.history || []).find(x => x.year === y);
+                const alt0 = L2.find(x => x.id === o.id && ['zwang', 'zg', 'platz', 'weicht'].includes(x.art));
+                if (alt0) { alt0.nach = lid; alt0.tausch = u.id; }
+                else L2.push({ id: o.id, lid: (h && h.teams[o.id] && h.teams[o.id].leagueId) || null, art: 'erste', nach: lid, tausch: u.id });
+                L2.push({ id: u.id, lid, art: 'platz', fuer: o.id, ...(alt0 && (alt0.art === 'zwang' || alt0.art === 'zg') ? {} : { sport: 1 }), ...(alt ? { nach: alt } : {}) });
+            }
+        }
     },
 
     _nachbarStaffelRegel: function() {
@@ -3821,10 +3950,10 @@ const Engine = {
         const preIssues = this.sanityCheck();
         if (preIssues.length) this.log('warn', `Transition-Start: ${preIssues.join(' | ')}`);
         // 1. History Snapshot (inkl. abgeschlossenem Pokal)
-        const leanTeams = {};
+        const leanTeams = {}, saisonSt = this._saisonStaerke();
         // Ligalose bleiben aus dem Saison-Snapshot heraus (kein Ligabetrieb → keine Tabellenzeile); ihre
         // Saison steckt komplett im amateurpokal-Baum.
-        Object.entries(this.teams).forEach(([id, t]) => { if (t.leagueId) leanTeams[id] = { id, leagueId: t.leagueId, rank: t.rank, stats: { ...t.stats }, strength: t.strength, name: t.name, thumb: t.thumb || null }; });
+        Object.entries(this.teams).forEach(([id, t]) => { if (t.leagueId) leanTeams[id] = { id, leagueId: t.leagueId, rank: t.rank, stats: { ...t.stats }, strength: saisonSt[id] ?? t.strength, name: t.name, thumb: t.thumb || null }; });
         this.history.push({ year: this.getFormattedSeason(), teams: leanTeams, pokal: this.pokal ? JSON.parse(JSON.stringify(this.pokal)) : null, amateurpokal: this.amateurpokal ? JSON.parse(JSON.stringify(this.amateurpokal)) : null, matchdayHistory: this.matchdayHistory.slice() });
         // In-Memory-Cap: nur letzte 50 Saisons behalten (= was saveGame persistiert) → kein unbegrenztes
         // Wachstum/GC-Druck bei Langzeit-MegaSim (Ursache für zunehmende ms/Saison).
@@ -3918,7 +4047,7 @@ const Engine = {
             // Dahinterliegenden rücken auf. Sonst verfällt der Platz und die Liga schrumpft.
             // Ebenen höherer Mannschaften nach den schon geplanten Wechseln (Ligen laufen von oben nach unten,
             // Relegation ist gespielt); Überhang-Abstiege plant erst Phase 2 – dafür dieselbe Vorausschau wie die Anzeige
-            const ebeneVon = h => ebeneGeplant(h) ?? this._ebeneNaechsteSaison(h, zonenVorab, byLv);
+            const ebeneVon = h => (zwang.has(h.id) ? null : ebeneGeplant(h)) ?? this._ebeneNaechsteSaison(h, zonenVorab, byLv);
             const kand = this._aufstiegsKandidaten(l.id, l.level - 1, ebeneVon, byLv[l.id] || []);
             let upSlots = 0, baseDownSlots = 0;
 
@@ -4093,7 +4222,7 @@ const Engine = {
                         return;
                     }
                     // Dieselbe Regel wie in der Planung (Erste, bei III auch die II; Sonderregel nachbarStaffel)
-                    if (!this._darfAufsteigen(m.t, tgtLvl, h => ebeneGeplant(h) ?? (this.leagues[h.leagueId]?.level || 0))) {
+                    if (!this._darfAufsteigen(m.t, tgtLvl, h => zwang.has(h.id) ? (zwang.get(h.id).ziel?.level || 0) : ebeneGeplant(h) ?? (this.leagues[h.leagueId]?.level || 0))) {
                         this.log('info', `Reserve-Sperre: ${m.t.name} bleibt unter der höheren Mannschaft`);
                         return;
                     }
@@ -4227,6 +4356,7 @@ const Engine = {
             t.prevSeasonBadge = b.length ? b : null;
         });
 
+        this._ersteVorZweite();
         this.balanceDynamicGroups();
         this.rebalanceBerlin();
         this._nachbarStaffelRegel();

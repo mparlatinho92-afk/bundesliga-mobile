@@ -399,8 +399,8 @@ loadLeague: function(lid) {
         // Rückzug (zg, während der Saison), Zwangsabstieg (zwang) und „Zweite wird zur Ersten“ (platz) sind technisch Abstiege
         // (docs/STRAFEN_RUECKZUG.md) – zählen bei den Absteigern, im Hinweis eigens genannt (Nutzer 12.11.2026)
         const strafe = {}; (((Engine.archive && Engine.archive.strafen) || {})[Engine.history[h].year] || [])
-            .forEach(s => { if (s.lid === lid && (s.art === 'zg' || s.art === 'zwang' || s.art === 'platz' || s.art === 'weicht')) strafe[s.id] = s.art; });
-        const r = { ft, strafe, boden: ll >= 5 && !(Engine.DOWN_MAP[lid] || []).length, auf: 0, ab: 0, zg: 0, zwang: 0, platz: 0, weicht: 0, weg: 0, vonOben: 0, vonUnten: 0, quer: 0, n2: 0 };
+            .forEach(s => { if (s.lid === lid && (s.art === 'zg' || s.art === 'zwang' || s.art === 'platz' || s.art === 'weicht' || s.art === 'erste')) strafe[s.id] = s.art; });
+        const r = { ft, strafe, boden: ll >= 5 && !(Engine.DOWN_MAP[lid] || []).length, auf: 0, ab: 0, zg: 0, zwang: 0, platz: 0, weicht: 0, erste: 0, weg: 0, vonOben: 0, vonUnten: 0, quer: 0, n2: 0 };
         teams.forEach(t => { const f = ft[t.id], nid = f ? f.leagueId : null, nl = lv(nid);
             if (nid === lid) return;
             if (nl != null && nl < ll) r.auf++;
@@ -415,7 +415,7 @@ loadLeague: function(lid) {
     const fI = folgeInfo, ungleich = fI && fI.n2 && (fI.n2 !== teams.length || fI.auf !== fI.vonOben || fI.ab !== fI.vonUnten || fI.weg !== fI.quer);
     if (ungleich) {
         const f = fI, k = n => n === 1 ? 'kommt' : 'kommen';
-        const davon = [f.zg && `${f.zg} Rückzug`, f.zwang && `${f.zwang} Zwangsabstieg`, f.platz && `${f.platz} Platz an die Erste`, f.weicht && `${f.weicht} weicht der Ersten`].filter(Boolean).join(', ');
+        const davon = [f.zg && `${f.zg} Rückzug`, f.zwang && `${f.zwang} Zwangsabstieg`, f.platz && `${f.platz} Platz an die ${this._mWort((((Engine.archive.strafen || {})[Engine.history[this.viewHistoryOffset].year] || []).find(s => s.art === 'platz' && s.lid === lid) || {}).fuer)}`, f.erste && `${f.erste} Platztausch im Verein`, f.weicht && `${f.weicht} weicht der Ersten`].filter(Boolean).join(', ');
         const seiten = [
             (f.auf || f.vonOben) && `oben: ${f.auf} Aufsteiger ↔ ${f.vonOben} ${k(f.vonOben)} von oben`,
             (f.ab || f.vonUnten) && `unten: ${f.ab} Absteiger${davon ? ` (davon ${davon})` : ''} ↔ ${f.vonUnten} ${k(f.vonUnten)} hoch`,
@@ -424,6 +424,7 @@ loadLeague: function(lid) {
         const kopf = f.n2 > teams.length ? `Liga wächst auf ${f.n2} (statt ${teams.length})` : f.n2 < teams.length ? `Liga schrumpft auf ${f.n2} (statt ${teams.length})` : `Liga bleibt bei ${f.n2}, ungleicher Tausch`;
         html += `<div class="hist-tausch" style="padding:6px 15px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);">ℹ️ ${kopf}: ${seiten}</div>`;
     }
+    if (folgeInfo) html += this._tauschZeilen(lid, Engine.history[this.viewHistoryOffset].year);
     if (liveOn) {
         html += `<div class="lvt-note">⚡ <b>Live-Tabelle</b> – Halbzeit-Stände sind eingerechnet, noch nicht verbucht</div>`;
     }
@@ -494,8 +495,9 @@ loadLeague: function(lid) {
             if (nl != null && nl < l.level) return { cls: 'row-fix-up', full: `▲ ${nn}${rd ? ' (Relegation)' : ''}`, compact: `▲ ${nid}${rd ? ' ⇄' : ''}`, col: 'var(--c-fix-up)', ziel: nid, tip: rd && rd.tip };
             // Rückzug/Zwangsabstieg/Platz an die Erste: rot wie ein Abstieg, aber so benannt (Ziel = tiefere Liga oder Amateurpokal)
             const sa = folgeInfo.strafe[t.id];
-            if (sa && (nid == null || nl > l.level)) {
-                const wort = sa === 'zg' ? 'Rückzug' : sa === 'zwang' ? 'Zwangsabstieg' : sa === 'weicht' ? 'weicht der Ersten' : 'Platz an die Erste';
+            if (sa && nid !== lid) {   // auch gleiche Ebene: Platz der Zweiten in der Nachbarstaffel
+                const wort = sa === 'zg' ? 'Rückzug' : sa === 'zwang' ? 'Zwangsabstieg' : sa === 'weicht' ? 'weicht der Ersten' : sa === 'erste' ? `Platz der ${this._mWort(((Engine.archive.strafen[Engine.history[this.viewHistoryOffset].year] || []).find(s => s.id === t.id && s.art === 'erste') || {}).tausch)}n`
+                    : `Platz an die ${this._mWort(((Engine.archive.strafen[Engine.history[this.viewHistoryOffset].year] || []).find(s => s.id === t.id && s.art === 'platz') || {}).fuer)}`;
                 return { cls: 'row-fix-down', full: `↘ ${wort}: ${nid != null ? nn : 'Amateurpokal'}`, compact: `↘ ${nid != null ? nid : 'AP'}`,
                          col: 'var(--c-fix-down)', ziel: nid != null ? nid : '__amateur__' };
             }
@@ -542,6 +544,10 @@ loadLeague: function(lid) {
             } else if (aufZ[t.id] === 'verzicht') {
                 // Aufstiegsverzicht (Geld, Stadion, Lizenz) – wird im letzten Saisonviertel bekannt, der Nächste rückt nach
                 infoText = "✋ Aufstiegsverzicht"; infoCompact = "✋ Verz."; infoCol = "var(--muted)";
+            } else if (aufZ[t.id] === 'zwang') {
+                // Zwangsabstieg/Rückzug steht fest: Abstiegspfeil mit seinem Ziel, der Nächste rückt nach
+                const zz = (Engine._zwangBekannt().get(t.id) || {}).ziel;
+                rowClass = "row-fix-down"; infoText = `▼ ${zz ? zz.name : 'Amateurpokal'}`; infoCompact = `▼ ${zz ? zz.id : 'AP'}`; infoCol = "var(--c-fix-down)"; infoZiel = zz ? zz.id : "__amateur__";
             } else if (aufZ[t.id] === 'gesperrt') {
                 // Platz in der Aufstiegszone, aber nicht berechtigt – der Nächste rückt nach (s. oben)
                 infoText = "– kein Aufstiegsrecht"; infoCompact = "–"; infoCol = "var(--muted)";
@@ -582,7 +588,7 @@ loadLeague: function(lid) {
             <td style="text-align:center;font-weight:bold;">${displayRank}.${liveOn ? this._liveDelta(liveTab.delta[t.id]) : vorher ? this._platzDelta(vorher[t.id], displayRank) : ''}${festMap && festMap[t.id] ? this._festHtml(festMap[t.id]) : ''}${!festMap && this.viewHistoryOffset !== null && tv === 'gesamt' && rank === 1 ? this._festHtml(l.level === 1 ? 'meister' : aus && aus.cls === 'row-fix-up' ? 'meister_auf' : ausgang ? 'meister_nein' : 'meister', '') : ''}</td>
             <td class="wpc">${(t.thumb || GAME_DATA.teams[t.id]?.thumb) ? `<img src="${t.thumb || GAME_DATA.teams[t.id].thumb}" class="wp" loading="lazy">` : ''}</td>
             <td class="tm"${teamMax}>
-                ${liveOn ? this._liveChip(liveTab.live[t.id]) : ''}<span class="tmn" data-full="${this._attr(t.name)}" data-short="${this._attr(this._teamShort(t.id, t.name))}" onclick="App.showSteckbrief('${t.id}')" style="cursor:pointer" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">${t.name}</span>${badgeHtml(histBadgeMap ? histBadgeMap[t.id] : t.prevSeasonBadge)}${t.zg && !histBadgeMap ? this._zgHtml(t.zg) : ''}${!t.zg && !histBadgeMap ? this._zaHtml(t.id, lid) : ''} <span style="font-size:11px;opacity:0.45;">${t.strength != null ? `(${t.strength})` : ''}</span>
+                ${liveOn ? this._liveChip(liveTab.live[t.id]) : ''}<span class="tmn" data-full="${this._attr(t.name)}" data-short="${this._attr(this._teamShort(t.id, t.name))}" onclick="App.showSteckbrief('${t.id}')" style="cursor:pointer" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">${t.name}</span>${badgeHtml(histBadgeMap ? histBadgeMap[t.id] : t.prevSeasonBadge)}${t.zg && !histBadgeMap ? this._zgHtml(t.zg) : ''}${!t.zg && !histBadgeMap ? this._zaHtml(t.id, lid) : ''} <span style="font-size:11px;opacity:0.45;">${t.strength != null ? `(${this.viewHistoryOffset === null && Engine.teams[t.id] ? Engine.staerkeJetzt(Engine.teams[t.id]) : t.strength})` : ''}</span>
             </td>
             <td class="${nc}">${s.p}</td>
             <td class="c">${s.w}</td>
@@ -1609,6 +1615,21 @@ _renderEwigeTabelle: function(lid, combi, standY) {
     return out + '</tbody></table>' + this._ewigeFussnoten(lids, quelle, standJ);
 },
 
+// Platztausch innerhalb eines Vereins („die Erste nie tiefer als die Zweite“, Nutzer 27.12.2026): sichtbare Zeile über der Tabelle der
+// Saison y – in der Liga des abgegebenen Platzes und in der, aus der die höhere Mannschaft kam. Quelle archive.strafen (platz + erste/zwang/zg)
+_mWort: function(id) { const t = Engine.teams[id]; return !t || !t.isReserve ? 'Erste' : Engine._reserveStufe(t) === 3 ? 'Dritte' : 'Zweite'; },
+_tauschZeilen: function(lid, y) {
+    const S = ((typeof Engine !== 'undefined' && Engine.archive && Engine.archive.strafen) || {})[y] || [], sy = parseInt(y);
+    const nm = id => `<span onclick="App.showSteckbrief('${id}')" style="cursor:pointer;color:var(--text)">${this._sbName(id)}</span>`;
+    return S.filter(s => s.art === 'platz').map(s => {
+        const o = S.find(x => x.id === s.fuer && x.tausch === s.id);
+        if (s.lid !== lid && !(o && o.lid === lid)) return '';
+        const von = o && o.lid ? ' aus ' + this._archLeagueName(o.lid, sy) : '';
+        const grund = !o ? '' : o.art === 'zwang' ? ` nach dem Zwangsabstieg${von}` : o.art === 'zg' ? ` nach dem Rückzug${von}` : o.lid ? ` nach dem Abstieg${von}` : ' aus dem Amateurpokal';
+        return `<div class="tausch-z" style="padding:6px 15px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border)">⇅ Platztausch: ${nm(s.fuer)} übernimmt${grund} den Platz von ${nm(s.id)} in ${this._archLeagueName(s.lid, sy)}. ${nm(s.id)} spielt weiter ${s.nach ? 'in ' + this._archLeagueName(s.nach, sy) : 'im Amateurpokal'}.</div>`;
+    }).join('');
+},
+
 // Fußzeile der Ewigen Tabelle wie in echten Ewigen Tabellen (Nutzer 08.11.2026): Punktabzüge (in den Punkten enthalten) und Rückzüge
 // während der Saison (annullierte Spiele sind nicht enthalten, die Saison zählt als Jahr) aus Engine.archive.strafen, je Liga.
 // Dazu Saisons ohne Wertung vor dem Sim-Start (_owIdx). quelle h/s = nur historisch/simuliert, bis = Archivstand
@@ -2628,11 +2649,12 @@ _renderArchivedSeason: function(lid, y, extraBar) {
             const tip = s.art === 'verzicht' ? 'Verzicht auf den Aufstieg (Geld, Stadion oder Lizenz)'
                 : s.art === 'sperre' ? 'kein Aufstiegsrecht – Reserve darf nicht neben oder über die erste Mannschaft, der Nächste rückt nach'
                 : s.art === 'weicht' ? `Muss absteigen, weil die erste Mannschaft (${tName(s.fuer)}) in diese Liga kommt – zählt als Absteiger, dafür bleibt ein sportlicher Absteiger drin`
-                : s.art === 'platz' ? `Die Zweite wird zur Ersten: Platz an die erste Mannschaft (${tName(s.fuer)}) abgegeben, die nach einem Zwangsabstieg hier weiterspielt – ${tName(s.id)} ist ligalos (Amateurpokal)`
+                : s.art === 'platz' ? `${s.sport ? 'Platz an die höhere Mannschaft' : 'Die Zweite wird zur Ersten: Platz an die erste Mannschaft'} (${tName(s.fuer)}) abgegeben, die nach ${s.sport ? 'dem Abstieg' : 'einem Zwangsabstieg'} hier weiterspielt – ${tName(s.id)} ${s.nach ? 'spielt weiter in ' + this._archLeagueName(s.nach, sy) : 'ist ligalos (Amateurpokal)'}`
+                : s.art === 'erste' ? `Platztausch im Verein: übernimmt den Platz von ${tName(s.tausch)} in ${this._archLeagueName(s.nach, sy)}, damit die höhere Mannschaft nicht unter der tieferen steht`
                 : 'Zwangsabstieg / Rückzug (Lizenzentzug, Insolvenz oder Abmeldung) – ' + (s.tausch ? `die Zweite wird zur Ersten: weiter auf dem Platz der ${tName(s.tausch)} in ${this._archLeagueName(s.nach, sy)}`
                     : s.nach ? 'weiter in ' + this._archLeagueName(s.nach, sy) : 'ligalos, Amateurpokal');
-            const zeichen = s.art === 'verzicht' ? '✋' : s.art === 'sperre' ? '🔒' : s.art === 'platz' ? '⇅' : s.art === 'weicht' ? '↘' : '⛔';
-            return ` <span class="strf" title="${this._attr(tip)}" style="cursor:help">${zeichen}</span>${s.art === 'platz' || s.art === 'weicht' || s.tausch ? `<span class="strf-txt">${s.art === 'platz' ? 'Platz an die Erste' : s.art === 'weicht' ? 'weicht der Ersten' : 'Zweite wird Erste'}</span>` : ''}`; };
+            const zeichen = s.art === 'verzicht' ? '✋' : s.art === 'sperre' ? '🔒' : s.art === 'platz' || s.art === 'erste' ? '⇅' : s.art === 'weicht' ? '↘' : '⛔';
+            return ` <span class="strf" title="${this._attr(tip)}" style="cursor:help">${zeichen}</span>${s.art === 'platz' || s.art === 'weicht' || s.tausch ? `<span class="strf-txt">${s.art === 'platz' ? 'Platz an die ' + this._mWort(s.fuer) : s.art === 'weicht' ? 'weicht der Ersten' : s.art === 'erste' ? 'Platz der ' + this._mWort(s.tausch) + 'n' : 'Zweite wird Erste'}</span>` : ''}`; };
         const estTd = r => r.e ? ' style="font-style:italic;opacity:0.6" title="geschätzt – die Quelle nennt nur Spiele, Punkte und Tore"' : '';
         const rowHtml = (r, i, groupCount, schlicht, fn) => {
             const pl = r.rank || (i + 1), sp = r.sp != null ? r.sp : r.s + r.u + r.n, pts = ptsOf(r), diff = r.gf - r.ga;
@@ -2693,6 +2715,7 @@ _renderArchivedSeason: function(lid, y, extraBar) {
         } else {
             inner = tableHtml(rec.rows);
         }
+        inner = this._tauschZeilen(lid, y) + inner;
         // Paket 5: Saison-Rückblick (Meister/Absteiger) – nur eingleisige Saisons; Absteiger = Folgesaison-Vergleich (wie Zonenfarben)
         let review = '';
         if (!isGrouped) {

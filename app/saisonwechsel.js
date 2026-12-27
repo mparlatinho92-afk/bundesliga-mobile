@@ -29,12 +29,12 @@ _swBewegungen: function(y) {
     // Zwangsabstieg / Rückzug nach der Saison (Engine 1b/5a, archive.strafen): eigene Art statt „Absteiger“/„In den Amateurpokal“
     // „Die Zweite wird zur Ersten“: Erste mit tausch -> zwang_tausch, die Reserve, die den Platz abgibt -> platz (Nutzer 08.11.2026)
     const zwS = (((Engine.archive && Engine.archive.strafen) || {})[y] || []);
-    const zw = new Map(zwS.filter(s => s.art === 'zwang' || s.art === 'platz' || s.art === 'zg').map(s => [s.id, s.art === 'platz' ? 'platz' : s.tausch ? 'zwang_tausch' : s.art === 'zg' ? 'zg' : 'zwang']));
+    const zw = new Map(zwS.filter(s => s.art === 'zwang' || s.art === 'platz' || s.art === 'zg' || s.art === 'erste').map(s => [s.id, s.art === 'erste' ? 'platz_erste' : s.art === 'platz' ? 'platz' : s.tausch ? 'zwang_tausch' : s.art === 'zg' ? 'zg' : 'zwang']));
     const moves = [];
     const add = (id, von, nach, rang, snap) => {
         const t = snap || Engine.teams[id] || {};
         let art;
-        if (von && zw.has(id)) art = zw.get(id);
+        if ((von || zw.get(id) === 'platz_erste') && zw.has(id)) art = zw.get(id);
         else if (!von) art = 'ama_up';
         else if (!nach) art = 'ama_down';
         else if (lvl(nach) < lvl(von)) art = rel.has(id) ? 'rele_up' : 'up';
@@ -93,6 +93,7 @@ _SW_ART: {
     zwang:     { t: 'Zwangsabstieg / Rückzug',  ic: '⛔', c: 'var(--c-fix-down)' },
     zwang_tausch: { t: 'Zwangsabstieg – die Zweite wird zur Ersten', ic: '⛔', c: 'var(--c-fix-down)' },
     zg:        { t: 'Rückzug während der Saison', ic: '⛔', c: 'var(--c-fix-down)' },
+    platz_erste: { t: 'Platztausch – übernimmt den Platz der tieferen Mannschaft', ic: '⇅', c: 'var(--muted)' },
     platz:     { t: 'Reserve gibt ihren Platz an die Erste ab', ic: '⇅', c: 'var(--muted)' },
     staffel:   { t: 'Staffelwechsel',           ic: '⇆', c: 'var(--muted)' }
 },

@@ -46,6 +46,29 @@ echte Liga 2025/26, Ebene 1–6 – 7/8 sind nur in RLP/Saar + Berlin modelliert
   Hamburg +0,10, Köln unverändert. München bleibt +1,7 in jeder Variante (3 Vereine, Bayern) – nicht glättbar.
   Sim danach: Berlin 5,27–5,33 (stabil).
 
+### Rückhalt der Reserven (27.12.2026, `Engine._reserveRueckhalt`, `STR_RES*`)
+
+- **Anlass:** Größe und Standort zählen für Reserven nicht, sie liefen zum Schnitt ihrer Liga. Zweite der Bundesligisten auf
+  Ebene 6+: nach 35–40 Saisons 21–31 %, echt 2012–2024 0 % (Zweitligisten 39–52 %, echt 8–9 %).
+- **Regel:** Soll-Ebene nach der nächsthöheren Mannschaft (`STR_RES_SOLL`, echte Mittelwerte bis Ebene 5, darunter geschätzt);
+  je Ebene darunter +10 Punkte (max. 20), darüber Bremse bis −6. Gilt für alle Paare, eine Dritte richtet sich nach der Zweiten.
+  Je Ebene zentriert, damit das Ligniveau stehen bleibt.
+- **Gewählt aus sieben Einstellungen (je 4 × 40 Saisons).** Ohne Bremse steigen zu viele Zweite in die 3. Liga
+  (10/20/0: 30 %, 14/25/0: 31–37 %, echt 12–14 %). Gewählt 10/20/6.
+- **Kader der Zweiten in der Saison (`_kaderHilfe`, `RES_KADER/WELLE/TABELLE`):** mit dem Rückhalt allein stiegen Profi-Zweite zu 12 % je
+  Saison aus der Regionalliga ab, echt 4,7 % (n 191; alle Vereine: echt 17 %, Spiel 15 %). Jetzt: im Schnitt +5, Wellen, und der
+  Punkteschnitt wirkt fließend ab dem 1. Spiel in beide Richtungen. Ergebnis 3–4 %, Bundesliga-Zweite in der Regionalliga 78–85 %
+  (echt 82 %), 3. Liga 11–15 % (echt 12 %). Nicht in der 3. Liga – sonst sammeln sich dort doppelt so viele Zweite wie echt.
+- **Verworfen: Hilfe erst ab dem 8. Spiel und nur unten** – traf die Zahlen, war dem Nutzer zu geskriptet. Nur Qualität (+5, ohne
+  Tabellenstand): 40 % der Bundesliga-Zweiten in der 3. Liga. Nur Tabellenstand (40–60, ohne Qualität): keiner steigt mehr auf.
+- **Stärkeanzeige:** Tabelle/Karte/Steckbrief „Jetzt“ = `staerkeJetzt`, Stärkeverlauf und Archiv = Saisonschnitt (`_saisonStaerke`),
+  die nächste Saison rechnet mit der Grundstärke `t.strength`.
+- **Verworfen: Vorsaisonplatz als Hebel im Saisonwechsel** (sieben Varianten): kommt ein Jahr zu spät, 7–13 % Absteiger, und nur um
+  den Preis von bis zu 38 % Zweiten in der 3. Liga; eine Bremse dagegen schaukelt sich auf.
+- Tore, Sensationen, Ligagrößen, Durchlässigkeit, Aufsteiger-Verbleib im Rauschen (je 4 Läufe vor/nach).
+- Abmelden der Zweiten (echt 9 von 35 Profi-Zweiten in 12 Jahren) bewusst nicht nachgebaut.
+- Prüfung: `node tools/reserve_rueckhalt_check.cjs` (mit `--selbsttest`).
+
 ### Dynastien (v0.8.209, `STR_GED_TITEL` / `STR_GED_CL` / `STR_GED_MAX_L1`)
 
 `node tools/dynastie_check.cjs 186 [KEY=VALUE]` misst je 62 Saisons gegen die echte Bundesliga 1963–2025 (Top-Verein 33,

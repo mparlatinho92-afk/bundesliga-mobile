@@ -99,6 +99,7 @@ Object.assign(App, {
             else if (lvl === 1 && pos === 5) cls = 'row-el';
             else if (lvl > 1 && aufZ[t.id] === 'fix') cls = 'row-fix-up';
             else if (lvl > 1 && aufZ[t.id] === 'var') cls = 'row-var-up';
+            else if (lvl > 1 && aufZ[t.id] === 'zwang') cls = 'row-fix-down';
             if (rev <= z.fixDown) cls = 'row-fix-down';
             else if (rev <= z.fixDown + z.varDown) cls = 'row-var-down';
             const diff = s.gf - s.ga, plays = lt.playing.has(t.id);

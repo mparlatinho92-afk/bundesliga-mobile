@@ -23,7 +23,8 @@
 - **Neue Lieferung = ID-Anker** (`tools/hist_id_anker.json`, `docs/EBENE5_1994.md`), sonst verschieben neue Namen alte Zeilen
   (25.10.2026: 422). Vorher `node tools/wiki_tabellen.mjs` – Windows leert den Wikipedia-Zwischenspeicher still. Bei bestehender
   Ankerdatei NICHT `HIST_ANKER_ABLEITEN` (überschreibt sie), sondern `hist_anker_nachziehen.cjs`.
-- FC Internationale 1980 II: `nachbarStaffel:true` (`node tools/nachbarstaffel_test.cjs`).
+- FC Internationale 1980 II: `nachbarStaffel:true`; die Erste nie tiefer als die Zweite – das gilt für alle Vereine
+  (`_ersteVorZweite`, s. `STRAFEN_RUECKZUG.md`) (`node tools/nachbarstaffel_test.cjs`).
 - Rückzug-Scan: `.claude/skills/run/rueckzug_scan.mjs` (~15 min), Zuordnungen je Runde in `tools/_dryrun/rueckzug_zuordnung*.cjs`;
   hat eine Zuordnung gegriffen, steht der Name im Scan nicht mehr als „↘“.
 
