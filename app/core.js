@@ -42,14 +42,18 @@ const LEAGUE_LOGOS_ZEIT = {
 // Vorgänger-IDs (app/history_ext.js) mit denselben Wappen; h3d-…-landesliga/-verbandsliga 1990/91 gehören schon den neuen Landesverbänden
 const _LZ_VOR = [[/^h\d-suedbaden-/, _LZ_SBFV], [/^h\d-(nord|)wuerttemberg-|^h3-schwarzwaldbodensee-/, _LZ_WFV], [/^h\d-berlin-(amateur|ober|verbands)liga/, _LZ_BFV], [/^h2d-|^h3d-.*-bezirksliga$/, LEAGUE_LOGOS_ZEIT.ddr1]];
 const LOGO_PFAD = 'Wappen/Ligen, Verbände und Pokale/';
+// Im Template leer (Bilder kommen aus dem Ordner). manage-v setzt hier alle Dateien des Ordners eingebettet ein (Datei → Bilddaten),
+// damit die heruntergeladene index.html auch ohne Internet jedes Wappen hat (Nutzer 27.12.2026).
+const LOGO_DATEN = {};
+const logoUrl = f => LOGO_DATEN[f] || LOGO_PFAD + f;
 // saison = '2004/05' oder 2004; ohne Angabe die laufende Saison
 const leagueLogo = (id, saison) => {
     const z = LEAGUE_LOGOS_ZEIT[id] || (_LZ_VOR.find(e => e[0].test(id)) || [])[1], y = z && parseInt(saison || Engine.getFormattedSeason());
     const e = z && z.find(e => y <= e[0]), f = e ? e[1] : LEAGUE_LOGOS[id];
-    return f ? LOGO_PFAD + f : null;
+    return f ? logoUrl(f) : null;
 };
 // DFB-Pokal: bis 2015/16 das damalige DFB-Wappen, danach das Pokal-Logo (dessen erstes Jahr ist nicht belegt)
-const pokalLogo = saison => { const e = saison && _LZ_DFB.find(e => parseInt(saison) <= e[0]); return e ? LOGO_PFAD + e[1] : DFB_POKAL_BASE64; };
+const pokalLogo = saison => { const e = saison && _LZ_DFB.find(e => parseInt(saison) <= e[0]); return e ? logoUrl(e[1]) : DFB_POKAL_BASE64; };
 document.addEventListener('DOMContentLoaded', () => {
     const el = document.getElementById('btn-changelog');
     if (el) el.textContent = '📋 v' + VERSION;

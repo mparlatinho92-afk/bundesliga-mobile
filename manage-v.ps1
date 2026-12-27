@@ -63,24 +63,55 @@ foreach ($js in $JsFiles) {
     }
 }
 
+# 2a. Liga-, Verbands- und Pokalwappen (app/core.js LOGO_DATEN): alle Dateien des Ordners eintragen, 2b bettet die Pfade ein
+$LogoDir = (Get-ChildItem Wappen -Directory | Where-Object { $_.Name -like 'Ligen*' } | Select-Object -First 1).Name
+$LogoEintraege = @(Get-ChildItem "Wappen/$LogoDir" -File -Filter *.png | Sort-Object Name | ForEach-Object { '"' + $_.Name + '":"Wappen/' + $LogoDir + '/' + $_.Name + '"' })
+if (-not $Content.Contains('const LOGO_DATEN = {};')) { Write-Error "LOGO_DATEN in app/core.js nicht gefunden - Ligawappen waeren nicht eingebettet"; exit 1 }
+$Content = $Content.Replace('const LOGO_DATEN = {};', 'const LOGO_DATEN = {' + ($LogoEintraege -join ',') + '};')
+Write-Host "Liga-/Verbandswappen eingetragen: $($LogoEintraege.Count)" -ForegroundColor DarkCyan
+
 # 2b. Wappen-Pfade in Base64 einbetten (Monolith bleibt standalone)
 $WappenPaths = [regex]::Matches($Content, '"(Wappen/[^"]+\.(png|svg|jpg|jpeg))"') |
     ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+# PNG verlustfrei als WebP einbetten (27.12.2026: Download 33,9 -> 12,9 MB). Die PNG in Wappen/ bleiben die Quelle.
+# tools/wappen_webp.py wandelt in einen Zwischenspeicher (Name = MD5 der PNG) und prueft jedes Bild Pixel fuer Pixel.
+# Fehlt dort eines (kein Python/Pillow, ungleich, nicht kleiner), wird wie frueher die PNG eingebettet.
+$WebpDir = Join-Path ([System.IO.Path]::GetTempPath()) 'ba_wappen_webp_v1'
+$WebpListe = Join-Path ([System.IO.Path]::GetTempPath()) ("ba_wappen_liste_{0}.txt" -f $PID)
+# DFB-Pokal-Logo steckt schon als Base64 in app/dfb_logo.js: als Datei ablegen und mitwandeln
+$PokalPng = Join-Path ([System.IO.Path]::GetTempPath()) ("ba_pokal_{0}.png" -f $PID)
+$PokalTreffer = [regex]::Match($Content, "DFB_POKAL_BASE64 = '(data:image/png;base64,([A-Za-z0-9+/=]+))'")
+if ($PokalTreffer.Success) { [System.IO.File]::WriteAllBytes($PokalPng, [Convert]::FromBase64String($PokalTreffer.Groups[2].Value)) }
+[System.IO.File]::WriteAllLines($WebpListe, [string[]]@(@($WappenPaths) + $PokalPng | Where-Object { $_ -like '*.png' -and (Test-Path $_) }))
+try { python tools/wappen_webp.py $WebpListe $WebpDir } catch { Write-Host "WebP: Python nicht aufrufbar" -ForegroundColor Yellow }
+Remove-Item $WebpListe -Force -ErrorAction SilentlyContinue
+$Md5 = [System.Security.Cryptography.MD5]::Create(); $AlsWebp = 0; $AlsPng = 0
+if ($PokalTreffer.Success) {
+    $webp = Join-Path $WebpDir ([BitConverter]::ToString($Md5.ComputeHash([System.IO.File]::ReadAllBytes($PokalPng))).Replace('-', '').ToLower() + '.webp')
+    if (Test-Path $webp) { $Content = $Content.Replace($PokalTreffer.Groups[1].Value, 'data:image/webp;base64,' + [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($webp))) }
+    Remove-Item $PokalPng -Force -ErrorAction SilentlyContinue
+}
 foreach ($wpath in $WappenPaths) {
     if (Test-Path $wpath) {
         $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $wpath))
         $b64   = [Convert]::ToBase64String($bytes)
         $ext   = [System.IO.Path]::GetExtension($wpath).TrimStart('.').ToLower()
         $mime  = if ($ext -eq 'svg') { 'image/svg+xml' } elseif ($ext -eq 'jpg' -or $ext -eq 'jpeg') { 'image/jpeg' } else { "image/$ext" }
+        if ($ext -eq 'png') {
+            $webp = Join-Path $WebpDir ([BitConverter]::ToString($Md5.ComputeHash($bytes)).Replace('-', '').ToLower() + '.webp')
+            if (Test-Path $webp) { $b64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($webp)); $mime = 'image/webp'; $AlsWebp++ } else { $AlsPng++ }
+        }
         $Content = $Content.Replace('"' + $wpath + '"', '"data:' + $mime + ';base64,' + $b64 + '"')
     }
 }
-Write-Host "Wappen eingebettet: $($WappenPaths.Count) Dateien" -ForegroundColor DarkCyan
+Write-Host "Wappen eingebettet: $($WappenPaths.Count) Dateien ($AlsWebp WebP, $AlsPng PNG)" -ForegroundColor DarkCyan
+if ($AlsPng -gt 20) { Write-Host "HINWEIS: $AlsPng Wappen als PNG eingebettet - Monolith bis 28 MB groesser. Ursache: Meldung von tools/wappen_webp.py oben." -ForegroundColor Yellow }
 
 # 3. Versionsnummer + Titel patchen (nur bei echtem Release)
 if (-not $BuildOnly) {
 $Content = $Content -replace "const VERSION = ['\`"][^'\`"]*['\`"];", "const VERSION = '$NewVersion';"
-$Content = $Content -replace '<title>[^<]*</title>', "<title>Bundesliga Mobile v$NewVersion</title>"
+# nur der ERSTE <title> (Seitentitel): app/league.js hat eigene <title> als Hinweistexte im Platzierungsdiagramm (Befund 27.12.2026)
+$Content = [regex]::new('<title>[^<]*</title>').Replace($Content, "<title>Bundesliga Mobile v$NewVersion</title>", 1)
 }
 
 # 4. Changelog patchen (nur bei echtem Release)

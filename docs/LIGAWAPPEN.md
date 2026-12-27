@@ -21,3 +21,5 @@ Prüfung: `node .claude/skills/run/ligawappen_check.mjs` (Server auf 3334).
 **Offen:** 2. Bundesliga 2001–2017 (zeigt das heutige); Sachsen-Anhalt und Thüringen haben ein altes Wappen ohne Wechseljahr (FSA: das neue steht im
 CD-Handbuch von Dezember 2014); übrige Verbände ohne älteren Fund – deren Vorgänger-Ligen zeigen kein Wappen. Saarland 1948–1956 liegt vor dem ersten
 Spieljahr (1963).
+
+**Einbettung (v0.8.252):** `manage-v` setzt alle PNG dieses Ordners als WebP in `LOGO_DATEN` (`app/core.js`) ein, im Template bleibt es leer. Im Code immer `logoUrl(datei)` nutzen, nie `LOGO_PFAD + datei` – sonst fehlt das Wappen offline.

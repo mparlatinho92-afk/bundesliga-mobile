@@ -44,6 +44,7 @@ Modular aufgeteiltes HTML-Projekt (seit v0.3.43). `manage-v` inliniert alle Modu
 - Wappen als Dateien in `Wappen/Vereinswappen/{teamId}.png` (oder `.svg`)
 - `game_data.js` referenziert nur den Pfad: `"thumb": "Wappen/Vereinswappen/{teamId}.png"`
 - `manage-v` bettet alle `Wappen/...`-Pfade beim Bauen automatisch als Base64 ein → Monolith bleibt standalone
+- PNG werden dabei verlustfrei als **WebP** eingebettet (`tools/wappen_webp.py`, 27.12.2026: Download 33,9 → 12,9 MB, jedes Bild pixelgenau geprüft). Quelle bleibt die PNG; ohne Python/Pillow oder bei Abweichung kommt die PNG hinein. Verlustbehaftet (q80/q90) wäre größer: Wappen haben wenige Farben
 - **Neue Wappen hinzufügen:** Datei in `Wappen/Vereinswappen/` ablegen, `thumb`-Feld in `game_data.js` setzen – fertig
 
 ## Nach PC-Neustart

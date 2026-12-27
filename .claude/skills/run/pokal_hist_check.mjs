@@ -76,13 +76,41 @@ for (const [geraet, opt] of [['desktop', { viewport: { width: 1400, height: 900 
     soll(z && z[12] === '1985/86', `${geraet} Ewige 1985/86: Zuletzt Bayern ${z && z[12]}`);
     await page.screenshot({ path: `${OUT}${geraet}-ewige-1986.png` });
 
+    if (SELBST) { await ctx.close(); break; }   // ohne Historie gibt es nichts zu blättern
     // 4) Blättern ◀ (1984/85) und zurück zur laufenden Saison
-    await page.evaluate(() => App._pokalHistNav(-1));
+    const warte = () => page.waitForTimeout(250), kopf = () => page.evaluate(() => document.getElementById('season-info').textContent.replace(/\s+/g, ' ').trim());
+    await page.evaluate(() => App.prevSeason()); await warte();
     const y2 = await page.evaluate(() => App.pokalHistY);
     soll(y2 === '1984/85', `${geraet} ◀ landet bei ${y2}`);
-    await page.evaluate(() => App._pokalHistZu());
+    soll(/^1984\/85 \(Archiv\)/.test(await kopf()), `${geraet} Kopfzeile in 1984/85: ${await kopf()}`);
+    await page.evaluate(() => document.querySelector('.pk-hist-leiste button:last-child')?.click()); await warte();
     const zu = await page.evaluate(() => ({ y: App.pokalHistY, leiste: !!document.querySelector('.pk-hist-leiste') }));
     soll(!zu.y && !zu.leiste, `${geraet} „Laufende Saison“ verlässt die Historie nicht`);
+    // 5) Direkter Weg (Nutzer 27.12.2026): << aus der laufenden Saison, Auswahlliste bis 1935, >> zurück, ‹ › im Verlauf
+    await page.evaluate(() => { App.pokalTab = -1; App.showPokal(); App.updateStatus(); });
+    const laufend = await page.evaluate(() => Engine.getFormattedSeason());
+    await page.click('button[onclick="App.prevSeason()"]'); await warte();
+    let w = await page.evaluate(() => ({ y: App.pokalHistY, sp: document.querySelectorAll('#content .pokal-match').length, sim: document.getElementById('btn-saison').disabled }));
+    soll(w.y === '2024/25' && w.sp >= 1 && w.sim, `${geraet} << aus der laufenden Saison: ${JSON.stringify(w)}`); soll(/^2024\/25/.test(await kopf()), `${geraet} Kopfzeile nach <<: ${await kopf()}`);
+    await page.screenshot({ path: `${OUT}${geraet}-weg-2024.png` });
+    await page.click('#season-info span'); await warte();
+    const liste = await page.$$eval('#spicker .dots-item', e => e.map(x => x.textContent.trim()));
+    soll(liste.length === 83 && liste[0].startsWith(laufend) && liste[82].startsWith('1935'), `${geraet} Auswahlliste: ${liste.length}, ${liste[0]} … ${liste[liste.length - 1]}`);
+    await page.screenshot({ path: `${OUT}${geraet}-weg-auswahl.png` });
+    await page.evaluate(() => [...document.querySelectorAll('#spicker .dots-item')].find(e => e.textContent.startsWith('1935')).click()); await warte();
+    soll(await page.evaluate(() => App.pokalHistY) === '1935' && /^1935/.test(await kopf()), `${geraet} Auswahl 1935: ${await kopf()}`);
+    await page.evaluate(() => App.prevSeason()); await warte(); soll(await page.evaluate(() => App.pokalHistY) === '1935', `${geraet} << vor 1935 bleibt nicht stehen`);
+    await page.evaluate(() => { App.loadLeague('1'); App.updateStatus(); }); await warte();
+    soll(new RegExp('^' + laufend).test(await kopf()), `${geraet} Liga nach historischem Pokal: ${await kopf()}`);
+    await page.evaluate(() => App.navBack()); await warte();
+    w = await page.evaluate(() => [App.activeLeague, App.pokalHistY]); soll(w[0] === '__pokal__' && w[1] === '1935', `${geraet} Zurück-Knopf: ${w}`);
+    await page.evaluate(() => App._pokalSaisonZu('2024/25')); await warte(); await page.click('button[onclick="App.nextSeasonView()"]'); await warte();
+    soll(await page.evaluate(() => !App.pokalHistY && !document.getElementById('btn-saison').disabled) && new RegExp('^' + laufend).test(await kopf()), `${geraet} >> nach 2024/25: ${await kopf()}`);
+    // nach einer Sim-Saison liegt 2025/26 lückenlos zwischen Historie und laufender Saison
+    await page.evaluate(() => { Engine.fastMode = true; Engine.simulateFullSeason(); Engine.processSeasonTransition(); Engine.fastMode = false; App.viewHistoryOffset = null; App.pokalTab = -3; App.showPokal(); App.updateStatus(); });
+    const weg = []; for (let i = 0; i < 3; i++) { weg.push((await kopf()).slice(0, 7)); await page.evaluate(() => App.prevSeason()); await warte(); }
+    weg.push((await kopf()).slice(0, 7), await page.evaluate(() => App.pokalTab)); console.log(`${geraet} Weg: ${weg.join(' ← ')}`);
+    soll(weg.join() === '2026/27,2025/26,2024/25,2023/24,-3', `${geraet} Weg nach Sim-Saison: ${weg}`);
     const breit = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (breit > 1) befund.push(`${geraet}: Seite ${breit}px breiter als der Bildschirm`);
     if (fehler.length) befund.push(`${geraet}: JS-Fehler ${fehler.join(' / ')}`);

@@ -3,7 +3,11 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.251 (aktuell) - 27.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.252 (aktuell) - 27.12.2026</div>
+                    <div>&#8226; NEU: Alle Wappen verlustfrei als WebP, der Download sinkt von 34 auf rund 13 MB</div>
+                    <div>&#8226; NEU: Liga-, Verbands- und Pokalwappen stecken in der Spieldatei und sind auch ohne Internet da</div>
+                    <div>&#8226; FIX: Hinweistexte im Platzierungsdiagramm zeigten den Seitentitel statt Verein und Platz</div>
+                    <div class="font-bold text-slate-400">v0.8.251 - 27.12.2026</div>
                     <div>&#8226; NEU: Stärkeverlauf im Vereins-Steckbrief mit Ligaschnitt, Höchst- und Tiefstwert (Aufzeichnung ab dieser Version)</div>
                     <div>&#8226; NEU: Wappen aller 21 Landesverbände in den Regionen-Tags</div>
                     <div class="font-bold text-slate-400">v0.8.250.1 - 27.12.2026</div>
@@ -2480,7 +2484,7 @@ _LV_LIGA: {
     'Brandenburg': '6-20', 'Berlin': '7-8', 'Sachsen-Anhalt': '6-22', 'Thüringen': '6-23', 'Sachsen': '6-24', 'Westfalen': '6-25', 'Niederrhein': '6-27', 'Mittelrhein': '6-29'
 },
 _rvLogo: function(name, px) {
-    const f = this._RV_LOGO[name] ? LOGO_PFAD + this._RV_LOGO[name] : this._LV_LIGA[name] ? leagueLogo(this._LV_LIGA[name]) : null;
+    const f = this._RV_LOGO[name] ? logoUrl(this._RV_LOGO[name]) : this._LV_LIGA[name] ? leagueLogo(this._LV_LIGA[name]) : null;
     return f ? `<img src="${f}" alt="" width="${px || 13}" height="${px || 13}" style="object-fit:contain;vertical-align:-2px;margin-right:4px;flex-shrink:0">` : '';
 },
 _regionalverband: function(t) {

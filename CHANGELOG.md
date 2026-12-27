@@ -1,4 +1,9 @@
-﻿## v0.8.251 (27.12.2026)
+﻿## v0.8.252 (27.12.2026)
+- NEU: Alle Wappen verlustfrei als WebP, der Download sinkt von 34 auf rund 13 MB
+- NEU: Liga-, Verbands- und Pokalwappen stecken in der Spieldatei und sind auch ohne Internet da
+- FIX: Hinweistexte im Platzierungsdiagramm zeigten den Seitentitel statt Verein und Platz
+
+## v0.8.251 (27.12.2026)
 - NEU: Stärkeverlauf im Vereins-Steckbrief mit Ligaschnitt, Höchst- und Tiefstwert (Aufzeichnung ab dieser Version)
 - NEU: Wappen aller 21 Landesverbände in den Regionen-Tags
 
@@ -2344,6 +2349,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 
