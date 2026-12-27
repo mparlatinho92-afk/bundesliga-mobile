@@ -1,4 +1,8 @@
-﻿## v0.8.253 (27.12.2026)
+﻿## v0.8.253.1 (27.12.2026)
+- NEU: Saisonhistorie im Steckbrief nutzt am Handy die Kurznamen der Ligen statt sie abzuschneiden, Staffeln derselben Liga werden gemeinsam gekürzt
+- FIX: Spalte mit Abzeichen und Platz nur noch so breit wie nötig, mehr Raum für den Liganamen
+
+## v0.8.253 (27.12.2026)
 - NEU: Zweite und dritte Mannschaften halten ihr Niveau besser, ihr Kader schwankt während der Saison
 - NEU: Tabelle zeigt die aktuelle Stärke, der Stärkeverlauf den Saisonschnitt
 - NEU: Die Erste steht nie mehr unter der Zweiten – fällt sie in den Amateurpokal, übernimmt sie deren Platz (auch Zweite und Dritte)
@@ -2357,6 +2361,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

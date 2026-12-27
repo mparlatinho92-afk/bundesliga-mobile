@@ -21,7 +21,7 @@ ok(n > 40 && falsch.length <= n * .02, `gespielt: ${n} Teilnahmen von ${ids.leng
 // Saison-Historie: dieselben Duelle als R✓/R✗ mit passendem N↑/A↓, sonst keine; Zeile läuft nicht über
 let hz = 0; const hf = [], breit = [];
 for (const w of [1300, 412]) { await p.setViewportSize({ width: w, height: 900 }); for (const id of ids) { await zeig(id); await p.waitForTimeout(60);
-    const r = await p.evaluate(() => { const S = App._sbHist, o = S.rows.map(x => [parseInt(x.year) || 0, x.badges.join(' '), x.rele]); document.getElementById('sb-hist-list').innerHTML = S.rows.map(x => App._sbHistRowHtml(x)).join('');
+    const r = await p.evaluate(() => { const S = App._sbHist, o = S.rows.map(x => [parseInt(x.year) || 0, x.badges.join(' '), x.rele]); document.getElementById('sb-hist-list').innerHTML = S.rows.map(x => App._sbHistRowHtml(x)).join(''); App._sbHistFit();
         return { o, br: [...document.querySelectorAll('#sb-hist-list>div')].filter(z => { const s = z.lastElementChild, k = s.getBoundingClientRect(); return s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().height > 20 || k.right > z.getBoundingClientRect().right + 1; }).map(z => z.textContent) }; });
     breit.push(...r.br.map(t => w + ' ' + t));
     r.o.filter(x => x[0] >= 2025).forEach(([y, t, e]) => { const s = soll[id][y], hat = /R[+-]/.exec(t); if (!!s !== !!hat) { hf.push(`${id} ${y} ${t} erwartet ${!!s}`); return; } if (!s) return; hz++;
@@ -40,7 +40,7 @@ console.log('   ' + wid.join('\n   ')); ok(hn > 300 && !html.length && wid.lengt
 const nb = await p.evaluate(() => Object.values(GAME_DATA.teams).filter(t => /^(1\. FC Nürnberg|1\. FC Heidenheim|Hamburger SV|1\. FC Saarbrücken)/.test(t.name) && t.leagueId && parseInt(t.leagueId) <= 3).map(t => t.id));
 for (const id of nb) { await zeig(id); console.log(id, (await p.evaluate(() => App._sbVLModel.st.filter(s => s.rele && s.y < 2025).map(s => s.y + ' ' + s.rele))).join('\n   ')); }
 if (!SELBST) for (const [art, id, w] of [['desktop', nb[0], 1300], ['handy', nb[nb.length - 1], 412]]) { await p.setViewportSize({ width: w, height: 900 }); await zeig(id);
-    await p.evaluate(() => { document.body.classList.contains('light') || (App.toggleTheme && App.toggleTheme()); const S = App._sbHist; document.getElementById('sb-hist-list').innerHTML = S.rows.filter(x => x.rele || x.badges.length).slice(0, 16).map(x => App._sbHistRowHtml(x)).join(''); });
+    await p.evaluate(() => { document.body.classList.contains('light') || (App.toggleTheme && App.toggleTheme()); const S = App._sbHist; document.getElementById('sb-hist-list').innerHTML = S.rows.filter(x => x.rele || x.badges.length).slice(0, 16).map(x => App._sbHistRowHtml(x)).join(''); App._sbHistFit(); });
     const br = await p.evaluate(() => { const e = document.getElementById('sbvl-rele-leg'), x = document.getElementById('sb-verlauf'); return !!e && e.scrollWidth <= x.clientWidth + 1; }); ok(br, art + ': Legende da und nicht zu breit');
     await p.evaluate(() => { const M = App._sbVLModel, i = M.st.findIndex(s => s.rele), r = document.getElementById('sbvl-svg').getBoundingClientRect(); App._sbVerlaufPick({ clientX: r.left + (i + .5) * M.colW }); });
     await p.locator('#sb-hist-list').screenshot({ path: `${BILD}historie-relegation-${art}.png` }); await p.locator('#sb-verlauf').screenshot({ path: `${BILD}verlauf-relegation-${art}.png` }); }

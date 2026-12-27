@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.253 (aktuell) - 27.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.253.1 (aktuell) - 27.12.2026</div>
+                    <div>&#8226; NEU: Saisonhistorie im Steckbrief nutzt am Handy die Kurznamen der Ligen statt sie abzuschneiden, Staffeln derselben Liga werden gemeinsam gekürzt</div>
+                    <div>&#8226; FIX: Spalte mit Abzeichen und Platz nur noch so breit wie nötig, mehr Raum für den Liganamen</div>
+                    <div class="font-bold text-slate-400">v0.8.253 - 27.12.2026</div>
                     <div>&#8226; NEU: Zweite und dritte Mannschaften halten ihr Niveau besser, ihr Kader schwankt während der Saison</div>
                     <div>&#8226; NEU: Tabelle zeigt die aktuelle Stärke, der Stärkeverlauf den Saisonschnitt</div>
                     <div>&#8226; NEU: Die Erste steht nie mehr unter der Zweiten – fällt sie in den Amateurpokal, übernimmt sie deren Platz (auch Zweite und Dritte)</div>
@@ -2659,6 +2662,7 @@ showSteckbrief: function(teamId) {
     this.openModal(t.name, body, false);
     const mc = document.querySelector('.modal-content');
     if (mc) mc.style.maxWidth = '440px';
+    this._sbHistFit();
     // Volle Saison-Historie async aus IndexedDB nachladen (über das 50er-Fenster hinaus)
     this._fillFullHistory(teamId, seasonDone);
     this._sbVerlauf(teamId);
@@ -2896,7 +2900,7 @@ _fillFullHistory: function(teamId, seasonDone) {
         this._sbHist = { rows: sorted, page: 0, per: 12, team: teamId };
         // Liste, Pager-Buttons und Count neu aufbauen
         const list = document.getElementById('sb-hist-list');
-        if (list) list.innerHTML = this._sbHistPageHtml(0);
+        if (list) { list.innerHTML = this._sbHistPageHtml(0); this._sbHistFit(); }
         const cnt = document.getElementById('sb-hist-count'); if (cnt) cnt.textContent = `(${sorted.length})`;
         const pages = Math.ceil(sorted.length / 12);
         let nav = document.getElementById('sb-hist-nav');
@@ -3400,7 +3404,7 @@ _sbHistRowHtml: function(r) {
     // dessen Zeile den laufenden Pokal HINTER dem offenen Steckbrief (wirkte nicht anklickbar, Nutzer 13.11.2026).
     const klick = `App._sbSaisonGo('${ziel}','${r.isCurrent ? '' : r.year}')`;
     const tip = ` title="${r.isAmateur ? 'Amateurpokal ' : ''}${r.isCurrent ? 'Laufende Saison' : 'Saison ' + r.year} ansehen"`;
-    return `<div onclick="${klick}"${tip} style="display:grid;grid-template-columns:48px 1fr 104px;align-items:baseline;gap:6px;padding:1px 6px;border-radius:4px;cursor:pointer;background:${bg}" onmouseover="this.style.background='var(--hover-bg)'" onmouseout="this.style.background='${bg}'"><span style="font-size:10px;color:var(--muted)">${r.year}</span><span style="min-width:0;display:flex;align-items:baseline;gap:5px;overflow:hidden"><span style="align-self:center;width:6px;height:6px;border-radius:50%;${dotCss};flex:0 0 auto"></span><span style="font-size:11px;${r.isCurrent?'font-weight:bold;':''}color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${r.ligaName}</span></span>${this._sbStrafeHtml(r.strafe)}${this._sbTauschHtml(r.strafe)}<span style="display:flex;align-items:baseline;gap:5px;font-size:11px;color:var(--muted)">${badges}${erg}</span></div>`;
+    return `<div onclick="${klick}"${tip} style="display:grid;grid-template-columns:48px 1fr var(--sb-erg,104px);align-items:baseline;gap:6px;padding:1px 6px;border-radius:4px;cursor:pointer;background:${bg}" onmouseover="this.style.background='var(--hover-bg)'" onmouseout="this.style.background='${bg}'"><span style="font-size:10px;color:var(--muted)">${r.year}</span><span style="min-width:0;display:flex;align-items:baseline;gap:5px;overflow:hidden"><span style="align-self:center;width:6px;height:6px;border-radius:50%;${dotCss};flex:0 0 auto"></span><span class="sb-liga"${r.isAmateur ? '' : ` data-lid="${r.leagueId}" data-y="${r.isCurrent ? '' : r.year}"`} style="font-size:11px;${r.isCurrent?'font-weight:bold;':''}color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${r.ligaName}</span></span>${this._sbStrafeHtml(r.strafe)}${this._sbTauschHtml(r.strafe)}<span style="display:flex;align-items:baseline;gap:5px;font-size:11px;color:var(--muted)">${badges}${erg}</span></div>`;
 },
 // Klick auf eine Zeile der Saison-Historie: Steckbrief schliessen und die Tabelle dieser Saison zeigen. Saisonwahl ueber
 // _navSaisonSetzen (dieselbe Zuordnung live / history-Fenster / Archiv wie der Zurueck-Verlauf); loadLeague haengt eine
@@ -3492,12 +3496,57 @@ _sbNamenHtml: function(teamId) {
     }
     return `<div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px"><div style="font-size:11px;font-weight:bold;color:var(--muted);margin-bottom:4px">VEREINSNAMEN</div>${ls.map((e, i) => zeile(zeit(e), e.name, i === agIdx ? agTag : '')).join('')}${heute}</div>` + vmHtml;
 },
+// Liganamen der Saison-Historie nach Platz (Nutzer 27.12.2026): voll → mittel → kurz aus der gepflegten Namensliste wie im Seitenkopf
+// (_kopfFit), damals anders heißende Ligen mit dem Kürzel ihrer Zeit, Staffel hinten dran. Staffeln
+// derselben Liga (_sbLigaStamm) wechseln gemeinsam: passt eine Zeile nicht, kürzt die ganze Gruppe. Voller Name als title.
+_sbLigaStufen: function(lid, y, voll) {
+    const sy = parseInt(y) || 0, g = y ? this._staffelOf(lid, y, this._sbHist && this._sbHist.team) : '', hl = this._histLeague(lid);
+    const sn = !hl && this._spielNameIn(lid, sy);
+    const L = hl && this._histNamenEintrag(hl, sy) ? [this._histKurzName(lid, sy)] : sn && sn.kurz ? [sn.kurz] : [this._nameMittel(lid), this._nameKurz(lid)];
+    if (L.length < 2 || !L[1]) L[1] = L[0];   // immer vier Stufen, damit eine Gruppe im Gleichschritt kürzt
+    const st = [voll].concat(L.filter(Boolean).map(n => g && voll.endsWith(' ' + g) ? n + ' ' + g : n));
+    // letzte Stufe für schmale Handys: Runde und lange Ländernamen kürzen
+    st.push(st[st.length - 1].replace(/Schleswig-Holstein/, 'SH').replace(/Mecklenburg-Vorpommern/, 'MV').replace(/Sachsen-Anh(alt|\.)/, 'S-Anh.').replace(/Niedersachsen/, 'Nds.').replace(/Rheinland-Pfalz/, 'RLP')
+        .replace(/Rheinland/, 'Rhl.').replace(/Hamburg/, 'HH').replace(/Bremen/, 'HB').replace(/Württemberg/, 'Württ.').replace(/württemberg/, 'württ.').replace(/ (Meister|Aufstiegs|Abstiegs)runde$/, (m, a) => ({ Meister: ' Meist.', Aufstiegs: ' Aufst.', Abstiegs: ' Abst.' })[a]));
+    return st;
+},
+// „Landesliga Hamburg Staffel Hansa“ → „Landesliga Hamburg“; „Regionalliga Nord“ bleibt (keine Staffel, ohne Region davor)
+_sbLigaStamm: function(n) {
+    let s = n.replace(/ (Meister|Aufstiegs|Abstiegs|Platzierungs)runde$/, '');
+    const runde = s !== n ? ' Runde' : '';   // Runden für sich: eine Meisterrunde soll die übrigen Saisons nicht mitkürzen
+    const o = s.replace(/ (?:(?:Staffel|St\.|Gruppe|Gr\.) \S+|(?:Nord|Süd|Ost|West|Mitte|\d+)(?:-?(?:ost|west|Ost|West))?)$/, '');
+    if (o.replace(/^2\. /, '').includes(' ') || /^2\. Bundesliga$/.test(o)) s = o;
+    return s + runde;
+},
+_sbHistFit: function() {
+    const list = document.getElementById('sb-hist-list'); if (!list || !list.clientWidth) return;
+    if (!this._sbHistFitResize) { this._sbHistFitResize = true; window.addEventListener('resize', () => { clearTimeout(this._sbHistFitT); this._sbHistFitT = setTimeout(() => App._sbHistFit(), 120); }); }
+    // Platzspalte nur so breit wie nötig (Badges + Platz der Seite), den Rest bekommt der Liganame
+    const erg = [...list.children].map(d => d.querySelector('.sb-liga') && d.lastElementChild).filter(e => e && e.lastElementChild);
+    list.style.setProperty('--sb-erg', '104px');
+    const br = Math.max(0, ...erg.map(e => e.lastElementChild.getBoundingClientRect().right - e.getBoundingClientRect().left));
+    if (br) list.style.setProperty('--sb-erg', Math.ceil(Math.min(br, 130)) + 1 + 'px');
+    const G = {}, rg = document.createRange();
+    list.querySelectorAll('.sb-liga[data-lid]').forEach(e => { if (e.dataset.voll == null) e.dataset.voll = e.textContent;
+        const k = this._sbLigaStamm(e.dataset.voll); (G[k] = G[k] || []).push(e); });
+    // Bruchteile von Pixeln zählen: scrollWidth rundet, das „…“ kommt schon ab 0,1 px (TSV Pansdorf 2021/22)
+    const eng = els => els.some(e => { rg.selectNodeContents(e); return rg.getBoundingClientRect().width > e.getBoundingClientRect().width + .05; });
+    Object.values(G).forEach(els => {
+        const st = els.map(e => [e.dataset.voll]), je = {};
+        const setzen = i => els.forEach((e, n) => { const v = e.dataset.voll, t = st[n][i] || v; e.textContent = t; if (t === v) e.removeAttribute('title'); else e.title = v; });
+        setzen(0); if (!eng(els)) return;
+        // gleicher Name = gleiche Stufen (die laufende Saison hat kein Jahr, sie nimmt die einer Zeile mit Jahr)
+        els.forEach(e => { const k = e.dataset.lid + '|' + e.dataset.voll; if (!je[k] || !je[k].dataset.y) je[k] = e; });
+        els.forEach((e, n) => { const m = je[e.dataset.lid + '|' + e.dataset.voll]; st[n] = this._sbLigaStufen(m.dataset.lid, m.dataset.y, e.dataset.voll); });
+        for (let i = 1; i < 4; i++) { setzen(i); if (!eng(els)) return; }
+    });
+},
 // Seitenwechsel der Steckbrief-Saison-Historie (kompakt, nur die Liste neu füllen)
 _sbHistGoto: function(p) {
     const st = this._sbHist; if (!st) return;
     st.page = p;
     const list = document.getElementById('sb-hist-list');
-    if (list) list.innerHTML = this._sbHistPageHtml(p);
+    if (list) { list.innerHTML = this._sbHistPageHtml(p); this._sbHistFit(); }
     const nav = document.getElementById('sb-hist-nav');
     if (nav) [...nav.querySelectorAll('button')].forEach((b, i) => {
         b.style.fontWeight = i === p ? 'bold' : 'normal';
