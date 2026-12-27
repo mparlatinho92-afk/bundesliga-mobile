@@ -52,25 +52,21 @@ _pokalHistGo: function(y) {
     this.showPokal();
     if (this.updateStatus) this.updateStatus();
 },
-_pokalHistNav: function(dir) {
-    const S = POKAL_HIST.saisons, i = S.findIndex(s => s.y === this.pokalHistY), j = i + dir;
-    if (j < 0) return;
-    if (j >= S.length) { this._pokalHistZu(); return; }             // nach 2024/25 kommt die laufende Saison
-    const keepTab = this.pokalTab < 0 ? this.pokalTab : null;
-    this._pokalHistGo(S[j].y);
-    if (keepTab !== null) { this.pokalTab = keepTab; this.showPokal(); }
+// Offene historische Pokalsaison ("1985/86") oder null – für Kopfzeile, Blättern und Verlauf
+_pokalHistAktiv: function() { return this.activeLeague === '__pokal__' && this.pokalHistY || null; },
+// Pokal in Saison y (historisch, history-Fenster oder laufend) über << >> und die Saisonauswahl: Ewige/Sieger/Rekorde bleiben offen,
+// sonst die letzte ausgeloste Runde
+_pokalSaisonZu: function(y) {
+    const tab = [-2, -3, -5].includes(this.pokalTab) ? this.pokalTab : null;
+    this._pokalSaisonGo(y || Engine.getFormattedSeason());
+    if (tab !== null) { this.pokalTab = tab; this.showPokal(); }
 },
-_pokalHistZu: function() { this.pokalHistY = null; if (this.pokalTab >= 0) this.pokalTab = -3; this.showPokal(); },
 
-// Kopfleiste der historischen Saison: ◀ Saison ▶ + zurück zur laufenden
+// Kopfleiste der historischen Saison: Name des Wettbewerbs + zurück zur laufenden (geblättert wird oben mit << >>)
 _pokalHistLeiste: function() {
-    const S = POKAL_HIST.saisons, i = S.findIndex(s => s.y === this.pokalHistY);
-    const db = dis => dis ? ' disabled style="opacity:0.35;cursor:default;padding:3px 10px;"' : ' style="padding:3px 10px;"';
-    return `<div class="pk-hist-leiste" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 15px;background:var(--panel-2);border-bottom:1px solid var(--border);font-size:13px;">
-        <button class="btn" onclick="App._pokalHistNav(-1)"${db(i <= 0)}>◀</button>
-        <span style="flex:1;text-align:center;font-weight:bold;opacity:0.85;white-space:nowrap">${/^19[34]/.test(this.pokalHistY) ? 'Tschammerpokal' : 'DFB-Pokal'} ${this.pokalHistY} <span style="font-weight:normal;color:var(--muted)">(Archiv)</span></span>
-        <button class="btn" onclick="App._pokalHistNav(1)" style="padding:3px 10px;">▶</button>
-        <button class="btn" onclick="App._pokalHistZu()" style="padding:3px 10px;font-size:12px;white-space:nowrap">Laufende Saison</button>
+    return `<div class="pk-hist-leiste" style="display:flex;align-items:center;gap:8px;padding:8px 15px;background:var(--panel-2);border-bottom:1px solid var(--border);font-size:13px;">
+        <span style="flex:1;min-width:0;font-weight:bold;opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${/^19[34]/.test(this.pokalHistY) ? 'Tschammerpokal' : 'DFB-Pokal'} ${this.pokalHistY}</span>
+        <button class="btn" onclick="App._pokalSaisonZu(null)" style="padding:3px 10px;font-size:12px;white-space:nowrap">Laufende Saison</button>
     </div>`;
 },
 

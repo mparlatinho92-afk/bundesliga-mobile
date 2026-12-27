@@ -51,7 +51,7 @@ Gütersloh, Viktoria Köln), folgt die Pokaltabelle dem Projekt, nicht Wikipedia
 ## In der App
 
 `app/pokal_hist.js`: Summen für die Ewige Pokaltabelle (Historie + Sim-Saisons), Feld je Saison (Hervorhebung), Rundenansicht einer
-historischen Saison (`App.pokalHistY`, Klick in der Siegerliste, ◀/▶, „Laufende Saison“). In einer historischen Saison zeigt die Ewige
+historischen Saison (`App.pokalHistY`; oben `<<`/`>>` und Saisonauswahl wie bei den Ligen, Klick in der Siegerliste, „Laufende Saison“). In einer historischen Saison zeigt die Ewige
 Tabelle den Stand nach dieser Saison (nur Historie).
 
 Spalte „Zuletzt“ (Sheet 28.10.2026, v0.8.228.35): letzte Teilnahme bis zum gezeigten Stand, `App._pokalZuletzt`. Sim-Saisons

@@ -28,6 +28,7 @@ Object.assign(App, {
             return this.pyrJahr && this.pyrJahr !== live ? this.pyrJahr : null;
         }
         if (this.viewArchivedSeason) return this.viewArchivedSeason.y;
+        if (this._pokalHistAktiv()) return this.pokalHistY;
         if (this.viewHistoryOffset !== null && this.viewHistoryOffset !== undefined) return (Engine.history[this.viewHistoryOffset] || {}).year || null;
         return null;
     },
@@ -35,6 +36,12 @@ Object.assign(App, {
     // Saison einer Station für Liga/Pokal einstellen (wie _gotoSeason, aber über das Jahr aufgelöst)
     _navSaisonSetzen: function(y, lid) {
         this.matchdayViewIdx = null; this.zonesCache = null; this.tsView = null;
+        if (lid === '__pokal__') {
+            const hist = this._pokalHistSaison(y) && !Engine.history.some(h => h.year === y);
+            if (this._pokalHistAktiv() && !hist && this.pokalTab >= 0) this.pokalTab = -1;   // die Runde von damals gibt es heute evtl. nicht
+            this.activeLeague = '__pokal__'; this.pokalHistY = hist ? y : null;                // showPokal vergisst sie beim Ligawechsel
+            if (hist) { this.viewHistoryOffset = null; this.viewArchivedSeason = null; return; }
+        }
         const i = y ? Engine.history.findIndex(h => h.year === y) : -1;
         const live = Engine.getFormattedSeason ? Engine.getFormattedSeason() : null;
         if (!y || y === live) { this.viewHistoryOffset = null; this.viewArchivedSeason = null; }

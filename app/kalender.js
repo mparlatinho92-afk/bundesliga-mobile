@@ -50,7 +50,7 @@ Object.assign(App, {
 
     // Termin der aktuellen Ansicht (laufend oder per Spieltag-Auswahl) – null, wenn kein Kalender gilt
     _kalTermin: function() {
-        if (this.viewHistoryOffset !== null || this.viewArchivedSeason || !Engine._kalAktiv()) return null;
+        if (this.viewHistoryOffset !== null || this.viewArchivedSeason || this._pokalHistAktiv() || !Engine._kalAktiv()) return null;
         if (this.matchdayViewIdx === null) return Engine.currentMatchday;
         const e = Engine.matchdayHistory[this.matchdayViewIdx];
         return e && e.k ? e.md : null;

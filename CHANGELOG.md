@@ -1,4 +1,8 @@
-﻿## v0.8.250 (27.12.2026)
+﻿## v0.8.250.1 (27.12.2026)
+- FIX: DFB-Pokal – die Pfeile << und >> und die Saisonauswahl führen jetzt durchgehend bis 1935 zurück
+- FIX: In einer alten Pokalsaison zeigt die Kopfzeile diese Saison statt der laufenden, Woche und Saison sind dort gesperrt, und die Zurück-Geste findet die Saison wieder
+
+## v0.8.250 (27.12.2026)
 - NEU: Wappen je Saison – 1. und 2. Bundesliga, 3. Liga, Regionalligen, NRW-Liga, DDR-Ligen, DFB-Pokal und FDGB-Pokal zeigen in früheren Saisons das damalige Liga- oder Verbandswappen
 - NEU: Verbandsliga Württemberg mit den Verbandswappen 1951–2005, 2005–2026 und ab 2026, ebenso Südbaden und Berlin samt früheren Ligen
 - FIX: Berlin zeigt das aktuelle Verbandswappen, die Berlin-Liga ihr eigenes Logo
@@ -2336,6 +2340,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

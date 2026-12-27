@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.249.1, Prüfdatum **2026-12-26** (vorher 2026-12-26 @ v0.8.249).
+**Abgeglichen gegen:** v0.8.250, Prüfdatum **2026-12-27** (vorher 2026-12-26 @ v0.8.249.1).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -108,6 +108,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Historische DFB-Pokal-Saisons waren nur über Umwege aufrufbar (Nutzer 27.12.2026) | v0.8.250.1, 27.12.2026: << >> und Saisonauswahl führen durchgehend bis 1935, Kopfzeile zeigt die alte Saison, Zurück-Geste findet sie wieder; pokal_hist_check.mjs |
 | die Verbandsliga Württemberg bekommt je nach Saison das korrekte Wappen des Verbandes https://de.wikipedia.org/wiki/Württembergischer_Fußballverband | v0.8.250, 27.12.2026: 1951–2005, 2005–2026, ab 2026; auf Wunsch auch andere Liga- und Verbandswappen je Saison (Bundesligen, 3. Liga, Regionalligen, NRW-Liga, DDR, DFB- und FDGB-Pokal, Südbaden, Berlin) |
 | 2024 2025 Verbandsliga Württemberg VfR Heilbronn | v0.8.249.1, 26.12.2026: alter VfR (2003 im FC Heilbronn aufgegangen) und Neugründung VfR Heilbronn 96/18 (2018) sind getrennte Vereine, 2024/25 gehört zum neuen (Nutzer: „taucht auf obwohl es nicht mehr unter diesem Namen existieren darf“). Hinweis in beiden Steckbriefen |
 | Live-Konferenz: „Abbrechen“ verbuchte die Ergebnisse wie „Sofort durchrechnen“ (Nutzer 26.12.2026: „abbrechen soll einfach ignorieren was im action-modus gerade passiert ist“) | v0.8.249, 26.12.2026: confVerwerfen verwirft, erst „Fertig“ bucht und speichert, keine Rückfrage mehr. Prüfung konferenz_abbrechen_check.mjs --selbsttest |

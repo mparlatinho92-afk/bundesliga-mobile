@@ -151,8 +151,9 @@ const App = {
         const mS = `onclick="App._openMatchdayPicker(event)" style="cursor:pointer;border-bottom:1px dotted rgba(200,200,200,0.4);"`;
 
         // Archivierte Saison (read-only Abschlusstabelle aus IndexedDB) – kein Spieltag-Picker/Aktionen
-        if (this.viewArchivedSeason) {
-            if (el) el.innerHTML = `<span ${sS}>${this.viewArchivedSeason.y}</span> <span style="opacity:0.45;font-size:0.88em;">(Archiv)</span>`;
+        const archY = this.viewArchivedSeason ? this.viewArchivedSeason.y : this._pokalHistAktiv();   // auch historische Pokalsaison
+        if (archY) {
+            if (el) el.innerHTML = `<span ${sS}>${archY}</span> <span style="opacity:0.45;font-size:0.88em;">(Archiv)</span>`;
             const pB = document.getElementById('btn-play'); if (pB) { pB.textContent = 'Woche'; pB.disabled = true; }
             const sB = document.getElementById('btn-saison'); if (sB) { sB.disabled = true; sB.textContent = 'Saison'; }
             const mB = document.getElementById('btn-mega'); if (mB) mB.disabled = true;
@@ -248,6 +249,7 @@ const App = {
     },
 
     _mdHist: function() {
+        if (this._pokalHistAktiv()) return [];   // historische Pokalsaison: keine Termine der laufenden zeigen
         return this.viewHistoryOffset !== null
             ? (Engine.history[this.viewHistoryOffset]?.matchdayHistory || [])
             : Engine.matchdayHistory;
@@ -256,6 +258,7 @@ const App = {
     // Saison der aktuellen Ansicht (laufend oder Archiv) als String
     _viewedSeason: function() {
         if (this.viewArchivedSeason) return this.viewArchivedSeason.y;
+        if (this._pokalHistAktiv()) return this.pokalHistY;
         return this.viewHistoryOffset !== null
             ? (Engine.history[this.viewHistoryOffset]?.year || null)
             : (Engine.getFormattedSeason ? Engine.getFormattedSeason() : null);
@@ -301,7 +304,8 @@ const App = {
             const keys = l => IDBStore.listSeasonKeys(l).catch(() => []);
             return Promise.all([keys(lid0), ...(fam ? fam.vorg.map(keys) : [])]).then(([own, ...vorg]) => build(own, vorg), () => build([]));
         }
-        return Promise.resolve(build([]));
+        // DFB-Pokal: vor den simulierten Saisons die historischen ab 1935 (app/pokal_hist.js, Nutzer 27.12.2026)
+        return Promise.resolve(build(lid0 === '__pokal__' && this._pokalHistDa() ? POKAL_HIST.saisons.map(s => s.y) : []));
     },
 
     // Zu einer beliebigen Saison springen (live / history-Fenster / Archiv); lid = Liga des Eintrags (Vorgänger-Saison)
@@ -309,12 +313,13 @@ const App = {
         const p = document.getElementById('spicker'); if (p) p.style.display = 'none';
         this.matchdayViewIdx = null; this.zonesCache = null; this.tsView = null;
         const ziel = lid || this.activeLeague;
+        if (ziel === '__pokal__') { this._pokalSaisonZu(y); return; }
         // In eine Vorgänger-Saison: deren Abschlusstabelle zeigen (Ewige Tabelle/Meister gibt es nur durchgehend bei der heutigen Liga)
         if (ziel !== this.activeLeague && this._histLeague && this._histLeague(ziel) && (this.tableView === 'ewige' || this.tableView === 'sieger')) this.tableView = 'gesamt';
         if (kind === 'live') { this.viewHistoryOffset = null; this.viewArchivedSeason = null; }
         else if (kind === 'arch') { this.viewHistoryOffset = null; this.viewArchivedSeason = { y: y, lid: ziel }; }
         else { this.viewHistoryOffset = offset; this.viewArchivedSeason = null; }
-        if (this.activeLeague === '__pokal__') this.showPokal(); else this.loadLeague(ziel);
+        this.loadLeague(ziel);
         this.updateStatus();
     },
 

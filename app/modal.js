@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.250 (aktuell) - 27.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.250.1 (aktuell) - 27.12.2026</div>
+                    <div>&#8226; FIX: DFB-Pokal – die Pfeile << und >> und die Saisonauswahl führen jetzt durchgehend bis 1935 zurück</div>
+                    <div>&#8226; FIX: In einer alten Pokalsaison zeigt die Kopfzeile diese Saison statt der laufenden, Woche und Saison sind dort gesperrt, und die Zurück-Geste findet die Saison wieder</div>
+                    <div class="font-bold text-slate-400">v0.8.250 - 27.12.2026</div>
                     <div>&#8226; NEU: Wappen je Saison – 1. und 2. Bundesliga, 3. Liga, Regionalligen, NRW-Liga, DDR-Ligen, DFB-Pokal und FDGB-Pokal zeigen in früheren Saisons das damalige Liga- oder Verbandswappen</div>
                     <div>&#8226; NEU: Verbandsliga Württemberg mit den Verbandswappen 1951–2005, 2005–2026 und ab 2026, ebenso Südbaden und Berlin samt früheren Ligen</div>
                     <div>&#8226; FIX: Berlin zeigt das aktuelle Verbandswappen, die Berlin-Liga ihr eigenes Logo</div>
