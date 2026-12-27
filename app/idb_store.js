@@ -265,7 +265,11 @@ var IDBStore = (function () {
                                 v.rows.forEach(function (r) { var k = r.g || ''; grp[k] = (grp[k] || 0) + 1; if (r.id === teamId) me = r; });
                                 Object.keys(grp).forEach(function (k) { if (grp[k] > mx) mx = grp[k]; });
                                 (sizes[lid] = sizes[lid] || {})[v.y] = mx;
-                                if (me) mine[v.y] = { lid: lid, rank: me.rank, n: grp[me.g || ''] };
+                                if (me) {
+                                    mine[v.y] = { lid: lid, rank: me.rank, n: grp[me.g || ''] };
+                                    // Stärke der Saison und Schnitt der Staffel (ab v0.8.251 gespeichert)
+                                    if (me.st) { var ms = v.rows.filter(function (r) { return r.st; }); mine[v.y].st = me.st; mine[v.y].sl = ms.reduce(function (a, r) { return a + r.st; }, 0) / ms.length; }
+                                }
                             }
                             c.continue();
                         };

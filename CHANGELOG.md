@@ -1,4 +1,8 @@
-﻿## v0.8.250.1 (27.12.2026)
+﻿## v0.8.251 (27.12.2026)
+- NEU: Stärkeverlauf im Vereins-Steckbrief mit Ligaschnitt, Höchst- und Tiefstwert (Aufzeichnung ab dieser Version)
+- NEU: Wappen aller 21 Landesverbände in den Regionen-Tags
+
+## v0.8.250.1 (27.12.2026)
 - FIX: DFB-Pokal – die Pfeile << und >> und die Saisonauswahl führen jetzt durchgehend bis 1935 zurück
 - FIX: In einer alten Pokalsaison zeigt die Kopfzeile diese Saison statt der laufenden, Woche und Saison sind dort gesperrt, und die Zurück-Geste findet die Saison wieder
 
@@ -2340,6 +2344,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

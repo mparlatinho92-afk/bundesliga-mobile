@@ -2,6 +2,8 @@
 
 Tabelle `LEAGUE_LOGOS_ZEIT` (`app/core.js`): je Liga `[letzte Saison als Startjahr, Datei]`, danach gilt `LEAGUE_LOGOS`. Vorgänger-IDs (`h4-…`) über
 `_LZ_VOR`. DFB-Pokal: `pokalLogo`. Kopfzeile = gezeigte Saison, Seitenleiste und Suche = laufende Saison.
+Regionen-Tags (Steckbrief, Karte, Vereinsliste je Region): `App._rvLogo`, Landesverbände über `_LV_LIGA` → `leagueLogo`, Staffeln ohne Wappen;
+Prüfung `verbandslogo_check.mjs`.
 Prüfung: `node .claude/skills/run/ligawappen_check.mjs` (Server auf 3334).
 
 | Wappen | Zeitraum | Quelle |

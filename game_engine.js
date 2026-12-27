@@ -3824,7 +3824,7 @@ const Engine = {
         const leanTeams = {};
         // Ligalose bleiben aus dem Saison-Snapshot heraus (kein Ligabetrieb → keine Tabellenzeile); ihre
         // Saison steckt komplett im amateurpokal-Baum.
-        Object.entries(this.teams).forEach(([id, t]) => { if (t.leagueId) leanTeams[id] = { id, leagueId: t.leagueId, rank: t.rank, stats: { ...t.stats }, name: t.name, thumb: t.thumb || null }; });
+        Object.entries(this.teams).forEach(([id, t]) => { if (t.leagueId) leanTeams[id] = { id, leagueId: t.leagueId, rank: t.rank, stats: { ...t.stats }, strength: t.strength, name: t.name, thumb: t.thumb || null }; });
         this.history.push({ year: this.getFormattedSeason(), teams: leanTeams, pokal: this.pokal ? JSON.parse(JSON.stringify(this.pokal)) : null, amateurpokal: this.amateurpokal ? JSON.parse(JSON.stringify(this.amateurpokal)) : null, matchdayHistory: this.matchdayHistory.slice() });
         // In-Memory-Cap: nur letzte 50 Saisons behalten (= was saveGame persistiert) → kein unbegrenztes
         // Wachstum/GC-Druck bei Langzeit-MegaSim (Ursache für zunehmende ms/Saison).
@@ -4296,6 +4296,7 @@ const Engine = {
             Object.entries(teams).forEach(([id, t]) => {
                 if (!t.leagueId || !t.stats) return;
                 const row = { id, rank: t.rank || 0, s: t.stats.w||0, u: t.stats.d||0, n: t.stats.l||0, gf: t.stats.gf||0, ga: t.stats.ga||0 };
+                if (t.strength) row.st = t.strength;   // Stärke in dieser Saison (Stärkeverlauf im Steckbrief)
                 if (t.stats.abzug) row.ab = t.stats.abzug;   // Punktabzug – das Archiv rechnet Punkte aus S/U, ohne ab fehlte er
                 (byLeague[t.leagueId] = byLeague[t.leagueId] || []).push(row);
             });
@@ -6076,7 +6077,7 @@ const Engine = {
             const e = {
                 year: h.year,
                 teams: Object.fromEntries(Object.entries(h.teams).map(([id, t]) => [id, [
-                    t.leagueId, t.rank||1, t.stats.w||0, t.stats.d||0, t.stats.l||0, t.stats.gf||0, t.stats.ga||0
+                    t.leagueId, t.rank||1, t.stats.w||0, t.stats.d||0, t.stats.l||0, t.stats.gf||0, t.stats.ga||0, ...(t.strength && !t.strSch ? [t.strength] : [])
                 ]])),
                 pokal: h.pokal || null,
                 amateurpokal: h.amateurpokal ? this._leanAmateur(h.amateurpokal) : null
@@ -6175,7 +6176,7 @@ const Engine = {
         const teams = {}, off = parseInt(y) - this.startYear;
         for (const lid in tab) if (this.leagues[lid]) tab[lid].rows.forEach(r => {
             const t = this.teams[r.id] || GAME_DATA.teams[r.id] || {};
-            teams[r.id] = { id: r.id, leagueId: lid, rank: r.rank, name: t.name || r.id, thumb: t.thumb || null,
+            teams[r.id] = { id: r.id, leagueId: lid, rank: r.rank, ...(r.st ? { strength: r.st } : {}), name: t.name || r.id, thumb: t.thumb || null,
                 stats: { p: r.s + r.u + r.n, w: r.s, d: r.u, l: r.n, gf: r.gf, ga: r.ga, pts: 3 * r.s + r.u - (r.ab || 0), ...(r.ab ? { abzug: r.ab } : {}) } };
         });
         if (Object.keys(teams).length < 100) return false;
@@ -6216,7 +6217,7 @@ const Engine = {
                 const r = !D.rel[y] && (A.relegation || []).find(x => x.y === y); if (r) { rels.push({ y, results: r.results }); jahrNeu.add(y); }
                 const h = !D.tab[y] && this.history.find(x => x.year === y);
                 if (h) { const je = {}; Object.entries(h.teams).forEach(([id, t]) => { const s = t.stats, z = { id, rank: t.rank || 0, s: s.w || 0, u: s.d || 0, n: s.l || 0, gf: s.gf || 0, ga: s.ga || 0 };
-                    if (s.abzug) z.ab = s.abzug; (je[t.leagueId] = je[t.leagueId] || []).push(z); });
+                    if (s.abzug) z.ab = s.abzug; if (t.strength && !t.strSch) z.st = t.strength; (je[t.leagueId] = je[t.leagueId] || []).push(z); });
                     for (const lid in je) tables.push({ key: y + '|' + lid, y, lid, rows: je[lid].sort((a, b) => a.rank - b.rank) }); jahrNeu.add(y); }
             });
             B.ergaenzt = [...jahrNeu].sort();
@@ -6367,8 +6368,9 @@ const Engine = {
                 Object.entries(h.teams).forEach(([id, tv]) => {
                     let t;
                     if (Array.isArray(tv)) {
-                        // Kompaktformat: [leagueId, rank, w, d, l, gf, ga]
+                        // Kompaktformat: [leagueId, rank, w, d, l, gf, ga, Stärke (ab v0.8.251)]
                         t = { leagueId: tv[0], rank: tv[1], stats: { p: tv[2]+tv[3]+tv[4], w: tv[2], d: tv[3], l: tv[4], gf: tv[5], ga: tv[6], pts: tv[2]*3+tv[3], awayGf: 0 } };
+                        if (tv[7]) t.strength = tv[7];
                         h.teams[id] = t;
                     } else { t = tv; }
                     t.id = id;
@@ -6379,8 +6381,10 @@ const Engine = {
                         t.name  = ref.umbenannt ? this._nameZurSaison(id, hy) : ref.name;
                         t.thumb = ref.umbenannt ? this._nameZurSaison(id, hy, 'thumb') : ref.thumb;
                     }
-                    if (t.strength == null && t.leagueId && this.leagues[t.leagueId])
+                    if (t.strength == null && t.leagueId && this.leagues[t.leagueId]) {
                         t.strength = Math.min(99, Math.round(109 - (this.leagues[t.leagueId].level * 10)));
+                        t.strSch = 1;   // nur geschätzt: nie speichern, nicht in den Stärkeverlauf
+                    }
                 });
                 if (h.mdH && !h.matchdayHistory) h.matchdayHistory = fromLean(h.mdH);
                 if (h.amateurpokal) h.amateurpokal = this._fatAmateur(h.amateurpokal);

@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.250.1 (aktuell) - 27.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.251 (aktuell) - 27.12.2026</div>
+                    <div>&#8226; NEU: Stärkeverlauf im Vereins-Steckbrief mit Ligaschnitt, Höchst- und Tiefstwert (Aufzeichnung ab dieser Version)</div>
+                    <div>&#8226; NEU: Wappen aller 21 Landesverbände in den Regionen-Tags</div>
+                    <div class="font-bold text-slate-400">v0.8.250.1 - 27.12.2026</div>
                     <div>&#8226; FIX: DFB-Pokal – die Pfeile << und >> und die Saisonauswahl führen jetzt durchgehend bis 1935 zurück</div>
                     <div>&#8226; FIX: In einer alten Pokalsaison zeigt die Kopfzeile diese Saison statt der laufenden, Woche und Saison sind dort gesperrt, und die Zurück-Geste findet die Saison wieder</div>
                     <div class="font-bold text-slate-400">v0.8.250 - 27.12.2026</div>
@@ -2409,7 +2412,7 @@ showRegionClubs: function(regionStr, sort) {
         const on = this._rclSort === mode;
         return `<button onclick="App.showRegionClubs('${safe}','${mode}')" style="padding:4px 12px;font-size:12px;border:1px solid ${on?'#1a4fa8':'var(--border)'};border-radius:5px;cursor:pointer;background:${on?'#1a4fa8':'var(--panel-2)'};color:${on?'#fff':'var(--muted)'}">${label}</button>`;
     };
-    let html = (this._RV_LOGO[regionStr] ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:bold">${this._rvLogo(regionStr, 32)}${regionStr}</div>` : '')
+    let html = (this._rvLogo(regionStr) ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:bold">${this._rvLogo(regionStr, 32)}${regionStr}</div>` : '')
         + `<div style="display:flex;gap:6px;margin-bottom:8px">${sBtn('liga','Nach Liga')}${sBtn('strength','Nach Stärke')}</div>`;
 
     if (!teams.length) {
@@ -2469,9 +2472,16 @@ _RV_LOGO: {
     'Nordostdeutscher Fußballverband': 'nofv_nordost.png',
     'Westdeutscher Fußballverband': 'westdeutscher_fussballverband.png'
 },
+// Landesverbände: Wappen über eine Liga des Verbands, damit es mit der laufenden Saison wechselt (LEAGUE_LOGOS_ZEIT, app/core.js).
+// Staffeln und Gebiete („Bayern Süd“, „Baden-Württemberg“) sind keine Verbände und bleiben ohne Wappen.
+_LV_LIGA: {
+    'Bayern': '6-31', 'Baden': '6-4', 'Südbaden': '6-5', 'Württemberg': '6-6', 'Hessen': '6-7', 'Südwest': '6-1', 'Fußballverband Rheinland': '6-2',
+    'Saarland': '7-6', 'Schleswig-Holstein': '6-10', 'Hamburg': '6-12', 'Niedersachsen': '6-14', 'Bremen': '6-18', 'Mecklenburg-Vorpommern': '6-19',
+    'Brandenburg': '6-20', 'Berlin': '7-8', 'Sachsen-Anhalt': '6-22', 'Thüringen': '6-23', 'Sachsen': '6-24', 'Westfalen': '6-25', 'Niederrhein': '6-27', 'Mittelrhein': '6-29'
+},
 _rvLogo: function(name, px) {
-    const f = this._RV_LOGO[name];
-    return f ? `<img src="Wappen/Ligen, Verbände und Pokale/${f}" alt="" width="${px || 13}" height="${px || 13}" style="object-fit:contain;vertical-align:-2px;margin-right:4px;flex-shrink:0">` : '';
+    const f = this._RV_LOGO[name] ? LOGO_PFAD + this._RV_LOGO[name] : this._LV_LIGA[name] ? leagueLogo(this._LV_LIGA[name]) : null;
+    return f ? `<img src="${f}" alt="" width="${px || 13}" height="${px || 13}" style="object-fit:contain;vertical-align:-2px;margin-right:4px;flex-shrink:0">` : '';
 },
 _regionalverband: function(t) {
     const lv = t && typeof Engine !== 'undefined' && Engine._verbandOf ? Engine._verbandOf(t) : null;
@@ -2634,7 +2644,7 @@ showSteckbrief: function(teamId) {
         ? `<div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px"><div style="font-size:11px;font-weight:bold;color:var(--muted);margin-bottom:4px">CHRONIK</div><div style="font-size:12px;line-height:1.5">${chronikTxt}</div></div>`
         : '';
 
-    const body = `<div style="text-align:center;padding:0 0 4px">${thumb ? `<img src="${thumb}" width="52" height="52" style="object-fit:contain;display:block;margin:0 auto 4px">` : ''}<div style="font-size:16px;font-weight:bold;margin-bottom:3px">${t.name}</div>${liga ? `<span style="font-size:11px;padding:2px 7px;border-radius:3px;background:${LC[level]};color:#fff">Level ${level}</span>` : ''}${erfHtml}<div onclick="App.showTeamRecords('${teamId}')" style="display:inline-block;margin-top:7px;cursor:pointer;font-size:11px;padding:3px 10px;border-radius:11px;border:1px solid var(--border);background:var(--chip-bg);color:var(--text)">📏 Rekorde</div></div>${GAME_DATA.teams[teamId] ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">LIGA</div><div style="font-size:13px;cursor:pointer;color:var(--c-link)" onclick="App.loadLeague('${leagueId || '__amateur__'}')">${liga?.name || '🏅 Amateurpokal'}${leagueId && live && live.rank ? ` <span style="color:var(--text);font-weight:bold">· Platz ${live.rank}</span><span style="color:var(--muted);font-size:11px"> ${live.stats && live.stats.p ? `nach ${live.stats.p} Spiel${live.stats.p === 1 ? '' : 'en'} · ${live.stats.pts} Pkt` : 'vor dem 1. Spieltag'}</span>` : ''}</div>${typeof this._sbFieberHtml === 'function' ? this._sbFieberHtml(teamId, leagueId) : ''}<div style="margin-top:6px;font-size:11px;color:var(--muted)">REGIONEN</div><div style="margin-top:2px">${regsHtml}</div>` : ''}${this._stadionHtml(GAME_DATA.teams[teamId])}${t.lat != null && t.lon != null ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">KOORDINATEN <span style="color:var(--text)">${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}</span></div>` : ''}${freqHtml}${aufHtml}${this._sbFusionHtml(teamId, LC)}${this._sbNamenHtml(teamId)}<div id="sb-ow">${this._sbOwHtml(teamId)}</div><div id="sb-verlauf" data-team="${teamId}"></div>${chronikHtml}${histHtml}${pokalHtml}${tsHtml}${typeof this._sbAmateurDM === 'function' ? this._sbAmateurDM(teamId) : ''}`;
+    const body = `<div style="text-align:center;padding:0 0 4px">${thumb ? `<img src="${thumb}" width="52" height="52" style="object-fit:contain;display:block;margin:0 auto 4px">` : ''}<div style="font-size:16px;font-weight:bold;margin-bottom:3px">${t.name}</div>${liga ? `<span style="font-size:11px;padding:2px 7px;border-radius:3px;background:${LC[level]};color:#fff">Level ${level}</span>` : ''}${erfHtml}<div onclick="App.showTeamRecords('${teamId}')" style="display:inline-block;margin-top:7px;cursor:pointer;font-size:11px;padding:3px 10px;border-radius:11px;border:1px solid var(--border);background:var(--chip-bg);color:var(--text)">📏 Rekorde</div></div>${GAME_DATA.teams[teamId] ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">LIGA</div><div style="font-size:13px;cursor:pointer;color:var(--c-link)" onclick="App.loadLeague('${leagueId || '__amateur__'}')">${liga?.name || '🏅 Amateurpokal'}${leagueId && live && live.rank ? ` <span style="color:var(--text);font-weight:bold">· Platz ${live.rank}</span><span style="color:var(--muted);font-size:11px"> ${live.stats && live.stats.p ? `nach ${live.stats.p} Spiel${live.stats.p === 1 ? '' : 'en'} · ${live.stats.pts} Pkt` : 'vor dem 1. Spieltag'}</span>` : ''}</div>${typeof this._sbFieberHtml === 'function' ? this._sbFieberHtml(teamId, leagueId) : ''}<div style="margin-top:6px;font-size:11px;color:var(--muted)">REGIONEN</div><div style="margin-top:2px">${regsHtml}</div>` : ''}${this._stadionHtml(GAME_DATA.teams[teamId])}${t.lat != null && t.lon != null ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">KOORDINATEN <span style="color:var(--text)">${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}</span></div>` : ''}${freqHtml}${aufHtml}${this._sbFusionHtml(teamId, LC)}${this._sbNamenHtml(teamId)}<div id="sb-ow">${this._sbOwHtml(teamId)}</div><div id="sb-verlauf" data-team="${teamId}"></div><div id="sb-staerke" data-team="${teamId}"></div>${chronikHtml}${histHtml}${pokalHtml}${tsHtml}${typeof this._sbAmateurDM === 'function' ? this._sbAmateurDM(teamId) : ''}`;
     this.openModal(t.name, body, false);
     const mc = document.querySelector('.modal-content');
     if (mc) mc.style.maxWidth = '440px';
@@ -2901,12 +2911,14 @@ _sbVerlauf: function(teamId) {
     // Fenster und laufende Saison ERGÄNZEN nur, sie überschreiben die DB nicht. known = diese Saison ist
     // belegt; wer dort in keiner Tabelle steht, war ligalos – nicht "unbekannt".
     const put = (y, teams, withRank) => {
-        const cnt = {};
-        Object.values(teams).forEach(t => { if (t && t.leagueId) cnt[t.leagueId] = (cnt[t.leagueId] || 0) + 1; });
+        const cnt = {}, stk = {};
+        Object.values(teams).forEach(t => { if (!t || !t.leagueId) return; cnt[t.leagueId] = (cnt[t.leagueId] || 0) + 1;
+            if (t.strength && !t.strSch) { const k = stk[t.leagueId] = stk[t.leagueId] || [0, 0]; k[0] += t.strength; k[1]++; } });
         if (!Object.keys(cnt).length) return;
         for (const l in cnt) if (lids.has(l)) { const s = D.sizes[l] = D.sizes[l] || {}; if (!s[y]) s[y] = cnt[l]; }
         const t = teams[teamId];
         if (t && t.leagueId && !D.mine[y]) D.mine[y] = { lid: t.leagueId, rank: withRank ? t.rank : null, n: cnt[t.leagueId] };
+        if (t && t.leagueId && t.strength && !t.strSch && !D.mine[y].st) { D.mine[y].st = t.strength; D.mine[y].sl = stk[t.leagueId][0] / stk[t.leagueId][1]; }
         D.known[y] = true;
     };
     const fill = idb => {
@@ -2917,6 +2929,7 @@ _sbVerlauf: function(teamId) {
         put(D.cur, Engine.teams, Engine.currentMatchday > 0); // vor dem 1. Spieltag ist rank nur die Setzliste
         this._sbVLData = D;
         this._sbVerlaufRender();
+        this._sbStaerkeRender();
     };
     const empty = { mine: {}, sizes: {} };
     const hol = (id, ls) => typeof IDBStore !== 'undefined' && IDBStore.getTeamVerlauf ? IDBStore.getTeamVerlauf(id, ls).catch(() => empty) : Promise.resolve(empty);
@@ -3231,6 +3244,71 @@ _sbVerlaufRender: function() {
     box.innerHTML = frame(`<div id="sbvl-wrap" style="overflow-x:auto;overflow-y:hidden;color:var(--text)">${svg}</div>${this._sbVerlaufLegende(VOR, st)}${this._sbReleLegende(relArten)}${aera.length ? `<div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);margin-top:3px"><svg width="8" height="12" style="flex-shrink:0"><line x1="4" x2="4" y1="0" y2="12" style="stroke:var(--c-gold)" stroke-width="1.2" stroke-dasharray="4 3"/></svg>Namenswechsel</div>` : ""}<div id="sbvl-info" style="font-size:11px;color:var(--muted);min-height:15px;margin-top:3px">Zeigen oder tippen für Details</div>${this._sbLueckenListe(st)}`);
     const wrap = document.getElementById('sbvl-wrap');
     if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+},
+
+// STÄRKEVERLAUF im Steckbrief (Sheet-Wunsch „Stärkeverlauf eines Vereins einsehbar“): eigene Linie und gestrichelt der Schnitt
+// der Liga, in der der Verein in DIESER Saison spielte – nach einem Abstieg steigt die Stärke leicht, erst der Schnitt zeigt warum.
+// Der Wert gilt eine Saison lang (Änderung nur beim Saisonwechsel) und wird seit v0.8.251 gespeichert; frühere Saisons
+// bleiben leer, sie werden nicht geschätzt. Saisons ohne Liga sind eine Lücke.
+_sbStaerkeRender: function() {
+    const D = this._sbVLData, box = document.getElementById('sb-staerke');
+    this._sbSTModel = null;
+    if (!D || !box || box.dataset.team !== D.team) return;
+    const live = Engine.teams[D.team];
+    if (!live || !live.strength) { box.innerHTML = ''; return; }
+    const at = y => { const m = D.mine[y]; return m && m.st ? { y, v: m.st, l: m.sl || null, lid: m.lid } : y === D.cur ? { y, v: live.strength, l: null, lid: null } : null; };
+    let y0 = D.cur; for (let y = D.simStart; y < D.cur; y++) if (at(y)) { y0 = y; break; }
+    const st = []; for (let y = y0; y <= D.cur; y++) st.push(at(y) || { y });
+    const V = st.filter(s => s.v), jetzt = st[st.length - 1], sai = y => this._seasonStrOf(y);
+    const frame = inner => `<div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px"><div style="font-size:11px;font-weight:bold;color:var(--muted);margin-bottom:4px">STÄRKEVERLAUF</div>${inner}</div>`;
+    const wert = `Jetzt <b style="color:var(--text)">${jetzt.v}</b>${jetzt.l ? ` · Ligaschnitt ${Math.round(jetzt.l)}` : ''}`;
+    const klein = 'font-size:11px;color:var(--muted);line-height:1.45';
+    if (V.length < 2) {
+        box.innerHTML = frame(`<div style="${klein}">${wert}<br>Die Stärke wird ab der Saison ${sai(D.cur)} aufgezeichnet. Die Linie beginnt mit der nächsten Saison.</div>`);
+        return;
+    }
+    const hoch = V.reduce((a, s) => s.v > a.v ? s : a), tief = V.reduce((a, s) => s.v < a.v ? s : a);
+    // Achse: gerade Zehner, mindestens 20 Punkte Spanne – sonst sähe ein Pendeln um 2 Punkte wie ein Absturz aus
+    const alle = V.flatMap(s => s.l ? [s.v, s.l] : [s.v]);
+    let lo = Math.floor((Math.min(...alle) - 1) / 10) * 10, hi = Math.ceil((Math.max(...alle) + 1) / 10) * 10;
+    if (hi - lo < 20) { if (hi >= 100) lo = hi - 20; else hi = lo + 20; }
+    lo = Math.max(0, lo);
+    const H = 96, AX = 13, OBEN = 5, RAND = 20, f = v => Math.round(v * 10) / 10;
+    const colW = Math.max(4, ((box.clientWidth || 340) - RAND) / st.length), W = Math.ceil(colW * st.length) + RAND;
+    const X = i => f((i + .5) * colW), Y = v => f(OBEN + (hi - v) / (hi - lo) * H);
+    let g = '';
+    const schritt = hi - lo > 40 ? 20 : 10;
+    for (let v = Math.ceil(lo / schritt) * schritt; v <= hi; v += schritt)
+        g += `<line x1="0" x2="${W - RAND}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${W - 1}" y="${Y(v) + 3}" text-anchor="end" font-size="9" fill="currentColor" fill-opacity=".6">${v}</text>`;
+    const jahre = st.length > 30 ? 10 : st.length > 12 ? 5 : st.length > 6 ? 2 : 1;
+    st.forEach((s, i) => { if (s.y % jahre) return;
+        const x = X(i); g += `<text x="${x}" y="${OBEN + H + 11}" text-anchor="${x < 12 ? 'start' : 'middle'}" font-size="9" fill="currentColor" fill-opacity=".6">${s.y}</text>`; });
+    const linie = k => { let d = ''; st.forEach((s, i) => { if (s[k]) d += (i && st[i - 1][k] ? 'L' : 'M') + X(i) + ' ' + Y(s[k]); }); return d; };
+    // Einzelne Saison zwischen zwei Lücken: ohne Punkt unsichtbar
+    const allein = st.map((s, i) => s.v && !(st[i - 1] || {}).v && !(st[i + 1] || {}).v ? `<circle cx="${X(i)}" cy="${Y(s.v)}" r="1.8" style="fill:var(--c-link)"/>` : '').join('');
+    const n = st.length - 1;
+    const svg = `<svg id="sbst-svg" width="${W}" height="${OBEN + H + AX}" viewBox="0 0 ${W} ${OBEN + H + AX}" style="display:block" onpointermove="App._sbStaerkePick(event)" onclick="App._sbStaerkePick(event)">${g}`
+        + `<path id="sbst-liga" d="${linie('l')}" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.3" stroke-dasharray="4 3" stroke-linejoin="round"/>`
+        + `<path id="sbst-linie" d="${linie('v')}" fill="none" style="stroke:var(--c-link)" stroke-width="2" stroke-linejoin="round"/>${allein}`
+        + `<circle cx="${X(n)}" cy="${Y(jetzt.v)}" r="3" style="fill:var(--panel);stroke:var(--c-link)" stroke-width="1.6"/>`
+        + `<line id="sbst-cur" y1="${OBEN}" y2="${OBEN + H}" stroke="currentColor" stroke-opacity=".6" stroke-dasharray="2 2" visibility="hidden"/></svg>`;
+    const muster = (l, t) => `<span style="display:inline-flex;align-items:center;gap:4px"><svg width="16" height="4" style="flex-shrink:0"><line x1="0" y1="2" x2="16" y2="2" ${l}/></svg>${t}</span>`;
+    this._sbSTModel = { st, colW, team: D.team, cur: D.cur };
+    box.innerHTML = frame(`<div style="${klein}">${wert} · <span style="white-space:nowrap">Höchstwert ${hoch.v} (${sai(hoch.y)})</span> · <span style="white-space:nowrap">Tiefstwert ${tief.v} (${sai(tief.y)})</span></div>`
+        + `<div id="sbst-info" style="${klein};min-height:16px">Saison antippen für den Wert</div>`
+        + `<div id="sbst-wrap" style="overflow-x:auto;overflow-y:hidden;color:var(--text)">${svg}</div>`
+        + `<div style="display:flex;flex-wrap:wrap;gap:2px 10px;font-size:10px;color:var(--muted);margin-top:3px">${muster('style="stroke:var(--c-link)" stroke-width="2"', 'Verein')}${muster('stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"', 'Schnitt der jeweiligen Liga')}</div>`
+        + (y0 > D.simStart ? `<div id="sbst-ab" style="font-size:10px;color:var(--muted);margin-top:3px">Vor ${sai(y0)} liegen keine Stärkewerte vor.</div>` : ''));
+    const wrap = document.getElementById('sbst-wrap');
+    if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+},
+// Saison unter dem Zeiger/Finger im Stärkeverlauf benennen
+_sbStaerkePick: function(e) {
+    const M = this._sbSTModel, svg = document.getElementById('sbst-svg'), info = document.getElementById('sbst-info'), cur = document.getElementById('sbst-cur');
+    if (!M || !svg || !info) return;
+    const i = Math.max(0, Math.min(M.st.length - 1, Math.floor((e.clientX - svg.getBoundingClientRect().left) / M.colW))), s = M.st[i];
+    info.textContent = `${this._seasonStrOf(s.y)}${s.y === M.cur ? ' (laufend)' : ''} · ` + (s.v ? `Stärke ${s.v}${s.l ? ` · Ligaschnitt ${Math.round(s.l)}` : ''} · ${s.lid ? this._staffelName(s.lid, s.y, M.team) : 'ohne Liga'}` : 'ohne Liga, kein Wert gespeichert');
+    if (cur) { const x = Math.round((i + .5) * M.colW * 10) / 10; cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('visibility', 'visible'); }
 },
 
 // Lücken unter dem Diagramm mit Grund: „2005/06–2006/07 · Liga nicht erfasst (…)“. Gleicher Grund in Folge = eine Zeile.
