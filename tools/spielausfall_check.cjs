@@ -17,20 +17,20 @@ const _log = console.log; console.log = () => {}; console.warn = () => {};
 const zahlen = process.argv.slice(2).filter(a => /^\d+$/.test(a)).map(Number), P = zahlen[0] || 40, SA = zahlen[1] == null ? 2 : zahlen[1];
 const fehler = [], f = s => fehler.push(s);
 Engine.init();
-if (Engine.kalV !== 4) f('neues Spiel läuft ohne Spielausfälle (kalV ' + Engine.kalV + ')');
+if (Engine.kalV !== 5) f('neues Spiel läuft ohne Spielausfälle (kalV ' + Engine.kalV + ')');
 if (process.argv.includes('--kaputt')) {
     const o = Engine._ausfaellePlanen;
     Engine._ausfaellePlanen = function () { o.call(this); Object.values(this.schedule).forEach((ms, i) => { const x = ms.findIndex(m => m.nh); if (x >= 0) ms.splice(x, 1); }); };
 }
 const ALT = process.argv.includes('--alt');   // Gegenprobe Wellen: Verteilung von v0.8.254 (kalV 3) → muss durchfallen
-const winter = [], sollN = {};
+const winter = [], sollN = {}, sollE = {}, fE = lv => ALT ? [1, 1] : { 5: [0.91, 0.75], 6: [0.92, 0.73], 7: [1.02, 1.05], 8: [1.24, 1.39] }[lv];   // gemessen, bewusst nicht aus der Engine
 const MON = [8, 9, 10, 11, 12, 1, 2, 3, 4, 5], reg = {}, eb = {}, woche = [], verz = [], tag = {};
 let doppeltVerlegt = 0, alle = 0;
 const paare = S => { const o = {}; Object.values(S).forEach(ms => ms.forEach(m => { const k = m.lid + '|' + m.hId + '|' + m.aId + '|' + m.md; o[k] = (o[k] || 0) + 1; })); return o; };
 for (let i = 0; i < P; i++) {
     Engine.seasonSeed = (Math.random() * 0xFFFFFFFF) >>> 0;
     Engine.kalV = 2; Engine.generateSchedule(); const altS = Engine.schedule, altK = Engine.kalender, pa = paare(altS);
-    Engine.kalV = ALT ? 3 : 4; Engine.generateSchedule(); const S = Engine.schedule, K = Engine.kalender, pn = paare(S);
+    Engine.kalV = ALT ? 3 : 5; Engine.generateSchedule(); const S = Engine.schedule, K = Engine.kalender, pn = paare(S);
     const alt = {}; Object.entries(altS).forEach(([t, ms]) => { alt[K.slots.indexOf(altK.slots[t - 1]) + 1] = ms; });
     const ka = Object.keys(pa), kn = Object.keys(pn);
     if (ka.length !== kn.length || ka.some(k => pa[k] !== pn[k])) f(`Plan ${i}: Paarungen verändert (${ka.length} → ${kn.length})`);
@@ -48,7 +48,7 @@ for (let i = 0; i < P; i++) {
         const lv = Engine.leagues[m.lid].level, mo = +K.slots[t - 1].slice(5, 7), rg = Engine._wetterRegion({ id: m.hId });
         const e = eb[lv] = eb[lv] || [0, 0]; e[1]++;
         if (lv >= 5) { const H = !ALT && Engine._AUSFALL_HALB[MON.indexOf(mo)], q = sollN[rg] = sollN[rg] || [0, 0];
-            if (MON.includes(mo)) { q[1]++; q[0] += Engine._AUSFALL_PROZENT[rg][MON.indexOf(mo)] * (H ? (+K.slots[t - 1].slice(8) <= H[0] ? H[1] : H[2]) : 1); }
+            if (MON.includes(mo)) { const pz = Engine._AUSFALL_PROZENT[rg][MON.indexOf(mo)] * (H ? (+K.slots[t - 1].slice(8) <= H[0] ? H[1] : H[2]) : 1), so = Math.min(pz, Engine._AUSFALL_SOCKEL[rg]), x = fE(lv)[0] * (pz - so) + fE(lv)[1] * so; q[1]++; q[0] += x; sollE[lv] = (sollE[lv] || 0) + x / 100; }
             const r = (reg[rg] = reg[rg] || {}); (r[mo] = r[mo] || [0, 0])[1]++; (w[rg + t] = w[rg + t] || [0, 0])[1]++; }
     }));
     Object.entries(K.ausfall).forEach(([t, as]) => as.forEach(a => {
@@ -73,6 +73,8 @@ Object.keys(REAL_G).forEach(g => {
 });
 const REAL_E = [0, 0.4, 0, 0.7, 6.1, 5.0, 4.7, 4.7, 5.8];
 _log('Ebene     ' + Object.entries(eb).map(([l, x]) => `${l}: ${(100 * x[0] / x[1]).toFixed(1)}/${REAL_E[l]}`).join('  '));
+_log('Soll im Spielkalender je Ebene: ' + Object.entries(sollE).map(([l, x]) => `${l}: ${(100 * x / eb[l][1]).toFixed(1)}`).join('  '));
+if (P >= 30) Object.entries(sollE).forEach(([l, x]) => { if (Math.abs(eb[l][0] / x - 1) > 0.2) f(`Ebene ${l}: ${eb[l][0]} Ausfälle statt ${x.toFixed(0)}`); });
 Object.entries(eb).forEach(([l, x]) => { const q = 100 * x[0] / x[1]; if (P >= 30 && (l <= 3 ? q > 1.5 : q < 2 || q > 8)) f(`Ebene ${l}: ${q.toFixed(1)} %`); });
 const an = (a, b) => (100 * woche.filter(x => x >= a && x < b).length / woche.length).toFixed(1);
 const gr = 100 * woche.filter(x => x >= 0.2).length / woche.length;

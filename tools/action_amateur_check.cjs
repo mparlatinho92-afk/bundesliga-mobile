@@ -13,7 +13,8 @@ global.LZString = { compressToUTF16: s => s, decompressFromUTF16: s => s }; glob
 const L = console.log; console.log = () => {}; console.warn = () => {};
 ['game_data.js', 'app/history_data.js', 'game_engine.js'].forEach(f => eval.call(global, fs.readFileSync(ROOT + f, 'utf8').replace(/^const /gm, 'var ')));
 const N = +process.argv[2] || 16, fehler = [], f = s => { if (fehler.length < 25) fehler.push(s); else fehler.length++; };
-Engine.init(); Engine.fastMode = true;
+Engine.init(); Engine._cupFaelltAus = () => null;   // Absagen prüft pokal_ausfall_check.cjs, hier muss jede Runde an einem Termin fertig werden
+ Engine.fastMode = true;
 if (process.argv.includes('--kaputt')) { const o = Engine._koTage; Engine._koTage = function (...a) { return o.apply(this, a).filter(d => d.ko[0].art !== 'ama'); }; }
 const n = { partien: 0, klicks: {}, conf: 0, halb: 0, undo: 0, mitten: 0 }, A = () => Engine.amateurpokal;
 const neuLaden = () => { for (const k of ['actionState', 'amateurpokal']) Engine[k] = JSON.parse(JSON.stringify(Engine[k])); };
@@ -58,8 +59,9 @@ for (let s = 0; s < N; s++) {
     }
     Engine.simulateFullSeason();
     if (A().promoted.length !== 16 || !A().winner || A().rounds.some(r => !r.played)) f(`${y}: ${A().promoted.length} Aufsteiger, Sieger ${A().winner}`);
-    const auf = A().promoted.slice(); Engine.processSeasonTransition();
-    const ohne = auf.filter(id => !Engine.teams[id].leagueId).length; if (ohne) f(`${y} (5): ${ohne} Aufsteiger ohne Liga`);
+    const auf = A().promoted.slice(), jahr = Engine.getFormattedSeason(); Engine.processSeasonTransition();
+    const platz = new Set(((Engine.archive.strafen || {})[jahr] || []).filter(x => x.art === 'platz').map(x => x.id));   // Zweite gibt ihren Platz an die Erste ab (v0.8.253)
+    const ohne = auf.filter(id => !Engine.teams[id].leagueId && !platz.has(id)).length; if (ohne) f(`${y} (5): ${ohne} Aufsteiger ohne Liga`);
 }
 const k = d => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(r => n.klicks[d + '|' + r]).join(' ');
 L(`${N} Saisons, ${n.partien} Partien als Action-Tage; Klicks je Runde (Quali … Finale): Tag ${k(1)} | Uhrzeit ${k(2)} | Halbzeit ${k(3)} | Live ${k(4)}; ${n.halb} Halbzeit-Tage, ${n.conf} Konferenzen, ${n.undo}× rückgängig, ${n.mitten}× „Saison“ mittendrin`);

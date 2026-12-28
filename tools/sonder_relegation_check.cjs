@@ -68,6 +68,8 @@ for (let s = 0; s < N; s++) {
             if (!feld.has(id)) f(`${jahr} ${lname}: Aufsteiger ${Engine.teams[id].name} war nicht im Feld`);
             // danach darf der Staffel-Ausgleich ihn in die Nachbarstaffel (gleicher Elternknoten) schieben
             const ist = Engine.teams[id].leagueId;
+            // Zweite, deren Erste im selben Sommer zurückfällt, gibt ihr den Platz ab und wird ligalos (v0.8.253, archive.strafen „platz“)
+            if (!ist && ((Engine.archive.strafen || {})[jahr] || []).some(x => x.id === id && x.art === 'platz')) return;
             if (ist !== sr.lid && !(ist && Engine.UP_MAP[ist] === Engine.UP_MAP[sr.lid])) f(`${jahr} ${lname}: Aufsteiger ${Engine.teams[id].name} steht in ${Engine.teams[id].leagueId}`);
             // (6) Reserve-Sperre: nie neben/über die Erste
             const t6 = Engine.teams[id];

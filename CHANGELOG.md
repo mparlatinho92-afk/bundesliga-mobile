@@ -1,4 +1,10 @@
-﻿## v0.8.254.1 (28.12.2026)
+﻿## v0.8.255 (28.12.2026)
+- NEU: Spielausfälle und Nachholspiele im DFB-Pokal und in den Amateurpokalen
+- NEU: Kleine Vereine weichen im DFB-Pokal oft in ein größeres Stadion in der Nähe aus
+- VERBESSERT: Ausfälle und Verlegungen in den Ligen hängen jetzt auch von der Ebene ab (ab der nächsten Saison)
+- DATEN: Häufigkeit der Umzüge an echten Pokalspielen seit 2010/11 ausgerichtet
+
+## v0.8.254.1 (28.12.2026)
 - NEU: Wetterwellen näher an der Wirklichkeit – ruhiger Novemberanfang, danach öfter eine ganze Region betroffen, seltener Totalausfälle (ab der nächsten neuen Saison)
 - FIX: Wer als Absteiger feststeht, steigt auch ab – die Liga darunter galt mitten im Saisonwechsel fälschlich als voll
 - FIX: Darf ein Absteiger wegen der Ligagröße bleiben, ist es immer der bestplatzierte
@@ -2373,6 +2379,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

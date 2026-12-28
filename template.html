@@ -22,7 +22,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Bundesliga Mobile v0.8.254.1</title>
+    <title>Bundesliga Mobile v0.8.255</title>
     <!-- Homescreen-Icon / PWA (Android + iOS) -->
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -404,6 +404,11 @@
            die Zeile bricht um (kein nowrap wie .res-line: Pokal-Paarungen sind lang) */
         .pm-wrap { background: rgba(255,215,0,0.10); border-radius: 4px; border-bottom: 1px solid #222; padding: 0 6px; }
         .pokal-match.pm-nb { border-bottom: none; }
+        /* Pokalpartie mit Zusatzzeile (Ausweichstadion, Nachholspiel) bzw. abgesagt (grau) */
+        .pm-mit { border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+        .pm-mit > .pokal-match { border-bottom: none; padding-bottom: 2px; }
+        .pm-abs .pokal-match { color: var(--muted); }
+        .pm-abs .pm-score { font-size: 11px; }
         .pm-line { font-size: 11px; color: var(--c-gold); line-height: 1.35; padding: 0 0 7px; }
         .pm-line b { font-weight: 700; }
         .pokal-tabs { display: flex; background: #1a1a1a; border-bottom: 1px solid #333; overflow-x: auto; scrollbar-width: none; }
@@ -996,7 +1001,7 @@
 <script src="game_engine.js"></script>
 <script src="app/save_worker.js"></script>
 <script>
-    const VERSION = '0.8.254.1';
+    const VERSION = '0.8.255';
 </script>
 <script src="app/dfb_logo.js"></script>
 <script src="app/core.js"></script>

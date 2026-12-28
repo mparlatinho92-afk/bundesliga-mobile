@@ -3,7 +3,12 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.254.1 (aktuell) - 28.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.255 (aktuell) - 28.12.2026</div>
+                    <div>&#8226; NEU: Spielausfälle und Nachholspiele im DFB-Pokal und in den Amateurpokalen</div>
+                    <div>&#8226; NEU: Kleine Vereine weichen im DFB-Pokal oft in ein größeres Stadion in der Nähe aus</div>
+                    <div>&#8226; VERBESSERT: Ausfälle und Verlegungen in den Ligen hängen jetzt auch von der Ebene ab (ab der nächsten Saison)</div>
+                    <div>&#8226; DATEN: Häufigkeit der Umzüge an echten Pokalspielen seit 2010/11 ausgerichtet</div>
+                    <div class="font-bold text-slate-400">v0.8.254.1 - 28.12.2026</div>
                     <div>&#8226; NEU: Wetterwellen näher an der Wirklichkeit – ruhiger Novemberanfang, danach öfter eine ganze Region betroffen, seltener Totalausfälle (ab der nächsten neuen Saison)</div>
                     <div>&#8226; FIX: Wer als Absteiger feststeht, steigt auch ab – die Liga darunter galt mitten im Saisonwechsel fälschlich als voll</div>
                     <div>&#8226; FIX: Darf ein Absteiger wegen der Ligagröße bleiben, ist es immer der bestplatzierte</div>

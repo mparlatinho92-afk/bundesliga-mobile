@@ -66,6 +66,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - Spiel des Tages Problem: Wiedersehen nach so und so viel Jahren auch bei irrelevanten Begegnungen, das sollten schon Derbys sein. Das Konzept Derby ist je nach Liga unterschiedlich. Ich denke reine Mathematik der Luftlinie, DFB-Pokal + Verbandspokal (falls vorhanden) bekommen jetzt identisches Spiel des Tages-Konzept, selbe Mechanik, wann ,welches Thema angesprochen wird, welche Begegnungen bevorzugt werden, Derby etc. nur mit dem notwendigen Unterschied dass Pokale anders funktionieren. Also bis auf das, beide Pakete immer synchron halten. (aus dem Sheet)
 
 ### Spielbetrieb
+- Winterpause entspricht nicht der Realität (Nutzer 28.12.2026: wohl zu lang). Gemessen, FuPa 2022/23–2025/26, spielfreie Wochen im Mittel echt/Spiel: Ebene 4 9/8, Ebene 5 9/10, Ebene 6 11/12, Ebene 7 12/12, Ebene 8 12/12 – zu lang also nur auf Ebene 5 und 6, um eine Woche. Größerer Unterschied: im Spiel pausieren alle Ligen einer Ebene gleich lang, in echt schwankt es je Liga (Ebene 7: 11 bis 15 Wochen)
 - realistische Testspielergebnisse, mit echten Ergebnissen abgleichen. Dort schauen, in welcher Liga der Gegner sonst in der Liga spielt (aus dem Sheet)
 - Amateurpokal vergangener Saison (Archiv): Kopfzeile zeigt „Tag ?/44 (Archiv)“ statt des Spieltags (Randbefund 14.11.2026)
 

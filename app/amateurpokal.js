@@ -71,15 +71,16 @@ showAmateurpokal: function() {
         const ans = round.matches.map((m, mi) => this.viewHistoryOffset === null ? Engine.amateurAnstoss(this.amateurTab, mi) : null);
         const reihe = round.matches.map((m, mi) => mi);
         const mitZeit = ans.length && ans.every(Boolean);
-        if (mitZeit) reihe.sort((x, y) => Engine._slotSort(ans[x].d, ans[x].t) - Engine._slotSort(ans[y].d, ans[y].t) || x - y);
+        const altZeit = this._cupReihe(round, 'amateurAnstoss', this.amateurTab, ans, reihe);
         let blockTag = '', blockZeit = '';
-        reihe.forEach(mi => {
-            const at = ans[mi];
+        reihe.forEach(e => {
+            const abs = e < 0, mi = abs ? -1 - e : e, at = abs ? altZeit[mi] : ans[mi];   // negativ = abgesagt, alter Termin
             if (mitZeit) {
                 const tag = (Engine._DAY_LABEL[at.d] || at.d) + (at.datum ? ', ' + this._pokalTerminText(at, true).slice(3) : '');
                 if (tag !== blockTag) { matchHtml += `<div class="pm-tag">${tag}</div>`; blockTag = tag; blockZeit = ''; }
                 if (at.t !== blockZeit) { matchHtml += `<div class="pm-zeit">${at.t} Uhr</div>`; blockZeit = at.t; }
             }
+            if (abs) { const m = round.matches[mi], T = id => Engine.teams[id] || GAME_DATA.teams[id]; matchHtml += this._cupAbsageZeile(m, T(m.hId), T(m.aId)); return; }
             const lx = AL && !round.matches[mi].winnerId && AL.live.find(x => x.art === 'ama' && x.ri === this.amateurTab && x.i === mi);
             matchHtml += this._amateurMatchRow(lx ? Object.assign({}, round.matches[mi], { live: lx.parts[Math.min(AL.stage, lx.parts.length) - 1] }) : round.matches[mi], mi, pFeat);
         });
@@ -151,7 +152,8 @@ _amateurMatchRow: function(m, mi, pFeat) {
         <div class="pm-score">${score}${noteHtml}</div>
         ${side(a, m.aId, 'pm-away ' + aCls)}
     </div>`;
-    return hl ? `<div class="pm-wrap">${row}<div class="pm-line">🏅 <b>${this._pokalFeatLabel(pFeat.k)}</b> · ${hl}</div></div>` : row;
+    const zus = this._cupZusatz(m, null);
+    return hl ? `<div class="pm-wrap">${row}${zus}<div class="pm-line">🏅 <b>${this._pokalFeatLabel(pFeat.k)}</b> · ${hl}</div></div>` : zus ? `<div class="pm-mit">${row}${zus}</div>` : row;
 },
 
 // Teilnehmerfeld = die ligalosen Vereine. Zeigt die Bodenliga, in die ein Aufstieg führen würde – das macht den

@@ -320,7 +320,7 @@ const Engine = {
 
     resetSeason: function() {
         this.currentMatchday = 0;
-        this.kalV = 4;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026), 3 = mit Spielausfällen (27.12.2026), 4 = Wellen wie gemessen (28.12.2026)
+        this.kalV = 5;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026), 3 = mit Spielausfällen (27.12.2026), 4 = Wellen wie gemessen (28.12.2026), 5 = Januar-Mittwoche für Pokal-Nachholspiele, Ausfälle je Ebene
         this.relegation = null;
         this._assignStartRanks(); // Saisonstart-Reihenfolge nach Vorsaison (Aufsteiger ans Ende)
         this.relegationResults = [];
@@ -812,12 +812,7 @@ const Engine = {
     rollbackPokalToMatchday: function(md) {
         if (!this.pokal) return;
         const rounds = this.pokal.rounds;
-        rounds.forEach(r => {
-            if (r.played && r.matchday > md) {
-                r.played = false;
-                r.matches.forEach(m => { m.hGoals = null; m.aGoals = null; m.winnerId = null; m.nv = false; m.penalties = false; });
-            }
-        });
+        this._cupZurueck(rounds, md);
         // Paarungen einer Runde existieren nur, wenn die Feeder-Runde gespielt ist
         for (let i = 1; i < rounds.length; i++) if (!rounds[i - 1].played) rounds[i].matches = [];
         const fin = rounds[rounds.length - 1];
@@ -1266,6 +1261,7 @@ const Engine = {
     // Runde abschließen: played setzen + nächste Runde auslosen (oder Sieger küren).
     _advancePokalRound: function(roundIdx) {
         const round = this.pokal.rounds[roundIdx];
+        if (round.matches.some(m => !m.winnerId)) return;   // Nachholspiel offen: die nächste Runde wird erst danach ausgelost
         round.played = true;
         const next = this.pokal.rounds[roundIdx + 1];
         if (next) {
@@ -1285,7 +1281,7 @@ const Engine = {
     simulatePokalRound: function(roundIdx) {
         const round = this.pokal.rounds[roundIdx];
         if (!round || round.played || !round.matches.length) return;
-        this._playPokalMatches(roundIdx, round.matches);
+        this._playPokalMatches(roundIdx, round.matches.filter(m => !m.winnerId && !(m.vl && this._cupTermin(round, m) > this.currentMatchday)));
         this._advancePokalRound(roundIdx);
     },
 
@@ -1409,8 +1405,10 @@ const Engine = {
         if (!A) return;
         const round = A.rounds[roundIdx];
         if (!round || round.played || !round.matches.length) return;
-        this._playAmateurMatches(roundIdx, round.matches.filter(m => !m.winnerId));   // im Action-Modus schon Gespieltes bleibt
-        this._advanceAmateurRound(roundIdx);
+        // im Action-Modus schon Gespieltes bleibt, Abgesagtes wartet auf seinen Nachholtermin
+        const jetzt = round.matches.filter(m => !m.winnerId && !(m.vl && this._cupTermin(round, m) > this.currentMatchday));
+        if (jetzt.length) this._playAmateurMatches(roundIdx, jetzt);
+        if (round.matches.every(m => m.winnerId)) this._advanceAmateurRound(roundIdx);
     },
 
     // Fällige Amateurpokal-Runden spielen (Normal- und Action-Modus). Holt bewusst ALLE überfälligen Runden
@@ -1428,12 +1426,7 @@ const Engine = {
     rollbackAmateurToMatchday: function(md) {
         const A = this.amateurpokal;
         if (!A) return;
-        A.rounds.forEach(r => {
-            if (r.played && r.matchday > md) {
-                r.played = false;
-                r.matches.forEach(m => { m.hGoals = null; m.aGoals = null; m.winnerId = null; m.nv = false; m.penalties = false; m.pso = null; });
-            }
-        });
+        this._cupZurueck(A.rounds, md);
         for (let i = 1; i < A.rounds.length; i++) if (!A.rounds[i - 1].played) A.rounds[i].matches = [];
         const promo = A.rounds[this.AMATEUR_PROMO_ROUND];
         A.promoted = (promo && promo.played) ? promo.matches.map(m => m.winnerId).filter(Boolean) : [];
@@ -1766,6 +1759,9 @@ const Engine = {
         rele.forEach(r => r.d.forEach(a => alle.add(a)));
         // Spielausfälle: im Frühjahr jeden Mittwoch einen Termin anbieten – dort werden in echt die Winterabsagen nachgeholt
         if (this.kalV >= 3) for (let d = this._kAb(y + 1, 3, 8, 3); d <= this._kd(y + 1, 5, 15); d = this._kPlus(d, 7)) alle.add(this._kIso(d));
+        // Mittwoche der zweiten Januarhälfte: nur dort lässt sich ein abgesagtes DFB-Pokal-Achtelfinale vor dem Viertelfinale nachholen (in echt
+        // 19.01.2011). Erst ab neuen Saisons (kalV 5), sonst verschöben sich die Termine einer laufenden
+        if (this.kalV >= 5) for (let d = this._kAb(y + 1, 1, 15, 3); this._kIso(d) < pokal[3]; d = this._kPlus(d, 7)) alle.add(this._kIso(d));
         // Sonder-Relegation: Halbfinale und Finale an den zwei Samstagen nach allem anderen. Immer die letzten beiden Termine – deshalb
         // verschiebt sich in einer laufenden Saison (Altstand) kein früherer Termin.
         const letzter = [...alle].sort().pop();
@@ -1847,7 +1843,7 @@ const Engine = {
     _ausfaellePlanen: function() {
         const K = this.kalender, S = this.schedule, tage = K.slots.map(a => new Date(a + 'T12:00:00'));
         const rng = this._mulberry32(((this.seasonSeed >>> 0) ^ 0x5EED0A11) >>> 0), wetter = this._wetterLage(rng, K.slots.length);
-        K.ausfall = {}; K.nach = {}; K.nachLiga = {};
+        K.ausfall = {}; K.nach = {}; K.nachLiga = {}; K.wetter = wetter;
         const belegt = {}, region = {};
         K.slots.forEach((_, i) => (S[i + 1] || []).forEach(m => { (belegt[m.hId] = belegt[m.hId] || new Set()).add(i + 1); (belegt[m.aId] = belegt[m.aId] || new Set()).add(i + 1); }));
         // Nachholtermine: nicht an Relegations- und Sonderterminen, Ebene 1–4 auch nicht an DFB-Pokaltagen (darunter ist fast niemand mehr
@@ -1860,15 +1856,13 @@ const Engine = {
         for (let t = 1; t <= K.slots.length; t++) {
             const mon = (tage[t - 1].getMonth() + 5) % 12;   // August = 0 … Mai = 9
             if (mon > 9) continue;                           // Juni/Juli: nur Saisonrand
-            const H = this.kalV >= 4 && this._AUSFALL_HALB[mon], halb = H ? (tage[t - 1].getDate() <= H[0] ? H[1] : H[2]) : 1;
             const bleibt = [];
             (S[t] || []).forEach(m => {
                 const L = K.liga[m.lid], lv = (this.leagues[m.lid] || {}).level || 8, wuerfel = rng(), w2 = rng();
                 if (t >= L[L.length - 2]) { bleibt.push(m); return; }   // die letzten beiden Spieltage laufen zeitgleich
                 const rg = region[m.hId] || (region[m.hId] = this._wetterRegion(this.teams[m.hId] || { id: m.hId }));
-                const p = this._AUSFALL_PROZENT[rg][mon] * halb, sockel = Math.min(p, this._AUSFALL_SOCKEL[rg]);
-                const profi = this._AUSFALL_PROFI[lv], w = (p - sockel) / 100, pWetter = w > 0 ? Math.min(0.97, w * this._wetterFaktor(w) * wetter[t - 1][rg]) * (profi || 1) : 0;
-                const g = wuerfel < pWetter ? 'wetter' : (!profi && !m.nh && w2 < sockel / 100) ? 'verlegt' : null;
+                const A = this._ausfallAnteil(t, rg), profi = this._AUSFALL_PROFI[lv], eb = this.kalV >= 5 && this._AUSFALL_EBENE[lv] || [1, 1];   // je Ebene ab kalV 5
+                const g = wuerfel < Math.min(0.97, A.wetter * eb[0]) * (profi || 1) ? 'wetter' : (!profi && !m.nh && w2 < A.sockel * eb[1]) ? 'verlegt' : null;
                 if (!g) { bleibt.push(m); return; }
                 const ziel = +tage[t - 1] + frist() * 864e5, frei = [];
                 for (let x = t + 1; x < L[L.length - 1]; x++) {
@@ -1890,6 +1884,114 @@ const Engine = {
                 N[t] = Math.min(N[t] || Infinity, m.nh);                 // ab Termin m.nh bekannt
             });
         }
+    },
+    // Ausfallanteile (0–1) einer Wetterregion an Termin t: { wetter, sockel }; Juni/Juli null. Gemeinsam für Liga und Pokale
+    _ausfallAnteil: function(t, rg) {
+        const K = this.kalender, d = new Date(K.slots[t - 1] + 'T12:00:00'), mon = (d.getMonth() + 5) % 12;
+        if (mon > 9) return null;
+        const H = this.kalV >= 4 && this._AUSFALL_HALB[mon], halb = H ? (d.getDate() <= H[0] ? H[1] : H[2]) : 1;
+        const p = this._AUSFALL_PROZENT[rg][mon] * halb, sockel = Math.min(p, this._AUSFALL_SOCKEL[rg]), w = (p - sockel) / 100;
+        return { wetter: w > 0 ? Math.min(0.97, w * this._wetterFaktor(w) * K.wetter[t - 1][rg]) : 0, sockel: sockel / 100 };
+    },
+    // ── Ausfälle in DFB-Pokal und Amateurpokal (Nutzer 28.12.2026, Messung docs/SPIELAUSFALL.md, Prüfung tools/pokal_ausfall_check.cjs) ──
+    // Es zählt immer der Platz, auf dem gespielt wird. Dasselbe Wetter wie in der Liga (kalender.wetter). Entschieden wird am Termin selbst
+    // (_cupAbsagen), fest je Spielstand/Paarung/Termin; das Spiel trägt vl = [{ t: abgesagter Termin, n: neuer Termin, g, a, b: Daten }].
+    // Faktor je Ebene, gemessen in derselben Region und Woche: Ligaspiele (ab kalV 5) und Amateurpokal, dort vertreten Ligalose die Ebene unter ihrer Heimat-Bodenliga
+    // [Wetter, Absprache]: schlechtes Wetter trifft alle fast gleich, abgesprochen verlegt wird unten viel öfter
+    _AUSFALL_EBENE: { 5: [0.91, 0.75], 6: [0.92, 0.73], 7: [1.02, 1.05], 8: [1.24, 1.39] },
+    // DFB-Pokal: Anteil der Gastgeber, die in ein größeres Stadion umziehen, nach Plätzen im eigenen (< 4.000, < 7.000, mehr); 16 Saisons
+    _POKAL_UMZUG: { 3: [0.03, 0.03, 0.03], 4: [0.36, 0.17, 0.06], 5: [0.83, 0.35, 0.15], 6: [0.95, 0.75, 0.55] },   // 6: 10 von 12 Gastgebern
+    // Spielort einer DFB-Pokal-Partie: null = eigener Platz bzw. Finale, sonst { stad, ort, id (Verein, dem das Stadion gehört) }. Fest je Saison
+    pokalOrt: function(ri, m) {
+        if (m.ort) return m.ort;
+        const t = this.teams[m.hId], lv = t && (this.leagues[t.leagueId] || {}).level || 9, U = this._POKAL_UMZUG[Math.min(lv, 6)];
+        if (!U || ri === 5 || !this._kalAktiv() || !this.kalender.wetter) return null;
+        const C = this.kalender.orte = this.kalender.orte || {}, key = m.hId + '|' + this.saveId;
+        if (C[key] !== undefined) return C[key];
+        const kap = x => Math.max(0, ...(x || []).map(v => v.kapazitaet || 0)), g = GAME_DATA.teams[m.hId] || {}, eigen = kap(g.venues);
+        if (g.lat == null || this._strafeZahl(m.hId, 'pokalOrt') >= U[eigen < 4000 ? 0 : eigen < 7000 ? 1 : 2]) return C[key] = null;
+        // eines der drei nächsten Stadien ab 10.000 Plätzen, dessen Verein höchstens Ebene 5 spielt (in echt 31 von 51 Umzügen)
+        const nah = [], cos = Math.cos(g.lat * Math.PI / 180);
+        Object.values(this.teams).forEach(x => {
+            if (x.id === m.hId || ((this.leagues[x.leagueId] || {}).level || 9) > 5) return;
+            ((GAME_DATA.teams[x.id] || {}).venues || []).forEach(v => { if (v.kapazitaet >= 10000 && v.kapazitaet > eigen && v.lat != null)
+                nah.push({ stad: v.stadName, ort: v.gem || v.ort, id: x.id, lv: this.leagues[x.leagueId].level, d: Math.hypot((v.lat - g.lat) * 111.2, (v.lon - g.lon) * 111.2 * cos) }); });
+        });
+        // dasselbe Stadion mehrerer Vereine: der höchste zählt (er pflegt den Platz)
+        const drei = [];
+        nah.sort((a, b) => Math.round(a.d * 2) - Math.round(b.d * 2) || a.lv - b.lv).forEach(v => { if (drei.length < 3 && v.d > 0.3 && !drei.some(w => Math.abs(w.d - v.d) < 0.5)) drei.push(v); });
+        const z = this._strafeZahl(m.hId, 'pokalStadion'), v = drei[z < 0.6 ? 0 : z < 0.85 ? 1 : 2] || drei[0];
+        return C[key] = v && v.d <= 100 ? { stad: v.stad, ort: v.ort, id: v.id } : null;
+    },
+    // Termin einer Pokalpartie: der Rundentermin oder der letzte Nachholtermin
+    _cupTermin: function(r, m) { return m.vl && m.vl.length ? m.vl[m.vl.length - 1].n : r.matchday; },
+    // Fällt die Partie an Termin t aus? → 'wetter' | 'verlegt' | null
+    _cupFaelltAus: function(art, ri, m, t) {
+        const h = this.teams[m.hId]; if (!h) return null;
+        const wurf = this._mulberry32((this.seasonSeed ^ Math.floor(this._strafeZahl(m.hId + '>' + m.aId, 'ausfall' + art + t) * 4294967296)) >>> 0), x = wurf(), y = wurf();
+        if (art === 'dfb') {
+            if (ri === 5) return null;                                                  // Finale in Berlin
+            const o = this.pokalOrt(ri, m), platz = this.teams[o ? o.id : m.hId] || h, A = this._ausfallAnteil(t, this._wetterRegion(platz));
+            // Stadien der Bundesligen haben Rasenheizung. Darunter, auch in der 3. Liga, 45 % des Amateurwetters (der DFB nimmt den Platz ab):
+            // ergibt gut 4 Absagen in 16 Saisons wie in echt (Offenbach, Koblenz, Lotte, Saarbrücken)
+            // Abgesprochene Verlegungen gibt es im DFB-Pokal nicht
+            const lv = (this.leagues[platz.leagueId] || {}).level || 9;
+            return A && x < A.wetter * (lv <= 2 ? this._AUSFALL_PROFI[lv] : 0.45) ? 'wetter' : null;
+        }
+        const A = this._ausfallAnteil(t, this._wetterRegion(h)); if (!A) return null;
+        const f = this._AUSFALL_EBENE[Math.min(8, ((this.leagues[this.homeFloorLeagueId(h)] || {}).level || 7) + 1)] || [1, 1];
+        return x < Math.min(0.97, A.wetter * f[0]) ? 'wetter' : !m.vl && y < A.sockel * f[1] ? 'verlegt' : null;
+    },
+    // Nachholtermin vor der nächsten Runde: beide Vereine frei, nicht in der Winterpause, DFB-Pokal nur mittwochs. null = es wird gespielt
+    _cupNachTermin: function(art, ri, m, t) {
+        const K = this.kalender, T = art === 'dfb' ? K.pokal : K.ama, bis = ri + 1 < T.length ? T[ri + 1] : K.sonder[0] - 1, tag = x => +new Date(K.slots[x - 1] + 'T12:00:00') / 864e5;
+        const ligalos = id => !(this.teams[id] || {}).leagueId, z = this._strafeZahl(m.hId + '>' + m.aId, 'nach' + art + t);
+        const spielt = x => (this.schedule[x] || []).some(s => s.hId === m.hId || s.aId === m.hId || s.hId === m.aId || s.aId === m.aId)
+            || (ligalos(m.hId) || ligalos(m.aId)) && (art === 'dfb' ? K.ama : K.pokal).includes(x);
+        const frei = [];
+        for (let x = t + 1; x < bis; x++) {
+            const a = K.slots[x - 1].slice(5), mitte = this._terminMitte(x);
+            if (tag(x) - tag(t) < 4 || (art === 'dfb' ? !mitte || a >= '12-22' || a <= '01-10' : a >= '12-15' || a <= '02-08') || spielt(x)) continue;
+            frei.push(x);
+        }
+        // DFB-Pokal in echt 14 bis 35 Tage später, Amateure 7 bis 50; ist bis dahin nichts frei, der letzte mögliche Termin
+        const ziel = tag(t) + (art === 'dfb' ? 14 + z * 21 : 7 + z * 43);
+        return frei.find(x => tag(x) >= ziel) || frei[frei.length - 1] || null;
+    },
+    // Am Termin t: Partien absagen, deren Platz unbespielbar ist oder die verlegt werden (beide Pokale)
+    _cupAbsagen: function(t) {
+        if (!this._kalAktiv() || !this.kalender.wetter) return;
+        [['dfb', this.pokal], ['ama', this.amateurpokal]].forEach(([art, P]) => P && P.rounds.forEach((r, ri) => {
+            if (r.played) return;
+            r.matches.forEach(m => {
+                if (m.winnerId || this._cupTermin(r, m) !== t) return;
+                if (art === 'dfb') { const o = this.pokalOrt(ri, m); if (o) m.ort = o; }
+                const g = this._cupFaelltAus(art, ri, m, t), n = g && this._cupNachTermin(art, ri, m, t);
+                if (n) (m.vl = m.vl || []).push({ t, n, g, a: this.kalender.slots[t - 1], b: this.kalender.slots[n - 1] });
+            });
+        }));
+    },
+    // Runde des DFB-/Amateurpokals mit Partien an Termin md (Rundentermin oder Nachholspiel), sonst -1
+    _cupRunde: function(P, md) { return P ? P.rounds.findIndex(r => !r.played && r.matches.some(m => !m.winnerId && this._cupTermin(r, m) === md)) : -1; },
+    // Pokalrunden auf den Stand nach Termin md zurückrollen: Ergebnisse und Absagen danach verschwinden
+    _cupZurueck: function(rounds, md) {
+        rounds.forEach(r => {
+            let weg = r.matchday > md;
+            r.matches.forEach(m => {
+                const t = this._cupTermin(r, m);
+                if (m.vl) { m.vl = m.vl.filter(v => v.t <= md); if (!m.vl.length) delete m.vl; }
+                if (t <= md) return;
+                if (m.winnerId) weg = true;
+                m.hGoals = null; m.aGoals = null; m.winnerId = null; m.nv = false; m.penalties = false; m.pso = null;
+            });
+            if (r.played && weg) r.played = false;
+        });
+    },
+    // Anstoß „Mi 20:30“ einer nachgeholten Partie (sonst null = Slot der Runde)
+    _cupNachZeit: function(art, r, m) {
+        if (!m.vl || !m.vl.length) return null;
+        const d = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][(this.terminDatum(this._cupTermin(r, m)) || new Date()).getDay()];
+        return d + ' ' + (art === 'dfb' ? '20:30' : d === 'Mi' ? '19:30' : '15:00');
     },
     // Abgesagte Spiele einer Liga an Termin t: [{hId, aId, md, g: wetter|verlegt, n: neuer Termin, nh?: war schon Nachholspiel}]
     ligaAusfaelle: function(lid, t) {
@@ -2584,6 +2686,7 @@ const Engine = {
         if (this.currentMatchday === this._winterSlot()) this.generateFriendlies('winter');
         this.matchdayResults = [];
         if (!this.schedule[this.currentMatchday]) this.generateSchedule();
+        this._cupAbsagen(this.currentMatchday);
     },
 
     playNextMatchday: function() {
@@ -2597,7 +2700,7 @@ const Engine = {
             if (this.matchdayHistory.length > 80) this.matchdayHistory.shift(); // Kalender: ~60 Termine je Saison komplett
         }
         if (this.pokal) {
-            const ri = this.pokal.rounds.findIndex(r => r.matchday === this.currentMatchday && !r.played);
+            const ri = this._cupRunde(this.pokal, this.currentMatchday);
             if (ri !== -1) this.simulatePokalRound(ri);
         }
         this.playDueAmateurRound(this.currentMatchday);   // läuft im Hintergrund, keine Action/Konferenz
@@ -2733,13 +2836,20 @@ const Engine = {
             this._pokalSlots(ri, this._kalAktiv() && !this._terminMitte(r.matchday)).forEach(s => s.idx.forEach(i => z[i] = s.d + ' ' + s.t));
             r.zeiten = z; r.zeitKey = h;
         }
-        return r.zeiten;
+        return this._cupZeiten('dfb', r);
+    },
+    // Anstoßzeiten der Runde, Nachholspiele mit ihrer neuen Zeit
+    _cupZeiten: function(art, r) {
+        if (!r.matches.some(m => m.vl)) return r.zeiten;
+        const z = Object.assign({}, r.zeiten);
+        r.matches.forEach((m, i) => { z[i] = this._cupNachZeit(art, r, m) || z[i]; });
+        return z;
     },
     // Anstoß eines Pokalspiels → {d, t, datum}; datum aus dem Saisonkalender (Ankertag Sa/Mi des Termins ± Tage), sonst null
-    pokalAnstoss: function(ri, i) {
-        const z = (this.pokalZeiten(ri) || {})[i];
+    pokalAnstoss: function(ri, i, alt) {
+        const r = this.pokal && this.pokal.rounds[ri], z = ((alt ? this.pokalZeiten(ri) && r.zeiten : this.pokalZeiten(ri)) || {})[i];   // alt: ursprünglicher Termin einer abgesagten Partie
         if (!z) return null;
-        const [d, t] = z.split(' '), a = this.terminDatum(this.pokal.rounds[ri].matchday);
+        const [d, t] = z.split(' '), a = this.terminDatum(alt ? r.matchday : this._cupTermin(r, r.matches[i]));
         let datum = null;
         if (a) { const diff = ({ So:0, Mo:1, Di:2, Mi:3, Do:4, Fr:5, Sa:6 })[d] - a.getDay(); datum = new Date(a); datum.setDate(a.getDate() + ((diff + 10) % 7) - 3); }
         return { d, t, datum };
@@ -2774,13 +2884,13 @@ const Engine = {
             plaetze.forEach((p, i) => z[i] = p);
             r.zeiten = z; r.zeitKey = h;
         }
-        return r.zeiten;
+        return this._cupZeiten('ama', r);
     },
     // Anstoß eines Amateurpokalspiels → {d, t, datum} wie pokalAnstoss (Datum aus dem Saisonkalender, sonst null)
-    amateurAnstoss: function(ri, i) {
-        const z = (this.amateurZeiten(ri) || {})[i];
+    amateurAnstoss: function(ri, i, alt) {
+        const r = this.amateurpokal && this.amateurpokal.rounds[ri], z = ((alt ? this.amateurZeiten(ri) && r.zeiten : this.amateurZeiten(ri)) || {})[i];   // alt: ursprünglicher Termin einer abgesagten Partie
         if (!z) return null;
-        const [d, t] = z.split(' '), a = this.terminDatum(this.amateurpokal.rounds[ri].matchday);
+        const [d, t] = z.split(' '), a = this.terminDatum(alt ? r.matchday : this._cupTermin(r, r.matches[i]));
         let datum = null;
         if (a) { const diff = ({ So:0, Mo:1, Di:2, Mi:3, Do:4, Fr:5, Sa:6 })[d] - a.getDay(); datum = new Date(a); datum.setDate(a.getDate() + ((diff + 10) % 7) - 3); }
         return { d, t, datum };
@@ -2826,7 +2936,8 @@ const Engine = {
     // pokalZeit: Spielindex → 'Sa 15:30' (= pokalZeiten) für die Vorschau in der Pokalansicht.
     _pokalActionTage: function(ri, depth) {
         const zeit = this.pokalZeiten(ri), slotOf = {};
-        Object.entries(zeit).forEach(([i, z]) => { const [d, t] = z.split(' '); (slotOf[z] = slotOf[z] || { d, t, idx: [] }).idx.push(+i); });
+        const R = this.pokal.rounds[ri], heute = Object.entries(zeit).filter(([i]) => !R.matches[i].winnerId && this._cupTermin(R, R.matches[i]) === this.currentMatchday);
+        heute.forEach(([i, z]) => { const [d, t] = z.split(' '); (slotOf[z] = slotOf[z] || { d, t, idx: [] }).idx.push(+i); });
         const slots = Object.values(slotOf).sort((a, b) => this._slotSort(a.d, a.t) - this._slotSort(b.d, b.t));
         slots.forEach(s => s.idx.sort((a, b) => a - b));
         if (depth === 2 || depth === 3) return slots.map(s => ({ key: s.d, label: `${s.d} ${s.t} (Pokal)`, sort: this._slotSort(s.d, s.t),
@@ -2872,7 +2983,7 @@ const Engine = {
             conf: depth === 4                                   // depth 4: Echtzeit-Konferenz (Liga-Tage)
         }));
         if (cfg.pokal && this.pokal) {                          // Pokalrunde fällig → echte Tage + Anstoßzeiten (_pokalSlots)
-            const ri = this.pokal.rounds.findIndex(r => r.matchday === md && !r.played);
+            const ri = this._cupRunde(this.pokal, md);
             if (ri !== -1) {
                 const pdays = this._pokalActionTage(ri, depth);
                 if (pdays.length) {
@@ -2896,11 +3007,11 @@ const Engine = {
     _koTage: function(cfg, md, depth) {
         const K = this.kalender, out = {}, A = this.amateurpokal, bySlot = depth === 2 || depth === 3;
         // Amateurpokal-Runde (Nutzer 26.12.2026): Tage und Anstoßzeiten aus amateurAnstoss, dieselben wie im Reiter der Runde
-        const ri = cfg.ama && A ? A.rounds.findIndex(r => r.matchday === md && !r.played && r.matches.length) : -1;
+        const ri = cfg.ama ? this._cupRunde(A, md) : -1;
         if (ri >= 0) {
             const live = ri >= this.AMATEUR_LIVE_AB;
             A.rounds[ri].matches.map((m, i) => ({ m, i, z: this.amateurAnstoss(ri, i) }))
-                .filter(x => x.z && !x.m.winnerId && this.teams[x.m.hId] && this.teams[x.m.aId])
+                .filter(x => x.z && !x.m.winnerId && this._cupTermin(A.rounds[ri], x.m) === md && this.teams[x.m.hId] && this.teams[x.m.aId])
                 .sort((a, b) => this._slotSort(a.z.d, a.z.t) - this._slotSort(b.z.d, b.z.t) || a.i - b.i).forEach(({ i, z }) => {
                     const k = bySlot ? z.d + z.t : z.d;
                     const day = out[k] = out[k] || { key: z.d, label: `${bySlot ? z.d + ' ' + z.t : this._DAY_LABEL[z.d]} (Amateurpokal)`, sort: this._slotSort(z.d, z.t),
@@ -3062,7 +3173,7 @@ const Engine = {
         }
         const pokalHandled = st.days.some(d => d.pokalRound != null && d.played);
         if (this.pokal && !pokalHandled) {
-            const ri = this.pokal.rounds.findIndex(r => r.matchday === st.md && !r.played);
+            const ri = this._cupRunde(this.pokal, st.md);
             if (ri !== -1) this.simulatePokalRound(ri);
         }
         this.playDueAmateurRound(st.md);   // Amateurpokal ist nicht Teil des Action-Plans (bis zu 128 Partien/Runde)
@@ -3111,6 +3222,7 @@ const Engine = {
         if (st.cursor > 0) return;
         this.actionState = null; this.actionLive = null;
         this.currentMatchday--;
+        [this.pokal, this.amateurpokal].forEach(P => P && this._cupZurueck(P.rounds, this.currentMatchday));   // Absagen dieses Termins
         this.matchdayResults = this._mdVorher || [];
         if (this._releVorher) this.relegation = JSON.parse(this._releVorher);   // beim Öffnen angelegte Paarungen
     },

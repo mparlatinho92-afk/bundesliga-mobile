@@ -39,7 +39,9 @@ Grenze liegt zwischen Ebene 3 und 4 (Rasenheizung), darunter kaum Unterschied.
   Termin frei = es wird gespielt. Im Frühjahr kommen dafür rund vier Mittwoche in den Kalender. Ein Nachholspiel kann erneut ausfallen (~8 %).
 - **Falle:** Liga-Spieltag ≠ Reihenfolge. Nachholspiele tragen ihren alten Spieltag (`md`, `nh`); alles „Stand nach …“ rechnet mit `_standMd`
   (20,004 = vier Termine nach dem 20. Spieltag), der Verlauf mit `g.st`, `_platzVorher` mit den Paarungen des letzten Termins.
-- Abweichung: Ebene 7/8 liegen bei rund 3 % statt 5–6 %, weil ihre Winterpause im Spiel länger ist; je Monat stimmt es.
+- Abweichung: Ebene 7 liegt bei 3,5 % (echt 4,7), Ebene 8 bei 4,0 % (echt 5,8), weil diese
+  Ligen im Spiel in Rheinland-Pfalz/Saar liegen (Ebene 8 ganz, Ebene 7 zu 74 %), wo auch echt wenig ausfällt. Nicht die Winterpause: 12 Wochen wie in echt
+  (nachgemessen 28.12.2026).
 - **Wellen (`kalV` 4, 28.12.2026):** Mitte November bis Mitte Dezember treffen Wellen ab 20 % rund 25 % der Region-Termine (echt 33, `kalV` 3 rund
   13–16), über die Saison 4,0 % (echt 5,2, vorher 3,4). Zwei Ursachen: `streu` 1,55 gab Totalausfälle statt mittlerer Wellen (jetzt 1,0; 0,85 und 0,7
   bringen nichts mehr), und ein fester Monatswert verwischte den November (bis 13. 4,4 %, danach 17 %) und Februar → `_AUSFALL_HALB`. März bewusst
@@ -48,4 +50,24 @@ Grenze liegt zwischen Ebene 3 und 4 (Rasenheizung), darunter kaum Unterschied.
 - Anzeige (Nutzer 28.12.2026, Variante A): graue Zeile an der ursprünglichen Uhrzeit, „abges.“/„verl.“ statt Ergebnis, Grund und neuer Termin
   darunter (`App._ausfallZeilen`). `ligaAnstoss` muss auch erneut abgesagte Nachholspiele enthalten, sonst fehlen dem Termin alle Uhrzeiten.
 - Prüfungen: `node tools/spielausfall_check.cjs 80 2` (Gegenproben `5 1 --kaputt`, `80 0 --alt`), `.claude/skills/run/spielausfall_ui_check.mjs` (`--selbsttest`).
+## Pokale (Nutzer 28.12.2026)
+
+Regel des Nutzers: Es zählt der Platz, auf dem gespielt wird. Ligalose im Amateurpokal vertreten die Ebene unter ihrer Heimat-Bodenliga (im Spiel 7 oder 8).
+
+- **Ebene zählt doch:** in derselben Region und Woche liegt Ebene 5 bei 0,83, 6 bei 0,84, 7 bei 1,03 und 8 bei 1,32 des Schnitts (95.516 Spiele).
+  Getrennt: ruhige Wochen (Absprachen) 0,77 / 0,73 / 1,03 / 1,40, Wellen ab 20 % (Wetter) 0,91 / 0,92 / 1,05 / 1,21 – ein gemeinsamer Faktor drückte die
+  Wellen vor der Winterpause von 25 auf 21 %.
+  Gilt im Amateurpokal und ab `kalV` 5 auch in den Ligen (`_AUSFALL_EBENE`, Nutzer 28.12.2026).
+- **DFB-Pokal echt** (Wikipedia, 16 Saisons 2010/11–2025/26, 986 Spiele): vier Wetterabsagen, alle im Achtel-/Viertelfinale bei Drittligisten auf eigenem
+  Platz (Offenbach, Koblenz 2010, Lotte 2017, Saarbrücken 2024), nachgeholt nach 14–35 Tagen. August, Oktober, April: 0. Bundesliga-Stadien: 0 von 157.
+- **Umzüge** (1./2. Runde): Ebene 3 3 %, Ebene 4 13 %, Ebene 5 45 %, Ebene 6 83 % (10 von 12, dünn; vor 2010/11 nennt Wikipedia keine Ebenen). Im Spiel an den Gastgebern messen,
+  nicht an allen Vereinen der Ebene (Ebene 6: 58 statt 67 %, deshalb eigene Zeile). Treiber ist die Stadiongröße (Ebene 5/6 unter 4.000 Plätzen 25 von
+  30) → `_POKAL_UMZUG`. Ziel: in 31 von 51 Fällen eines der drei nächsten Stadien ab 10.000 Plätzen mit Verein bis Ebene 5, Median 16 km (`pokalOrt`).
+- Kleine Plätze tragen 45 % des Amateurwetters: mit 100 % kämen 9,9 Absagen in 16 Saisons heraus, so 4,9 (echt 4).
+- Gleiches Wetter wie die Liga (`kalender.wetter`, `_ausfallAnteil`). Entschieden wird am Termin (`_cupAbsagen`), gespeichert als `m.vl`. Solange ein
+  Nachholspiel offen ist, bleibt die Runde offen und die nächste wird nicht ausgelost; Runde suchen immer mit `_cupRunde`, nie über `matchday`.
+- **Falle:** Zwischen Achtel- und Viertelfinale gab es keinen freien Mittwoch (100 % ohne Termin) → `kalV` 5 mit Januar-Mittwochen, ab der nächsten neuen
+  Saison. Laufende Saisons spielen ein solches Achtelfinale einfach.
+- Prüfungen: `node tools/pokal_ausfall_check.cjs 8 60` (`--kaputt`, `--liga <alte Engine>`), `.claude/skills/run/pokal_ausfall_ui_check.mjs` (`--selbsttest`).
+
 - Offen (Nutzer: „erst später“): Spielabbrüche und Wertungen am Grünen Tisch.

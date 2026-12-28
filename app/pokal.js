@@ -124,7 +124,7 @@ showPokal: function() {
             // Partien nach Termin sortiert, davor Blöcke je Tag und Anstoßzeit (Nutzerbefund 27.10.2026: Freitagsspiel stand ganz unten)
             const ans = round.matches.map((m, mi) => this.viewHistoryOffset === null ? Engine.pokalAnstoss(this.pokalTab, mi) : null);
             const reihe = round.matches.map((m, mi) => mi);
-            if (ans.every(Boolean)) reihe.sort((x, y) => Engine._slotSort(ans[x].d, ans[x].t) - Engine._slotSort(ans[y].d, ans[y].t) || x - y);
+            const altZeit = this._cupReihe(round, 'pokalAnstoss', this.pokalTab, ans, reihe);
             let blockTag = '', blockZeit = '';
             // Halbzeit-Modus: laufende gestaffelte Zwischenstände dieser Runde (1.HZ→Endstand→Verl.→Elfm.)
             let liveOf = null, liveStage = 0;
@@ -138,14 +138,16 @@ showPokal: function() {
             if (liveOf) Object.keys(liveOf).forEach(i => { if (liveStage < liveOf[i].parts.length) spoil.add(+i); });
             const pFeat = this._pokalFeat(round, spoil);
             matchHtml = '<div class="pokal-matches"><div class="pm-header"><span class="pm-home">Heim</span><span class="pm-score"></span><span class="pm-away">Auswärts</span></div>';
-            reihe.forEach(mi => {
+            reihe.forEach(e => {
+                const abs = e < 0, mi = abs ? -1 - e : e;   // negativ = abgesagte Partie an ihrem alten Termin
                 const m = round.matches[mi], h = Engine.teams[m.hId], a = Engine.teams[m.aId];
-                const at = ans[mi];
+                const at = abs ? altZeit[mi] : ans[mi];
                 if (at && ans.every(Boolean)) {
                     const tag = (Engine._DAY_LABEL[at.d] || at.d) + (at.datum ? ', ' + this._pokalTerminText(at, true).slice(3) : '');
                     if (tag !== blockTag) { matchHtml += `<div class="pm-tag">${tag}</div>`; blockTag = tag; blockZeit = ''; }
                     if (at.t !== blockZeit) { matchHtml += `<div class="pm-zeit">${at.t} Uhr</div>`; blockZeit = at.t; }
                 }
+                if (abs) { matchHtml += this._cupAbsageZeile(m, h, a); return; }
                 let hCls = '', aCls = '', score = '– : –', noteHtml = '';
                 const en = liveOf && liveOf[mi];
                 if (en) {
@@ -169,9 +171,10 @@ showPokal: function() {
                     <div class="pm-score">${score}${noteHtml}</div>
                     <div class="pm-team pm-away ${aCls}">${pImg(a,18)}<span onclick="App.showSteckbrief('${m.aId}')" style="cursor:pointer" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">${a?.name || m.aId}</span><span style="font-size:11px;opacity:0.45;">${a?.strength != null ? ` (${a.strength})` : ''}</span><span class="pm-liga">${pLiga(a)}</span></div>
                 </div>`;
+                const zus = this._cupZusatz(m, this.viewHistoryOffset === null ? Engine.pokalOrt(this.pokalTab, m) : m.ort);
                 matchHtml += hl
-                    ? `<div class="pm-wrap">${row}<div class="pm-line">🏆 <b>${this._pokalFeatLabel(pFeat.k)}</b> · ${hl}</div></div>`
-                    : row;
+                    ? `<div class="pm-wrap">${row}${zus}<div class="pm-line">🏆 <b>${this._pokalFeatLabel(pFeat.k)}</b> · ${hl}</div></div>`
+                    : zus ? `<div class="pm-mit">${row}${zus}</div>` : row;
             });
             matchHtml += '</div>';
         }
@@ -363,6 +366,31 @@ _pokalZuletzt: function(histY, idx) {
 },
 
 // Anstoß eines Pokalspiels als Text: 'Sa 16.08.<br>15:30' (ohne Kalender 'Sa 15:30'); nurTag = 'Sa 16.08.'
+// Reihenfolge einer Pokalrunde nach Tag und Anstoß; Abgesagtes steht zusätzlich an seinem alten Termin (Eintrag -1 - Index), wie in der
+// Liga (Nutzer 28.12.2026, Variante A). Rückgabe: { Index: alter Anstoß }
+_cupReihe: function(round, fn, ri, ans, reihe) {
+    const alt = {};
+    if (!ans.length || !ans.every(Boolean)) return alt;
+    round.matches.forEach((m, i) => { if (m.vl) { alt[i] = Engine[fn](ri, i, true); reihe.push(-1 - i); } });
+    const at = e => e < 0 ? alt[-1 - e] : ans[e], kal = e => e >= 0 && round.matches[e].vl ? Engine._cupTermin(round, round.matches[e]) : 0;
+    reihe.sort((x, y) => kal(x) - kal(y) || Engine._slotSort(at(x).d, at(x).t) - Engine._slotSort(at(y).d, at(y).t) || x - y);
+    return alt;
+},
+_cupTag: function(iso) { const d = new Date(iso + 'T12:00:00'); return `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()]} ${iso.slice(8)}.${iso.slice(5, 7)}.`; },
+// Abgesagte Partie an ihrem ursprünglichen Termin: grau, „abges.“/„verl.“ statt Ergebnis, darunter Grund und neuer Termin
+_cupAbsageZeile: function(m, h, a) {
+    const v = m.vl[0], img = t => { const s = (t && t.thumb) || ''; return s ? `<img src="${s}" width="18" height="18" loading="lazy" style="object-fit:contain;flex-shrink:0;margin-right:4px">` : ''; };
+    const seite = (t, id, c) => `<div class="pm-team ${c}">${img(t)}<span onclick="App.showSteckbrief('${id}')" style="cursor:pointer">${(t && t.name) || id}</span></div>`;
+    return `<div class="pm-mit pm-abs"><div class="pokal-match pm-nb">${seite(h, m.hId, 'pm-home')}<div class="pm-score">${v.g === 'wetter' ? 'abges.' : 'verl.'}</div>${seite(a, m.aId, 'pm-away')}</div>`
+        + `<div class="res-nh">${v.g === 'wetter' ? '☔ Platz unbespielbar' : '🗓 Spiel verlegt'} · neu: ${this._cupTag(v.b)}</div></div>`;
+},
+// Zeile unter einer Partie: Ausweichstadion und Nachholspiel (auch erneut abgesagt)
+_cupZusatz: function(m, ort) {
+    const t = [];
+    if (ort) t.push(`🏟 in ${ort.ort && !String(ort.stad).includes(ort.ort) ? ort.ort + ', ' : ''}${ort.stad}`);
+    if (m.vl) t.push(`Nachholspiel vom ${this._cupTag(m.vl[0].a)}${m.vl.length > 1 ? `, am ${this._cupTag(m.vl[1].a)} erneut abgesagt` : ''}`);
+    return t.length ? `<div class="res-nh">${t.join(' · ')}</div>` : '';
+},
 _pokalTerminText: function(a, nurTag) {
     if (!a) return '';
     if (!a.datum) return nurTag ? a.d : `${a.d} ${a.t}`;

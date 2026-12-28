@@ -24,6 +24,12 @@ Object.assign(App, {
         this._kalLspC = { k: K, s };
         return s;
     },
+    // Angesetzte und gespielte Nachholspiele eines Pokals der laufenden Saison: { Termin: [Partien] }
+    _cupNachTermine: function(dfb) {
+        const P = dfb ? Engine.pokal : Engine.amateurpokal, out = {};
+        ((P && P.rounds) || []).forEach(r => (r.matches || []).forEach(m => { if (m.vl && m.vl.length) { const n = Engine._cupTermin(r, m); (out[n] = out[n] || []).push(m); } }));
+        return out;
+    },
     // Warum spielt Liga lid an Termin t nicht?
     _kalGrund: function(lid, t) {
         const K = Engine.kalender, L = K.liga[lid] || [], lv = (Engine.leagues[lid] || {}).level || 9;
@@ -179,8 +185,9 @@ Object.assign(App, {
             return `<tr class="${cls}${lid === sel ? ' kal-sel' : ''}" data-l="${lid}"><td class="kal-name" title="${this._attr(this._leagueName(lid))}">${this._leagueName(lid)}</td>${z}</tr>`;
         };
         const pokalZeile = (name, T, K2, key, cls) => {
-            const nx = T.find(x => x > cur);
+            const nx = T.find(x => x > cur), nh = this._cupNachTermine(key === 'dfb');
             const z = zellen(t => { const k = T.indexOf(t); let c = 'kal-c' + colCls(t);
+                if (k < 0 && nh[t]) return `<td class="${c} kal-nh${t <= cur ? ' kal-gesp' : ' kal-plan'}" data-t="${t}" title="Nachholspiele"><span>N</span></td>`;
                 if (k >= 0) c += ' kal-cup' + (t <= cur ? ' kal-gesp' : t === nx ? ' kal-next' : '');
                 return `<td class="${c}" data-t="${t}"><span>${k >= 0 ? K2[k] || (k + 1) : ''}</span></td>`; });
             return `<tr class="${cls}" data-c="${key}"><td class="kal-name">${name}</td>${z}</tr>`;
@@ -302,6 +309,12 @@ Object.assign(App, {
         if (tr.dataset.c) {
             const dfb = tr.dataset.c === 'dfb', T = dfb ? K.pokal : (K.ama || []), k = T.indexOf(t);
             const R = dfb ? (Engine.pokal && Engine.pokal.rounds) : (Engine.amateurpokal && Engine.amateurpokal.rounds);
+            const nach = k < 0 && this._cupNachTermine(dfb)[t];
+            if (nach) {
+                const nm = id => (Engine.teams[id] || GAME_DATA.teams[id] || {}).name || id;
+                if (info) info.innerHTML = `<b>${dfb ? 'DFB-Pokal' : 'Amateurpokal'}</b> · ${wann} · Nachholspiel${nach.length > 1 ? 'e' : ''}: ${nach.map(m => `${nm(m.hId)} – ${nm(m.aId)}`).join(', ')}`;
+                return;
+            }
             if (k >= 0 && t <= Engine.currentMatchday) { dfb ? this.showPokal() : this.showAmateurpokal(); this.updateStatus(); return; }
             if (info) info.innerHTML = `<b>${dfb ? 'DFB-Pokal' : 'Amateurpokal'}</b> · ${wann} · ${k >= 0 ? `${(R && R[k] && R[k].name) || (k + 1) + '. Runde'} · geplant` : 'keine Runde'}`;
             return;
