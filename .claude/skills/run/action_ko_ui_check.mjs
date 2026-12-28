@@ -49,7 +49,7 @@ for (const [name, opt] of [['Desktop', { viewport: { width: 1300, height: 900 } 
     // Kalender: H und R in der Zeile der Bundesliga, HF in der Bodenliga, nichts in einer unbeteiligten Liga
     const kal = await page.evaluate(lid => { const z = l => { App.activeLeague = l; App._kalOffen = false; App.kalToggle({ stopPropagation() {} });
             const x = [...document.querySelectorAll(`#kal-panel tr[data-l="${l}"] td.kal-cup span`)].map(e => e.innerText).join(','); return x; };
-        const o = { bl: z('1'), zl: z('2'), boden: lid && z(lid), ol: z('5-1') }; App._kalOffen = false; App.activeLeague = '1'; App.kalToggle({ stopPropagation() {} });
+        const o = { bl: z('1'), zl: z('2'), boden: lid && z(lid), ol: z('5-10') }; App._kalOffen = false; App.activeLeague = '1'; App.kalToggle({ stopPropagation() {} });
         const box = document.getElementById('kal-box'); box.scrollLeft = box.scrollWidth; return o; }, so);
     ok(`${name} Kalender`, kal.bl === 'H,R' && kal.zl === 'H,H,R,R' && /^HF/.test(kal.boden || '') && kal.ol === '', JSON.stringify(kal)); await bild('kalender');
     const breit = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

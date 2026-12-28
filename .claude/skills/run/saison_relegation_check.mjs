@@ -14,7 +14,7 @@ await Promise.all([['desktop', { viewport: { width: 1300, height: 900 } }], ['ha
     // Abschlussbericht: drei Duelle, Ergebnis-Spalten untereinander, nichts ragt heraus
     const br = await p.evaluate(() => { const E = [...document.querySelectorAll('#view-rele .rele-e')].map(e => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; });
         const v = document.getElementById('view-rele'); return { n: E.length - document.querySelectorAll('#view-rele .rele-sonder ~ .rele-k .rele-e').length, diff: Math.max(...E) - Math.min(...E), quer: v.scrollWidth - v.clientWidth, direkt: v.querySelectorAll('.rele-d').length, gekuerzt: [...v.querySelectorAll('.rele-n')].filter(x => x.scrollWidth > x.clientWidth + 1).length, txt: v.innerText.slice(0, 200) }; });
-    ok(br.n === 3 && br.diff < 12 && br.quer <= 0 && !br.gekuerzt && br.direkt === 3, `${g}: Bericht 3 Duelle + 3 Direktaufsteiger, Ergebnisse untereinander ${JSON.stringify(br)}`);
+    ok(br.n === 5 && br.diff < 12 && br.quer <= 0 && !br.gekuerzt && br.direkt === 3, `${g}: Bericht 5 Duelle + 3 Direktaufsteiger, Ergebnisse untereinander ${JSON.stringify(br)}`);
     await p.screenshot({ path: `docs/relegation/bericht_${g}.png` });
     // Kopf: Titel nicht unter dem Schließen-Knopf, Reiter im Fenster
     const kopf = await p.evaluate(() => { const t = document.getElementById('modal-title'), r = document.createRange(); r.selectNodeContents(t); const c = document.querySelector('.modal-content').getBoundingClientRect();
@@ -25,7 +25,7 @@ await Promise.all([['desktop', { viewport: { width: 1300, height: 900 } }], ['ha
     const nachher = await p.evaluate(() => { const roh = h => h.replace(/\s+/g, ' '), bericht = roh(document.getElementById('view-rele').innerHTML), H = Engine.history, aus = [];
         H.forEach((h, i) => { App.showSaisonwechsel(h.year); const k = [...document.querySelectorAll('#sw-box .sw-sort')].find(x => x.textContent === 'Relegation'); if (!k) return aus.push(h.year + ' kein Reiter'); k.click();
             const box = document.getElementById('sw-box'), R = Engine.archive.relegation.find(r => r.y === h.year).results.filter(e => e.hId && e.aId), P = [...box.querySelectorAll('.rele-p')].filter(x => !x.closest('.rele-sonder ~ .rele-k'));
-            if (P.length !== 3 || !R.every((e, j) => P[j].innerHTML.includes(`'${e.hId}'`) && P[j].innerHTML.includes(`'${e.aId}'`)) || box.querySelectorAll('.rele-d').length !== 3 || box.scrollWidth > box.clientWidth) aus.push(h.year + ' ' + P.length);
+            if (P.length !== 5 || box.querySelectorAll('.rd').length !== 2 || !R.every((e, j) => P[j].innerHTML.includes(`'${e.hId}'`) && P[j].innerHTML.includes(`'${e.aId}'`)) || box.querySelectorAll('.rele-d').length !== 3 || box.scrollWidth > box.clientWidth) aus.push(h.year + ' ' + P.length);
             if (i === H.length - 1 && !roh(box.innerHTML).includes(bericht)) aus.push(h.year + ' anders als Abschlussbericht'); });
         return { n: H.length, aus }; });
     ok(nachher.n === 3 && !nachher.aus.length, `${g}: Wechsel → Relegation für ${nachher.n} Saisons ${nachher.aus.join(' | ')}`);
@@ -37,7 +37,7 @@ await Promise.all([['desktop', { viewport: { width: 1300, height: 900 } }], ['ha
         for (let i = 0; i < H.length; i++) { const y = H[i].year, ft = H[i + 1] ? H[i + 1].teams : Engine.teams; App.showSaisonwechsel(y);
             const { name: n, d } = await hole(() => document.querySelector('#sw-box .sw-json').click());
             const soll = Object.keys({ ...H[i].teams, ...ft }).filter(id => ((H[i].teams[id] || {}).leagueId || null) !== ((ft[id] || {}).leagueId || null)).length;
-            if (n !== `saison-${y.replace('/', '-')}-bericht.json` || d.season !== y || d.migrations.length !== soll || d.relegation.length !== 6 || d.stats['1'].old !== 18) aus.push(y + ' ' + n + ' ' + (d && d.migrations.length) + '/' + soll);
+            if (n !== `saison-${y.replace('/', '-')}-bericht.json` || d.season !== y || d.migrations.length !== soll || d.relegation.length !== 10 || d.stats['1'].old !== 18) aus.push(y + ' ' + n + ' ' + (d && d.migrations.length) + '/' + soll);
             if (d.migrations.some(m => ((ft[m.id] || {}).leagueId || null) !== (m.toId || null) || ((H[i].teams[m.id] || {}).leagueId || null) !== (m.sortId || null))) aus.push(y + ' falsche Liga');
             if (i === H.length - 1) { const l = await hole(() => App.exportSeasonReport()); if (l.name !== n || JSON.stringify(l.d) !== JSON.stringify(d)) aus.push('Abschluss ' + l.name + ' anders als Wechsel'); } }
         URL.createObjectURL = uo; HTMLAnchorElement.prototype.click = ck; return aus; });

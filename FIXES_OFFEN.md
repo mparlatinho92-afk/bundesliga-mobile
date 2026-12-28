@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.255, Prüfdatum **2026-12-28** (vorher 2026-12-28 @ v0.8.254.1).
+**Abgeglichen gegen:** v0.8.256, Prüfdatum **2026-12-28** (vorher 2026-12-28 @ v0.8.255).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -20,7 +20,6 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar / Entscheidung 
 
 Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
 
-- ✚ später im Spiel selbst, aber erst mal wir beim Coden: alle Ligen durchgehen, ob es noch weitere Relegationen und Aufstiegsrunden gibt.
 - ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/
 
 ---
@@ -28,6 +27,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 ## ◐ Teilweise
 
 ### Spielbetrieb
+- ◐ später im Spiel selbst, aber erst mal wir beim Coden: alle Ligen durchgehen, ob es noch weitere Relegationen und Aufstiegsrunden gibt. – Alle Ligen durchgesehen, 13 fehlten. Eingebaut (v0.8.256, 28.12.2026, docs/AUFSTIEGSRUNDEN.md): Aufstiegsrunden Regionalliga Nord und Südwest, Relegation Regionalliga Bayern. Offen, zehn Runden: Oberliga Baden-Württemberg, Hessenliga, Oberliga Rheinland-Pfalz/Saar, Bayernligen, Schleswig-Holstein, Hamburg, Abstiegsduell der NOFV-Oberligen, Rheinlandliga, Saarlandliga, Verbandsliga Südwest. Ungeklärt: Landesliga Berlin, Bezirksligen Südwest. Dazu: Oberliga Westfalen und Landesliga Bremen schicken in echt zwei Aufsteiger. Regionalliga Südwest liegt seither bei Ø 19 statt 18 Vereinen.
 - ◐ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen – Ausfälle, Verlegungen und Neuansetzungen fertig (v0.8.254, 28.12.2026, docs/SPIELAUSFALL.md). Offen, Nutzer: „erst später“: Spielabbrüche und Wertungen am Grünen Tisch. Wetterwellen nachgebessert (v0.8.254.1): Mitte November bis Mitte Dezember rund 23 % der Region-Termine (echt 33, vor v0.8.254.1 13). Pokale und Ausfälle je Ebene fertig (v0.8.255)
 
 ### Historische Vereine
@@ -111,6 +111,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Relegation am Saisonende kaum zu sehen: Wappen fehlen im Spielfeed, Spieltag-Auswahl und Datumsfeld nennen sie nicht, Tabelle zeigt den Ausgang nicht (Nutzer 28.12.2026) | v0.8.256, 28.12.2026: Wappen im Feed, Relegationstermine in der Auswahl, Datumsfeld nennt das nächste Spiel, Tabelle zeigt den Ausgang. Prüfung relegation_ansicht_check.mjs, am simulierten Handy, nicht am echten |
+| Meister der Regionalliga Nordost stand in Jahren mit Direktaufstieg als „(Relegation)“ (Befund 28.12.2026) | v0.8.256, 28.12.2026: Namensvergleich genau statt als Textstück („Regionalliga Nord“ steckt in „Regionalliga Nordost“). Nur Anzeige, der Saisonwechsel rechnete richtig |
 | Spielausfälle im DFB-Pokal und in den Amateurpokalen, Ausweichstadien, Ausfälle in den Ligen je Ebene (Auftrag 28.12.2026) | v0.8.255, 28.12.2026: Absagen und Nachholspiele in beiden Pokalen; Außenseiter ziehen im DFB-Pokal in ein Stadion ab 10.000 Plätzen in der Nähe (Ebene 6 im Spiel 81 %, echt 10 von 12); Liga-Faktoren je Ebene ab der nächsten Saison. pokal_ausfall_check.cjs, pokal_ausfall_ui_check.mjs, docs/SPIELAUSFALL.md |
 | Fester Absteiger blieb doch in der Liga (Befund 28.12.2026: Viktoria Berlin) | v0.8.254.1, 28.12.2026: Zielliga galt mitten im Saisonwechsel nur scheinbar als voll; dazu bleibt bei Bedarf immer der bestplatzierte Absteiger, und Aufsteiger gemischter Staffeln gelten nicht mehr als sicher. absteiger_check.cjs: vorher 62 Befunde in 60 Saisons, danach 0 in 480 |
 | 2. Bundesliga selten nur 17 Vereine, wenn mehrere die Lizenz verlieren (Befund 28.12.2026) | v0.8.254.1, 28.12.2026: Nachrücker in Liga 1–3 – erst bleibt der Verlierer der Relegation, dann rückt der Nächste von unten nach. absteiger_check.cjs --lizenz, nachruecker_ui_check.mjs |
