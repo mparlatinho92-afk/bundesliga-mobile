@@ -21,7 +21,7 @@ await Promise.all([['desktop', { viewport: { width: 1280, height: 860 } }], ['ha
     await p.evaluate(() => { const e = [...document.querySelectorAll('#modal .sb-strf')].find(x => /Nachrücker/.test(x.innerText)); if (e) e.scrollIntoView({ block: 'center' }); }); if (!SELBST) await p.screenshot({ path: `docs/nachruecker/historie_${name}.png` });
     await p.evaluate(() => document.getElementById('modal').style.display = 'none');
     await p.evaluate(f => App._pyrOeffne(f.lid, f.y), f); await p.waitForTimeout(700);
-    const t = await p.evaluate(f => { const e = [...document.querySelectorAll('tr')].find(r => r.innerText.includes(f.name)); if (e) e.scrollIntoView({ block: 'center' }); return { z: e ? e.innerText : '', breit: document.documentElement.scrollWidth - innerWidth }; }, f);
+    const t = await p.evaluate(f => { const e = [...document.querySelectorAll('tr')].find(r => r.outerHTML.includes(f.id) && r.querySelectorAll('td').length > 5); if (e) e.scrollIntoView({ block: 'center' }); return { z: e ? e.innerText : '', breit: document.documentElement.scrollWidth - innerWidth }; }, f);
     if (!SELBST) await p.screenshot({ path: `docs/nachruecker/tabelle_${name}.png` });
     pr('Archivtabelle: Aufstieg sichtbar', /⤴|nachgerückt/.test(t.z) && !/⇄|Relegation/.test(t.z), t.z); pr('keine Seitenverschiebung', t.breit <= 0, t.breit);
     const auf = await p.evaluate(f => (App._aufstiegAusgang(f.id, f.y, f.lid) || {}).txt, f); pr('Ausgang: nachgerückt', auf === '▲ nachgerückt', auf);

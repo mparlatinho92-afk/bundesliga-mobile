@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.254, Prüfdatum **2026-12-28** (vorher 2026-12-27 @ v0.8.253.1).
+**Abgeglichen gegen:** v0.8.254.1, Prüfdatum **2026-12-28** (vorher 2026-12-28 @ v0.8.254).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -28,7 +28,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 ## ◐ Teilweise
 
 ### Spielbetrieb
-- ◐ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen – Ausfälle, Verlegungen und Neuansetzungen fertig (v0.8.254, 28.12.2026, docs/SPIELAUSFALL.md). Offen, Nutzer: „erst später“: Spielabbrüche und Wertungen am Grünen Tisch. Befund: große Wetterwellen sind etwas zu selten (rund 3,5 statt 5,7 % der Region-Termine, vor allem im November)
+- ◐ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen – Ausfälle, Verlegungen und Neuansetzungen fertig (v0.8.254, 28.12.2026, docs/SPIELAUSFALL.md). Offen, Nutzer: „erst später“: Spielabbrüche und Wertungen am Grünen Tisch. Wetterwellen nachgebessert (v0.8.254.1): Mitte November bis Mitte Dezember rund 25 % der Region-Termine (echt 33, vorher 13)
 
 ### Historische Vereine
 
@@ -110,6 +110,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Fester Absteiger blieb doch in der Liga (Befund 28.12.2026: Viktoria Berlin) | v0.8.254.1, 28.12.2026: Zielliga galt mitten im Saisonwechsel nur scheinbar als voll; dazu bleibt bei Bedarf immer der bestplatzierte Absteiger, und Aufsteiger gemischter Staffeln gelten nicht mehr als sicher. absteiger_check.cjs: vorher 62 Befunde in 60 Saisons, danach 0 in 480 |
+| 2. Bundesliga selten nur 17 Vereine, wenn mehrere die Lizenz verlieren (Befund 28.12.2026) | v0.8.254.1, 28.12.2026: Nachrücker in Liga 1–3 – erst bleibt der Verlierer der Relegation, dann rückt der Nächste von unten nach. absteiger_check.cjs --lizenz, nachruecker_ui_check.mjs |
 | Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen. Wetterbedingt zieht sich durch das Land, niedrige Ligen eher als die Profi-Ligen, Norden eher als Süden. Regionalbedingt, z. B. Südwestdeutschland an KW 43 Wochenenede stärker gefährdet, Hessen mittelgefährdet, Norden gar nicht | v0.8.254, 28.12.2026: Ausfälle und Nachholspiele je Region, Monat und Ebene nach 105.700 echten Spielen (Ebene 1–3 unter 1 %, darunter rund 5 %); graue Zeile „abges.“ mit neuem Termin in der Ergebnisliste. KW 43 gemessen: auch der Norden war betroffen (24 / 2 / 12 / 0 % je Jahr). Spielabbrüche stehen weiter unter „Teilweise“. spielausfall_check.cjs, spielausfall_ui_check.mjs |
 | Rückgängig nach dem Neuladen nahm nur Ebene 1–4 zurück, untere Ligen zählten den Spieltag doppelt (Befund 27.12.2026) | v0.8.254, 28.12.2026: der Spielplan bestimmt, was zurückgenommen wird; schon betroffene Spielstände werden nicht nachträglich repariert. spielausfall_ui_check.mjs |
 | Liganamen in der Saisonhistorie am Handy abgeschnitten (Nutzer 27.12.2026) | v0.8.253.1, 27.12.2026: Kurznamen nach Platz wie im Seitenkopf, Staffeln derselben Liga gemeinsam, Platzspalte nur so breit wie nötig; 0 von rund 4.150 Zeilen abgeschnitten bei 412 und 360 px; sb_liganame_check.mjs |
