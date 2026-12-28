@@ -34,6 +34,7 @@ for (const [geraet, opt] of [['desktop', { viewport: { width: 1400, height: 900 
     page.on('dialog', d => d.accept());
     await page.goto(`http://localhost:${PORT}/template.html`);
     await page.waitForFunction(() => typeof Engine !== 'undefined' && Engine.teams && Object.keys(Engine.teams).length > 100, null, { timeout: 60000 });
+    await page.evaluate(() => { Engine._cupFaelltAus = () => null; });   // Absagen prüft pokal_ausfall_ui_check.mjs, hier zählt jede Partie am Rundentermin
     // bis die 2. Runde ausgelost, aber noch nicht gespielt ist (Quali + 1. Runde gespielt)
     await page.evaluate(() => { let g = 0; while (!(Engine.amateurpokal && Engine.amateurpokal.rounds[2].matches.length) && g++ < 60) Engine.playNextMatchday(); });
     await page.evaluate(() => App.showAmateurpokal());

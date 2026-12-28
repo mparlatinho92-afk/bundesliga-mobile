@@ -14,7 +14,7 @@ for (const [name, opt] of [['Desktop', { viewport: { width: 1300, height: 900 } 
     const text = sel => page.evaluate(s => (document.querySelector(s) || {}).innerText || '', sel);
     const klick = () => page.evaluate(() => { App.nextStep(); });
     const bild = n => page.screenshot({ path: `docs/relegation/ama_${n}_${name}.png` });
-    const vor = (ri, depth) => page.evaluate(([ri, depth]) => { Engine.fastMode = true; if (!Engine.amateurpokal) Engine.playNextMatchday(); const T = Engine.amateurpokal.rounds[ri].matchday;
+    const vor = (ri, depth) => page.evaluate(([ri, depth]) => { Engine._cupFaelltAus = () => null; /* Absagen: pokal_ausfall_ui_check */ Engine.fastMode = true; if (!Engine.amateurpokal) Engine.playNextMatchday(); const T = Engine.amateurpokal.rounds[ri].matchday;
         while (Engine.currentMatchday < T - 1) Engine.playNextMatchday(); Engine.fastMode = false; Engine.sortTables(); Engine.saveGame();
         const c = App.actionCfg || App._loadActionCfg(); c.on = true; c.depth = depth; c.ama = true; c.leagues = {}; c.pokal = false; App._saveActionCfg(); App.amateurTab = -1; App.showAmateurpokal(); App.updateStatus(); }, [ri, depth]);
     const zeilen = () => page.evaluate(() => { const z = [...document.querySelectorAll('#content .pokal-matches .pm-score')].map(e => e.innerText).filter(Boolean); return { alle: z.length, da: z.filter(x => /\d/.test(x)).length }; });

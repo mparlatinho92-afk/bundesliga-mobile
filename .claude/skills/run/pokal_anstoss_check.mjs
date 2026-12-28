@@ -42,6 +42,7 @@ for (const [geraet, opt] of [['desktop', { viewport: { width: 1400, height: 900 
         page.on('dialog', d => d.accept());
         await page.goto(`http://localhost:${PORT}/template.html`);
         await page.waitForFunction(() => typeof Engine !== 'undefined' && Engine.teams && Object.keys(Engine.teams).length > 100, null, { timeout: 60000 });
+    await page.evaluate(() => { Engine._cupFaelltAus = () => null; });   // Absagen prüft pokal_ausfall_ui_check.mjs, hier zählt jede Partie am Rundentermin
         await page.evaluate(d => { App.actionCfg = { on: true, leagues: { '1': true }, pokal: true, depth: d }; App._saveActionCfg(); App.updateStatus(); }, depth);
         // bis direkt vor die 1. Pokalrunde normal weiterklicken (Action aus), dann Action an
         const ziel = await page.evaluate(() => { if (!Engine.pokal) Engine.initPokal(); return Engine.pokal.rounds[0].matchday; });
