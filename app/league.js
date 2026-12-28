@@ -189,6 +189,10 @@ loadLeague: function(lid) {
     const displayMd = this.matchdayViewIdx !== null
         ? (mdHist[this.matchdayViewIdx]?.md ?? '?')
         : Engine.currentMatchday;
+    // Spielausfälle (Nutzer 27.12.2026: „dezent mit Hinweis“): Spieltagsnummer ohne die Nachholspiele, Absagen als graue Zeilen an ihrer Uhrzeit
+    const regErg = dayResults.find(r => !r.nh), nurNach = dayResults.length > 0 && !regErg;
+    const mdErg = ((regErg || dayResults[0]) || {}).md;
+    const ausfall = (this.viewHistoryOffset === null && !this.tsView && typeof displayMd === 'number') ? this._ausfallZeilen(lid, displayMd) : [];
     let html = this._renderLeaguePyramidNav(lid);
     // Action-Modus (laufende Live-Ansicht): aktueller Tag + "spielfrei"-Hinweis für nicht gewählte Ligen
     const actDay = (Engine.actionState && this.viewHistoryOffset === null && this.matchdayViewIdx === null && this.actionActive()) ? this._actionDayLabel() : null;
@@ -223,7 +227,7 @@ loadLeague: function(lid) {
         const rc = this.resultsCollapsed;
         feed += `<div style="background:var(--panel-2);border-bottom:1px solid var(--border);font-size:13px;">
             <div onclick="App._toggleResults()" style="padding:6px 15px 6px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
-                <span style="opacity:0.5;">Spieltag ${(dayResults[0] && dayResults[0].md) || displayMd}${actDay ? ` · ${actDay}` : ''}</span>
+                <span style="opacity:0.5;">${nurNach ? 'Nachholspiele' : `Spieltag ${mdErg || displayMd}`}${actDay ? ` · ${actDay}` : ''}</span>
                 <span style="font-size:10px;color:var(--muted);">${rc ? '▾ einblenden' : '▴'}</span>
             </div>
             ${!rc ? `<div class="reslist" style="padding:4px 12px 8px;">
@@ -232,7 +236,7 @@ loadLeague: function(lid) {
                     const wp = nm => { const t = byName[nm], th = t && (t.thumb || GAME_DATA.teams[t.id]?.thumb); return th ? `<img src="${th}" class="res-wp" loading="lazy">` : '<span class="res-wp"></span>'; };
                     // Spiel des Tages: nur EINE Schlagzeile – außer am Ende des Live-Action-Modus (_reportShowAll) alle
                     // Spieltagsnummer der Liga (md nur mit Saisonkalender im Ergebnis): Spieltag 1 = Tabelle vor dem Spiel leer
-                    const mdNr = (dayResults[0] && dayResults[0].md) || displayMd;
+                    const mdNr = mdErg || displayMd;
                     const feat = this._spielDesTages(dayResults, byName, lid, mdNr);
                     const showAll = this._reportShowAll && this.matchdayViewIdx === null && this.viewHistoryOffset === null;
                     // Blöcke je Tag/Uhrzeit nur, wenn JEDE Partie zur Paarung im Spielplan dieses Termins passt (laufende Saison,
@@ -252,15 +256,16 @@ loadLeague: function(lid) {
                                 <b class="res-sc">${r.score1}:${r.score2}</b>
                                 <span class="res-a">${wp(r.away)}${nameSpan(byName[r.away]?.id, r.away, `color:${aw?'var(--c-win)':hw?'var(--c-fix-down)':'var(--text)'}`)}</span>
                             </div>
+                            ${r.nh && r.md ? `<div class="res-nh">Nachholspiel vom ${r.md}. Spieltag</div>` : ''}
                             ${hl ? `<div class="res-line${isFeat ? ' res-line-feat' : ''}">${hl}</div>` : ''}
                             ${isFeat ? this._pressVoices(r, byName).map(q => `<div class="res-press">💬 <b>Trainer von ${q.speaker}</b>: „${q.text}“</div>`).join('') : ''}
                         </div>`;
                     });
-                    return mitZeit ? this._ligaZeitBloecke(dayResults.map((r, i) => ({ zt: ztOf(r), html: zeilen[i] }))) : zeilen.join('');
+                    return mitZeit && ausfall.every(e => e.zt) ? this._ligaZeitBloecke(dayResults.map((r, i) => ({ zt: ztOf(r), html: zeilen[i] })).concat(ausfall)) : zeilen.concat(ausfall.map(e => e.html)).join('');
                 })()}
             </div>` : ''}
-            ${!rc ? this._sonderMeldZeilen(lid, (dayResults[0] && dayResults[0].md) || displayMd) : ''}
-            ${!rc && dayResults[0] && dayResults[0].md ? this._festZeilen(lid, dayResults[0].md) : ''}
+            ${!rc ? this._sonderMeldZeilen(lid, mdErg || displayMd, displayMd) : ''}
+            ${!rc && mdErg ? this._festZeilen(lid, this.viewHistoryOffset === null && Engine._kalAktiv() ? Engine._standMd(lid, displayMd) : mdErg) : ''}
             ${!rc && this.matchdayViewIdx === null && this.viewHistoryOffset === null ? (() => {
                 // Paket 6: Serien-Zeilen (Lauf/Krise) unter den Ergebnissen – nur Live-Ansicht
                 const sl = this._streakLines(lid, teams);
@@ -268,6 +273,10 @@ loadLeague: function(lid) {
             })() : ''}
         </div>`;
     }
+    else if (ausfall.length) feed += `<div style="background:var(--panel-2);border-bottom:1px solid var(--border);font-size:13px;">
+            <div style="padding:6px 15px;"><span style="opacity:0.5;">Spieltag ${ausfall[0].md}</span></div>
+            <div class="reslist" style="padding:4px 12px 8px;">${ausfall.every(e => e.zt) ? this._ligaZeitBloecke(ausfall) : ausfall.map(e => e.html).join('')}</div>
+        </div>`;   // ganzer Spieltag abgesagt
     // Vorschau: noch nicht gespielte Spiele (max. ein Spieltag) – Action-Rest oder kompletter kommender Spieltag
     feed += this._releFeed(lid);   // Relegation (Hin-/Rückspiel) – nur in den beteiligten Ligen, mit genauer Paarung
     const up = this._upcomingFixtures(lid);
@@ -289,6 +298,7 @@ loadLeague: function(lid) {
                     <b class="res-sc">–:–</b>
                     <span class="res-a">${pwp(m.aId)}${nameSpan(m.aId, pnm(m.aId))}</span>
                 </div>
+                ${m.nh ? `<div class="res-nh">Nachholspiel vom ${m.md}. Spieltag</div>` : ''}
                 ${note ? `<div class="res-line res-line-feat">${note}</div>` : ''}
             </div>`;
         }).join('');
@@ -302,7 +312,7 @@ loadLeague: function(lid) {
                 `<div class="reslist" style="padding:2px 12px 6px;">${inhalt}</div>`;
         }).join('');
         feed += `<div style="background:var(--panel-2);border-bottom:1px solid var(--border);font-size:13px;">
-            <div style="padding:6px 15px 2px;opacity:0.5;">Vorschau · Spieltag ${up.md}${up.datum ? ` · ${this._terminText(up.datum)}` : ''}</div>${body}</div>`;
+            <div style="padding:6px 15px 2px;opacity:0.5;">Vorschau · ${up.nurNach ? 'Nachholspiele' : `Spieltag ${up.md}`}${up.datum ? ` · ${this._terminText(up.datum)}` : ''}</div>${body}</div>`;
     }
     if (feed) {
         const fh = parseInt(localStorage.getItem('ba_mdfeed_h') || '', 10) || 0; // 0 = unbegrenzt (kein Scroll)
@@ -654,13 +664,15 @@ _hideInfoTip: function() {
 // {id: [{md, gf, ga, s1, s2, h, a}]} oder null (keine Sim-Saison / Testspiele).
 // Laufende Saison: seasonResults (alle Ebenen, auch im fastMode vollständig). Der Spieltag steht dort nicht
 // drin – er kommt aus dem Spielplan: das k-te Ergebnis eines Vereins ist sein k-tes Spiel laut Engine.schedule
-// (Freilose fehlen dort wie hier). Vergangene Sim-Saison: matchdayHistory des Snapshots (im fastMode nur Ebene 1–4).
+// (Freilose fehlen dort wie hier). st = Liga-Spieltag am Tag des Spiels (Nachholspiel: später als sein eigener Spieltag md) – Verlauf. Vergangene Sim-Saison: matchdayHistory des Snapshots (im fastMode nur Ebene 1–4).
 _formSpiele: function(lid, teams, mdHist, displayMd, laufend) {   // laufend: immer laufende Saison, ganz (Steckbrief)
     if (!laufend && (this.tsView || this.viewArchivedSeason)) return null;
     const out = {}, kurz = {}, byName = {};
     teams.forEach(t => { out[t.id] = []; kurz[t.id] = this._teamShort(t.id, t.name); byName[t.name] = t.id; });
+    let st = 0;
     const add = (hId, aId, s1, s2, md) => {
-        const g = { md, s1, s2, h: kurz[hId] || '?', a: kurz[aId] || '?' };
+        if (md > st) st = md;
+        const g = { md, st: md == null ? null : st, s1, s2, h: kurz[hId] || '?', a: kurz[aId] || '?' };
         if (out[hId]) out[hId].push({ ...g, gf: s1, ga: s2 });
         if (out[aId]) out[aId].push({ ...g, gf: s2, ga: s1 });
     };
@@ -704,7 +716,7 @@ _fieberToggle: function(lid, id) {
 // Rang je Spieltag {rang: {id: [platz je md]}, maxMd, total} – total = Liga-Spieltage der ganzen Saison laut Spielplan
 // (laufende Saison), sonst die gespielten. Eine Runde = n−1 Spieltage (ungerade Liga: n, ein Freilos je Spieltag).
 _fieberRaenge: function(lid, teams, formSp, laufend) {
-    const mdOf = (g, i) => (g.md != null ? g.md : i + 1);
+    const mdOf = (g, i) => (g.st != null ? g.st : g.md != null ? g.md : i + 1);
     let maxMd = 0;
     teams.forEach(t => (formSp[t.id] || []).forEach((g, i) => { if (mdOf(g, i) > maxMd) maxMd = mdOf(g, i); }));
     const rang = {};
@@ -918,10 +930,19 @@ _nextStepKern: function() {
 // Ergebnisse werden aus der Tabelle herausgerechnet; Gleichstand (Pkt, Diff, Tore) = gleicher Platz wie in der Tabelle.
 _platzVorher: function(lid, teams) {
     const R = Engine.seasonResults || [], letzte = [], gesehen = new Set();
+    // Mit Spielausfällen zählt der letzte Termin der Liga (Spieltag oder Nachholspiele): nur seine Paarungen herausrechnen
+    let nur = null;
+    if (Engine._kalAktiv() && Engine.kalender.ausfall) {
+        const letztes = R.slice().reverse().find(r => r.lid === lid);
+        for (let t = Engine.currentMatchday; letztes && t > 0 && !nur; t--) {
+            const p = new Set((Engine.schedule[t] || []).filter(m => m.lid === lid).map(m => m.hId + '|' + m.aId));
+            if (p.has(letztes.hId + '|' + letztes.aId)) nur = p;
+        }
+    }
     for (let i = R.length - 1; i >= 0; i--) {
         const r = R[i];
         if (r.lid !== lid) continue;
-        if (gesehen.has(r.hId) || gesehen.has(r.aId)) break;
+        if (gesehen.has(r.hId) || gesehen.has(r.aId) || (nur && !nur.has(r.hId + '|' + r.aId))) break;
         gesehen.add(r.hId); gesehen.add(r.aId); letzte.push(r);
     }
     if (!letzte.length) return null;
@@ -963,6 +984,21 @@ _ligaZeitBloecke: function(eintraege) {
     return out;
 },
 
+// Abgesagte/verlegte Partien einer Liga an Termin t als Ergebniszeilen („abges.“/„verl.“ statt Ergebnis, darunter Grund und neuer Termin;
+// Nutzer 28.12.2026: in die Liste integriert) → [{zt, md, html}] für _ligaZeitBloecke; Partien zurückgezogener Vereine entfallen
+_ausfallZeilen: function(lid, t) {
+    const v = id => Engine.teams[id] || GAME_DATA.teams[id] || {}, zeit = Engine.ligaAnstoss(t, lid) || {};
+    const nm = id => `<span onclick="event.stopPropagation();App.showSteckbrief('${id}')" style="cursor:pointer">${v(id).name || id}</span>`;
+    const wp = id => { const th = v(id).thumb || (GAME_DATA.teams[id] || {}).thumb; return th ? `<img src="${th}" class="res-wp" loading="lazy">` : '<span class="res-wp"></span>'; };
+    return Engine.ligaAusfaelle(lid, t).filter(x => !v(x.hId).zg && !v(x.aId).zg).map(x => {
+        const wetter = x.g === 'wetter', z = zeit[x.hId];
+        return { md: x.md, zt: z && z.aId === x.aId ? z : null, html: `<div class="res-item res-ausfall">
+            <div class="res-row"><span class="res-h">${nm(x.hId)}${wp(x.hId)}</span><b class="res-sc">${wetter ? 'abges.' : 'verl.'}</b><span class="res-a">${wp(x.aId)}${nm(x.aId)}</span></div>
+            <div class="res-nh">${wetter ? '☔ Platz unbespielbar' : '🗓 Spiel verlegt'} · neu: ${this._terminText(Engine.terminDatum(x.n))}</div>
+        </div>` };
+    });
+},
+
 _upcomingFixtures: function(lid) {
     if (this.viewHistoryOffset !== null || this.matchdayViewIdx !== null || this.tsView) return null;
     const st = Engine.actionState;
@@ -977,16 +1013,18 @@ _upcomingFixtures: function(lid) {
         }
         const restM = (st.rest || []).filter(m => m.lid === lid);
         if (restM.length) groups.push({ day: null, matches: restM });
-        return groups.length ? { md: groups[0].matches[0].md || st.md, groups } : null;
+        const reg = [].concat(...groups.map(g => g.matches)).find(m => !m.nh);
+        return groups.length ? { md: (reg || groups[0].matches[0]).md || st.md, nurNach: !reg, groups } : null;
     }
     // Kalender: nächster Termin DIESER Liga (sie pausiert evtl. am nächsten Termin), Liga-Spieltag aus m.md
     const kal = Engine._kalAktiv();
     const next = kal ? Engine.ligaNaechsterTermin(lid) : Engine.currentMatchday + 1;
     if (!next || next > Engine.totalMatchdays) return null;
     if (!Engine.schedule[next]) Engine.generateSchedule();
-    const ms = (Engine.schedule[next] || []).filter(m => m.lid === lid);
+    // Partien, die an diesem Termin ausfallen werden, stehen noch normal in der Vorschau – abgesagt wird erst am Spieltag
+    const ms = (Engine.schedule[next] || []).filter(m => m.lid === lid).concat(Engine.ligaAusfaelle(lid, next)), reg = ms.find(m => !m.nh);
     // zeiten: Anstoß je Heimverein (Engine.ligaAnstoss) → Blöcke je Tag und Uhrzeit wie beim Pokal
-    return ms.length ? { md: ms[0].md || next, datum: kal ? Engine.terminDatum(next) : null, zeiten: Engine.ligaAnstoss(next, lid), groups: [{ day: null, matches: ms }] } : null;
+    return ms.length ? { md: (reg || ms[0]).md || next, nurNach: !reg, datum: kal ? Engine.terminDatum(next) : null, zeiten: Engine.ligaAnstoss(next, lid), groups: [{ day: null, matches: ms }] } : null;
 },
 
 // Spiel-Feed (#md-feed) höhenverstellbar: Mittelding zwischen eingeklappt und alles sichtbar.
@@ -3124,10 +3162,10 @@ _zaHtml: function(id, lid) {
     return ` <span class="zg" title="${this._attr(txt + ' (' + m.md + '. Spieltag)')}">ZA</span><span class="strf-txt">${txt}</span>`;
 },
 // Meldezeilen unter den Ergebnissen eines Spieltags: was an genau diesem Liga-Spieltag feststand (Rückzug, Zwangsabstieg)
-_sonderMeldZeilen: function(lid, md) {
+_sonderMeldZeilen: function(lid, md, t) {   // t = Termin der Ansicht (mit Kalender genauer als die Spieltagsnummer)
     if (this.viewHistoryOffset !== null || typeof Engine.sonderMeldungen !== 'function') return '';
     const nm = id => (Engine.teams[id] || GAME_DATA.teams[id] || {}).name || id;
-    const z = Engine.sonderMeldungen(lid).filter(m => m.md === md).map(m => {
+    const z = Engine.sonderMeldungen(lid).filter(m => m.t != null && t != null ? m.t === t : m.md === md).map(m => {
         const n = `<b onclick="event.stopPropagation();App.showSteckbrief('${m.id}')" style="cursor:pointer">${nm(m.id)}</b>`;
         const txt = m.art === 'zg' ? `${n} zieht seine Mannschaft zurück – ${(this._ZG_TEXT[m.v] || 'zurückgezogen').replace(/^zurückgezogen – /, '')}`
             : m.art === 'insolvenz' ? `${n}: Insolvenzverfahren eröffnet – der Verein steht als Zwangsabsteiger fest und spielt die Saison zu Ende`
@@ -3151,7 +3189,7 @@ _festBisMd: function(lid) {
     if (this.matchdayViewIdx === null) return null;
     const h = Engine.matchdayHistory[this.matchdayViewIdx], K = Engine.kalender;
     if (!h || h.md == null || !K || !K.liga || !K.liga[lid]) return null;
-    return K.liga[lid].filter(x => x <= h.md).length;
+    return Engine._standMd(lid, h.md);
 },
 _festHtml: function(art, praefix) {
     const f = this._FEST[art];
@@ -3186,7 +3224,7 @@ showEinstellungen: function() {
 _festZeilen: function(lid, md) {
     if (this.viewHistoryOffset !== null || typeof Engine.stehtFest !== 'function' || !md) return '';
     if (!this.zonesCache) this.zonesCache = Engine.calcZones();
-    const jetzt = Engine.stehtFest(lid, md, this.zonesCache), vor = md > 1 ? Engine.stehtFest(lid, md - 1, this.zonesCache) : {};
+    const jetzt = Engine.stehtFest(lid, md, this.zonesCache), vor = md > 1 ? Engine.stehtFest(lid, md - 0.0005, this.zonesCache) : {};   // Stand unmittelbar davor (auch nach Nachholspielen)
     const nm = id => `<b onclick="event.stopPropagation();App.showSteckbrief('${id}')" style="cursor:pointer">${(Engine.teams[id] || GAME_DATA.teams[id] || {}).name || id}</b>`;
     const satz = { meister: n => `${n} ist Meister`, auf: n => `${n} steht als Aufsteiger fest`, cl: n => `${n} spielt sicher Champions League`, el: n => `${n} hat mindestens die Europa League sicher`, ecl: n => `${n} hat mindestens die Conference League sicher`,
         meister_auf: n => `${n} ist Meister und steigt auf`, meister_rele: n => `${n} ist Meister und spielt um den Aufstieg`, meister_nein: n => `${n} ist Meister – ohne Aufstieg`,

@@ -71,9 +71,10 @@ Object.assign(App, {
         } else {
             const a = K.slots[t - 1];
             haupt = `${this._kalWt(a)} ${this._kalKurz(a)}`;
-            if (L && !L.includes(t)) {
+            if (L && !L.includes(t) && Engine.ligaNachTermine(lid, t).includes(t)) neben = 'Nachholspiele';
+            else if (L && !L.includes(t)) {
                 aus = true;
-                const nx = L.find(x => x > t);
+                const nx = Engine.ligaNaechsterTermin(lid, t);
                 neben = this._kalGrund(lid, t) + (nx ? ` · weiter ${this._kalWt(K.slots[nx - 1])} ${this._kalKurz(K.slots[nx - 1])}` : '');
             } else if (this._kalD(a).getDay() === 3) neben = 'englische Woche';
         }
@@ -166,13 +167,14 @@ Object.assign(App, {
             .replace(/<td class="kal-gap"><\/td>/g, '<th class="kal-gap" title="Winterpause"></th>');
         // Liga-Zeile: Zahl = Liga-Spieltag, gespielt / naechster / geplant
         const ligaZeile = (lid, cls) => {
-            const L = K.liga[lid] || [], nx = L.find(x => x > cur), ko = this._kalKo(lid);
+            const L = K.liga[lid] || [], nx = L.find(x => x > cur), ko = this._kalKo(lid), nh = new Set(Engine.ligaNachTermine(lid));   // N = Nachholspiele, soweit schon angesetzt
             const z = zellen(t => {
                 const k = L.indexOf(t) + 1;
                 let c = 'kal-c' + colCls(t);
                 if (k) c += t <= cur ? ' kal-gesp' : t === nx ? ' kal-next' : ' kal-plan';
                 else if (ko[t]) c += ' kal-cup' + (t <= cur ? ' kal-gesp' : '');
-                return `<td class="${c}" data-t="${t}"${!k && ko[t] ? ` title="${ko[t].txt}"` : ''}><span>${k || (ko[t] ? ko[t].z : '')}</span></td>`;
+                else if (nh.has(t)) c += ' kal-nh' + (t <= cur ? ' kal-gesp' : ' kal-plan');
+                return `<td class="${c}" data-t="${t}"${!k && ko[t] ? ` title="${ko[t].txt}"` : !k && nh.has(t) ? ' title="Nachholspiele"' : ''}><span>${k || (ko[t] ? ko[t].z : nh.has(t) ? 'N' : '')}</span></td>`;
             });
             return `<tr class="${cls}${lid === sel ? ' kal-sel' : ''}" data-l="${lid}"><td class="kal-name" title="${this._attr(this._leagueName(lid))}">${this._leagueName(lid)}</td>${z}</tr>`;
         };
@@ -221,8 +223,8 @@ Object.assign(App, {
         let wann;
         if (t0 === 0) wann = `Saisonstart <small>erster Termin ${this._kalWt(K.slots[0])} ${this._kalKurz(K.slots[0])}</small>`;
         else {
-            const a = K.slots[t0 - 1], L = K.liga[sel], k = L ? L.indexOf(t0) + 1 : 0, nx = L && L.find(x => x > t0);
-            wann = `${this._kalWt(a)} ${this._kalKurz(a)} <small>${L ? `${this._leagueName(sel)}: ${k ? k + '. Spieltag' : this._kalGrund(sel, t0) + (nx ? ` · weiter ${this._kalWt(K.slots[nx - 1])} ${this._kalKurz(K.slots[nx - 1])}` : '')}` : `Termin ${t0} von ${S}`}</small>`;
+            const a = K.slots[t0 - 1], L = K.liga[sel], k = L ? L.indexOf(t0) + 1 : 0, nx = L && Engine.ligaNaechsterTermin(sel, t0);
+            wann = `${this._kalWt(a)} ${this._kalKurz(a)} <small>${L ? `${this._leagueName(sel)}: ${k ? k + '. Spieltag' : Engine.ligaNachTermine(sel, t0).includes(t0) ? 'Nachholspiele' : this._kalGrund(sel, t0) + (nx ? ` · weiter ${this._kalWt(K.slots[nx - 1])} ${this._kalKurz(K.slots[nx - 1])}` : '')}` : `Termin ${t0} von ${S}`}</small>`;
         }
         p.innerHTML = `<div class="kal-hd"><span class="kal-wann">${wann}</span><span class="kal-titel">Kalender ${Engine.getFormattedSeason()}</span><button class="kal-x" onclick="App.kalToggle(event)" title="Schließen">✕</button></div>
             <div class="kal-box" id="kal-box"><table class="kal"><thead><tr class="kal-m"><th class="kal-name"></th>${mh.map(([m, n]) => `<th colspan="${n}">${m}</th>`).join('')}</tr><tr class="kal-d"><th class="kal-name"></th>${tage}</tr></thead><tbody>${body}</tbody></table></div>
@@ -256,8 +258,8 @@ Object.assign(App, {
         const a = K.slots[t - 1], wann = `${this._kalWt(a)} ${this._kalKurz(a)}${this._kalD(a).getDay() === 3 ? ' (englische Woche)' : ''}`;
         const idx = Engine.matchdayHistory.findIndex(x => x && x.k && x.md === t);
         if (tr.dataset.l) {
-            const lid = tr.dataset.l, k = (K.liga[lid] || []).indexOf(t) + 1;
-            if (k && t <= Engine.currentMatchday && idx >= 0) {
+            const lid = tr.dataset.l, k = (K.liga[lid] || []).indexOf(t) + 1, nh = !k && Engine.ligaNachTermine(lid).includes(t);
+            if ((k || nh) && t <= Engine.currentMatchday && idx >= 0) {
                 this.tsView = null; this.zonesCache = null;
                 if (this.activeLeague !== lid) this.loadLeague(lid);
                 this._selectMatchday(idx);
@@ -270,7 +272,7 @@ Object.assign(App, {
                 const i2 = document.getElementById('kal-info'); if (i2) i2.innerHTML = `<b>${this._leagueName(lid)}</b> · ${ko.txt} · ${wann}`;
                 return;
             }
-            if (info) info.innerHTML = `<b>${this._leagueName(lid)}</b> · ${k ? `${k}. Spieltag · ${wann} · ${t <= Engine.currentMatchday ? 'gespielt' : 'geplant'}` : `${wann} · ${this._kalGrund(lid, t)}`}`;
+            if (info) info.innerHTML = `<b>${this._leagueName(lid)}</b> · ${k || nh ? `${k ? k + '. Spieltag' : 'Nachholspiele'} · ${wann} · ${t <= Engine.currentMatchday ? 'gespielt' : 'geplant'}` : `${wann} · ${this._kalGrund(lid, t)}`}`;
             return;
         }
         if (tr.dataset.c === 'rele' && (K.sonder || []).includes(t)) {

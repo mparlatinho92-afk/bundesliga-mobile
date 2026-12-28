@@ -203,7 +203,7 @@ const App = {
             const archSpan = (archMd != null && !archKal) ? this._matchdaySpan(archMd, this.activeLeague, this.viewHistoryOffset) : '';
             const mdPart = this.tsView
                 ? ` | <span ${mS}>⚽ Testspiele ${this.tsView === 'pre' ? 'Sommer' : 'Winter'}</span>`
-                : archKal ? ` | <span ${mS}>${archKal.md != null ? `${archKal.md}. ST · ` : ''}${this._terminText(archKal.datum)}</span>`
+                : archKal ? ` | <span ${mS}>${archKal.md != null ? `${archKal.md}. ST · ` : archKal.nh ? 'Nachholspiele · ' : ''}${this._terminText(archKal.datum)}</span>`
                 : (archMd != null ? ` | <span ${mS}>${archMd}. ST${archSpan ? ` · ${archSpan}` : ''}</span>` : (archMdHist.length ? ` | <span ${mS}>Tag ?/${archMdHist.length}</span>` : ''));
             if (el) el.innerHTML = `<span ${sS}>${label}</span>${mdPart} <span style="opacity:0.45;font-size:0.88em;">(Archiv)</span>`;
             const playBtn = document.getElementById('btn-play');
@@ -750,7 +750,7 @@ const App = {
         // Kalender: nur die Termine, an denen die Liga spielt – außer es ist keiner erkennbar
         // (Archiv im fastMode kennt Ebene 5–8 nicht), dann alle mit Datum
         const kals = toks.map(t => t.md != null && hist[t.md] ? this._kalInfo(this.activeLeague, hist[t.md]) : null);
-        const nurSpiel = Engine.leagues[this.activeLeague] && kals.some(k => k && k.spielt);
+        const nurSpiel = Engine.leagues[this.activeLeague] && kals.some(k => k && (k.spielt || k.nh));
         // Neueste zuerst (Aktuell oben → Testspiele Sommer unten)
         const html = toks.map((t, i) => {
             const active = i === curIdx ? ' picker-active' : '';
@@ -759,8 +759,8 @@ const App = {
             if (t.ts === 'pre')    return `<div class="dots-item${active}" onclick="App._selectTsView('pre')">⚽ Testspiele (Sommer)</div>`;
             const k = kals[i];
             if (k) {
-                if (nurSpiel && !k.spielt && !active) return '';
-                return `<div class="dots-item${active}" onclick="App._selectMatchday(${t.md})">${k.spielt ? `Spieltag ${k.md} · ` : ''}${this._terminText(k.datum)}${k.spielt || !nurSpiel ? '' : ' · spielfrei'}</div>`;
+                if (nurSpiel && !k.spielt && !k.nh && !active) return '';
+                return `<div class="dots-item${active}" onclick="App._selectMatchday(${t.md})">${k.spielt ? `Spieltag ${k.md} · ` : k.nh ? 'Nachholspiele · ' : ''}${this._terminText(k.datum)}${k.spielt || k.nh || !nurSpiel ? '' : ' · spielfrei'}</div>`;
             }
             const md = hist[t.md]?.md ?? (t.md + 1);
             const sp = this._matchdaySpan(md, this.activeLeague, pkOff);
@@ -788,10 +788,10 @@ const App = {
         const datum = e ? new Date(e.a + 'T12:00:00') : Engine.terminDatum(t);
         if (live && Engine.kalender.liga[lid]) {
             const md = Engine.ligaMd(lid, t);
-            return { t, md, spielt: md > 0 && Engine.ligaTermin(lid, md) === t, n: Engine.kalender.liga[lid].length, datum };
+            return { t, md, spielt: md > 0 && Engine.ligaTermin(lid, md) === t, nh: Engine.ligaNachTermine(lid, t).includes(t), n: Engine.kalender.liga[lid].length, datum };
         }
-        const r = e && (e.results || []).find(x => x.leagueId === lid && x.md);
-        return { t, md: r ? r.md : null, spielt: !!r, n: null, datum };
+        const rs = e ? (e.results || []).filter(x => x.leagueId === lid && x.md) : [], r = rs.find(x => !x.nh);
+        return { t, md: r ? r.md : null, spielt: !!r, nh: rs.some(x => x.nh), n: null, datum };
     },
     // Termin-Datum: Mittwoch "Mi 24.09.", sonst Wochenende als "Fr.–So."-Spanne um den Samstag
     _terminText: function(d) {
@@ -804,12 +804,14 @@ const App = {
         if (kurz) {
             if (!Engine.leagues[lid] || !Engine.kalender.liga[lid]) return k.t ? `Termin ${k.t}` : 'Start';
             if (k.spielt) return `${k.md}. ST`;
+            if (k.nh) return `${k.md}. ST · Nachholspiele`;
             return k.md ? `<span style="opacity:0.55" title="Spieltag ${k.md} gespielt, heute spielfrei">${k.md}. ST</span>` : 'Start';
         }
         const dt = this._terminText(k.datum);
         if (!Engine.leagues[lid]) return dt || 'Start';   // Pokal-Ansicht u. Ä.: nur das Datum
         if (k.spielt) return `${k.md}. ST · ${dt}`;
         if (!k.datum) { const t1 = Engine.ligaTermin(lid, 1); return t1 ? `Start · ${this._terminText(Engine.terminDatum(t1))}` : 'Start'; }
+        if (k.nh) return `Nachholspiele · ${dt}`;
         if (k.n && k.md >= k.n) return `${k.md}. ST · Saisonende`;
         return `${dt} · spielfrei`;
     },

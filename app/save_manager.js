@@ -419,7 +419,13 @@ Object.assign(App, {
         // Nur wenn der letzte Verlaufseintrag zu DIESEM Termin gehört: ein Termin ohne Ligaspiele (Pokal, Relegation) hat keinen –
         // sonst löschte „rückgängig“ die Ergebnisse des Spieltags davor (Befund 15.11.2026)
         const dieser = lastMd && lastMd.md === Engine.currentMatchday;
-        const removeCount = dieser ? lastMd.results.length : 0;
+        // Der gespeicherte Verlauf kennt nach dem Neuladen nur Ebene 1–4 (Befund 27.12.2026: 73 von 493 Ergebnissen entfernt, der Rest zählte
+        // doppelt). Maßgeblich ist deshalb der Spielplan: vom Ende her alle Ergebnisse, deren Paarung an diesem Termin angesetzt war.
+        let removeCount = dieser ? lastMd.results.length : 0;
+        const plan = new Set((Engine.schedule[Engine.currentMatchday] || []).map(m => m.lid + '|' + m.hId + '|' + m.aId)), R = Engine.seasonResults;
+        let ausPlan = 0;
+        while (ausPlan < R.length) { const r = R[R.length - 1 - ausPlan]; if (!plan.delete(r.lid + '|' + r.hId + '|' + r.aId)) break; ausPlan++; }
+        removeCount = Math.max(removeCount, ausPlan);
         // Letzten Spieltag aus seasonResults + matchdayHistory entfernen
         Engine.seasonResults = Engine.seasonResults.slice(0, Engine.seasonResults.length - removeCount);
         if (dieser) Engine.matchdayHistory.pop();

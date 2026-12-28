@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.253, Prüfdatum **2026-12-27** (vorher 2026-12-27 @ v0.8.252).
+**Abgeglichen gegen:** v0.8.253.1, Prüfdatum **2026-12-27** (vorher 2026-12-27 @ v0.8.253).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -109,6 +109,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Liganamen in der Saisonhistorie am Handy abgeschnitten (Nutzer 27.12.2026) | v0.8.253.1, 27.12.2026: Kurznamen nach Platz wie im Seitenkopf, Staffeln derselben Liga gemeinsam, Platzspalte nur so breit wie nötig; 0 von rund 4.150 Zeilen abgeschnitten bei 412 und 360 px; sb_liganame_check.mjs |
 | Reservemannschaften sollen nicht zu weit abdriften - in echt haben sie ja ein höheres Budget. Analysiere die Daten | v0.8.253, 27.12.2026: Rückhalt für Zweite und Dritte nach echten Daten, Abstieg der Profi-Zweiten aus der Regionalliga 3–5 % je Saison (echt 4,7 %); aktuelle Stärke in der Tabelle; die Erste steht nie unter der Zweiten, Platztausch in Liga und Saisonhistorie vermerkt; reserve_rueckhalt_check.cjs, platztausch_check.mjs |
 | Anregungen aus diesem Fremd-Projekt: Schwerpunkt: Speicherplatz https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e | v0.8.252, 27.12.2026: Chat gelesen (Rennspiel in 603 KB ohne eingebettete Bilder). Übertragen: alle Wappen verlustfrei als WebP, Download 33,9 → 13,6 MB; Liga- und Verbandswappen eingebettet, damit auch offline da. tools/wappen_webp.py |
 | Stärkeverlauf eines Vereins einsehbar | v0.8.251, 27.12.2026: Abschnitt im Steckbrief mit Linie, Ligaschnitt, Höchst- und Tiefstwert. Werte werden erst ab dieser Version je Saison gespeichert, frühere Saisons bleiben leer statt geschätzt; staerkeverlauf_check.mjs |

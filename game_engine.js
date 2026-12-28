@@ -320,7 +320,7 @@ const Engine = {
 
     resetSeason: function() {
         this.currentMatchday = 0;
-        this.kalV = 2;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026)
+        this.kalV = 3;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026), 3 = mit Spielausfällen (27.12.2026)
         this.relegation = null;
         this._assignStartRanks(); // Saisonstart-Reihenfolge nach Vorsaison (Aufsteiger ans Ende)
         this.relegationResults = [];
@@ -1764,6 +1764,8 @@ const Engine = {
         Object.values(plaene).forEach(pl => pl.forEach(a => alle.add(a)));
         const rele = this.kalV >= 2 ? this._releTermine(plaene) : [];
         rele.forEach(r => r.d.forEach(a => alle.add(a)));
+        // Spielausfälle: im Frühjahr jeden Mittwoch einen Termin anbieten – dort werden in echt die Winterabsagen nachgeholt
+        if (this.kalV >= 3) for (let d = this._kAb(y + 1, 3, 8, 3); d <= this._kd(y + 1, 5, 15); d = this._kPlus(d, 7)) alle.add(this._kIso(d));
         // Sonder-Relegation: Halbfinale und Finale an den zwei Samstagen nach allem anderen. Immer die letzten beiden Termine – deshalb
         // verschiebt sich in einer laufenden Saison (Altstand) kein früherer Termin.
         const letzter = [...alle].sort().pop();
@@ -1781,6 +1783,129 @@ const Engine = {
         this.kalender = { y, slots, liga, pokal: pokal.map(a => idx[a]), ama: ama.map(a => idx[a]), winter, sonder: sonder.map(a => idx[a]),
             rele: rele.map(r => ({ k: r.k, l: r.l, t: r.d.map(a => idx[a]) })) };
         this.totalMatchdays = slots.length;
+        if (this.kalV >= 3) this._ausfaellePlanen();
+    },
+
+    // ── Spielausfälle und Nachholspiele (Nutzer 27.12.2026, gemessen in docs/SPIELAUSFALL.md, Prüfung tools/spielausfall_check.cjs) ──
+    // Der Spielplan entsteht nach jedem Laden neu aus dem Seed; deshalb wird das Wetter der ganzen Saison hier mitgewürfelt (eigener
+    // Zufall aus demselben Seed) – nichts zu speichern, „rückgängig“ und Neuladen liefern dieselben Absagen. Die Oberfläche zeigt eine
+    // Absage erst, wenn ihr Termin da ist (ligaAusfaelle, ligaNachTermine).
+    // Anteil ausgefallener Spiele in % je Wetterregion: August … Dezember, Januar … Mai (Ebene 5–8, vier echte Saisons; Januar geschätzt)
+    _AUSFALL_PROZENT: {
+        nord:   [4.3, 3.6, 8.2, 17.6, 21.9, 26, 31.0, 12.3, 5.2, 1.1],
+        ost:    [2.9, 3.4, 2.8, 8.0, 19.7, 22, 24.1, 5.8, 3.3, 1.4],
+        west:   [1.7, 1.2, 2.0, 4.4, 10.7, 9, 6.9, 2.9, 1.2, 0.7],
+        hessen: [6.6, 4.5, 5.0, 13.1, 20.0, 25, 30.0, 6.3, 4.5, 0.8],
+        rps:    [2.8, 2.8, 1.8, 5.8, 20.8, 13, 4.5, 2.1, 2.1, 0.8],
+        bawue:  [3.5, 1.3, 1.2, 4.6, 7.5, 12, 16.1, 1.3, 1.8, 1.0],
+        bayern: [4.2, 2.2, 3.2, 13.2, 18.8, 20, 19.8, 5.4, 2.5, 0.3]
+    },
+    // Sockel: bis zu diesem Anteil verlegen sich Vereine ohne Wetter (Spätsommer-Niveau), einzeln und unabhängig
+    _AUSFALL_SOCKEL: { nord: 3.6, ost: 2.9, west: 1.2, hessen: 4.5, rps: 1.8, bawue: 1.2, bayern: 2.2 },
+    // Rasenheizung und Pflicht zum Winterrasen: Ebene 1–3 trifft das Wetter kaum, abgesprochene Verlegungen gibt es dort nicht
+    _AUSFALL_PROFI: { 1: 0.03, 2: 0.03, 3: 0.08 },
+    _wetterRegion: function(t) {
+        const g = GAME_DATA.teams[t.id], R = (g && g.regions) || t.regions || [], hat = x => R.includes(x);
+        return hat('Norddeutscher Fußball-Verband') ? 'nord' : hat('Nordostdeutscher Fußballverband') ? 'ost' : hat('Westdeutscher Fußballverband') ? 'west'
+            : hat('Bayern') ? 'bayern' : hat('Hessen') ? 'hessen' : hat('Baden-Württemberg') ? 'bawue' : 'rps';
+    },
+    // Wetterstärke je Region und Termin (Mittel 1): meist fast nichts, selten eine Welle, die eine ganze Region lahmlegt. Nachbarregionen
+    // hängen zusammen (bundesweiter Anteil), aufeinanderfolgende Termine auch (gefrorener Boden bleibt), manche Winter sind härter.
+    _WETTER: { streu: 1.55, bund: 0.55, dauer: 0.35, winter: 0.35 },
+    _wetterLage: function(rng, termine) {
+        const W = this._WETTER, gauss = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
+        const reg = Object.keys(this._AUSFALL_PROZENT), alt = {}, out = [];
+        const jahr = Math.exp(W.winter * gauss() - W.winter * W.winter / 2);
+        for (let i = 0; i < termine; i++) {
+            const bund = gauss(), o = {};
+            reg.forEach(k => {
+                const neu = Math.sqrt(W.bund) * bund + Math.sqrt(1 - W.bund) * gauss();
+                const z = alt[k] == null ? neu : W.dauer * alt[k] + Math.sqrt(1 - W.dauer * W.dauer) * neu;
+                alt[k] = z;
+                o[k] = jahr * Math.exp(W.streu * z - W.streu * W.streu / 2);
+            });
+            out.push(o);
+        }
+        return out;
+    },
+    // Mehr als 97 % eines Termins fallen nie aus; diese Kappung starker Wellen senkt den Mittelwert. Der Faktor gleicht das aus, damit der
+    // gemessene Monatsanteil w (0–1) im Schnitt wieder herauskommt (Halbierungssuche über die Verteilung von _wetterLage).
+    _wetterFaktor: function(w) {
+        const C = this._wfCache = this._wfCache || {}, W = this._WETTER, k = w.toFixed(4);
+        if (C[k]) return C[k];
+        const s2 = W.streu * W.streu + W.winter * W.winter, sg = Math.sqrt(s2);
+        const mittel = c => { let a = 0, n = 0; for (let z = -5; z <= 5; z += 0.1) { const g = Math.exp(-z * z / 2); n += g; a += g * Math.min(0.97, w * c * Math.exp(sg * z - s2 / 2)); } return a / n; };
+        let lo = 1, hi = 6;
+        for (let i = 0; i < 25; i++) { const c = (lo + hi) / 2; if (mittel(c) < w) lo = c; else hi = c; }
+        return C[k] = (lo + hi) / 2;
+    },
+    _ausfaellePlanen: function() {
+        const K = this.kalender, S = this.schedule, tage = K.slots.map(a => new Date(a + 'T12:00:00'));
+        const rng = this._mulberry32(((this.seasonSeed >>> 0) ^ 0x5EED0A11) >>> 0), wetter = this._wetterLage(rng, K.slots.length);
+        K.ausfall = {}; K.nach = {}; K.nachLiga = {};
+        const belegt = {}, region = {};
+        K.slots.forEach((_, i) => (S[i + 1] || []).forEach(m => { (belegt[m.hId] = belegt[m.hId] || new Set()).add(i + 1); (belegt[m.aId] = belegt[m.aId] || new Set()).add(i + 1); }));
+        // Nachholtermine: nicht an Relegations- und Sonderterminen, Ebene 1–4 auch nicht an DFB-Pokaltagen (darunter ist fast niemand mehr
+        // dabei), nicht in der Winterpause. An Amateurpokaltagen spielen die Ligen ohnehin.
+        const zu = new Set([].concat(K.sonder, ...K.rele.map(x => x.t))), dfb = new Set(K.pokal);
+        const pause = (t, lv) => { const a = K.slots[t - 1].slice(5); return lv <= 3 ? (a >= '12-22' || a <= '01-10') : (a >= '12-15' || a <= '02-08'); };
+        // Tage bis zum Nachholtermin: gemessene Zehntel (Median 51, Hälfte 25–115)
+        const Q = [7, 11, 20, 28, 39, 51, 75, 103, 126, 150, 200];
+        const frist = () => { const x = rng() * 10, i = Math.floor(x); return Q[i] + (Q[i + 1] - Q[i]) * (x - i); };
+        for (let t = 1; t <= K.slots.length; t++) {
+            const mon = (tage[t - 1].getMonth() + 5) % 12;   // August = 0 … Mai = 9
+            if (mon > 9) continue;                           // Juni/Juli: nur Saisonrand
+            const bleibt = [];
+            (S[t] || []).forEach(m => {
+                const L = K.liga[m.lid], lv = (this.leagues[m.lid] || {}).level || 8, wuerfel = rng(), w2 = rng();
+                if (t >= L[L.length - 2]) { bleibt.push(m); return; }   // die letzten beiden Spieltage laufen zeitgleich
+                const rg = region[m.hId] || (region[m.hId] = this._wetterRegion(this.teams[m.hId] || { id: m.hId }));
+                const p = this._AUSFALL_PROZENT[rg][mon], sockel = Math.min(p, this._AUSFALL_SOCKEL[rg]);
+                const profi = this._AUSFALL_PROFI[lv], w = (p - sockel) / 100, pWetter = w > 0 ? Math.min(0.97, w * this._wetterFaktor(w) * wetter[t - 1][rg]) * (profi || 1) : 0;
+                const g = wuerfel < pWetter ? 'wetter' : (!profi && !m.nh && w2 < sockel / 100) ? 'verlegt' : null;
+                if (!g) { bleibt.push(m); return; }
+                const ziel = +tage[t - 1] + frist() * 864e5, frei = [];
+                for (let x = t + 1; x < L[L.length - 1]; x++) {
+                    if (zu.has(x) || (lv <= 4 && dfb.has(x)) || pause(x, lv) || belegt[m.hId].has(x) || belegt[m.aId].has(x) || (tage[x - 1] - tage[t - 1]) < 6 * 864e5) continue;
+                    frei.push(x);
+                }
+                if (!frei.length) { bleibt.push(m); return; }           // kein freier Termin mehr: es wird gespielt
+                const n = frei.find(x => +tage[x - 1] >= ziel) || frei[frei.length - 1];
+                belegt[m.hId].delete(t); belegt[m.aId].delete(t); belegt[m.hId].add(n); belegt[m.aId].add(n);
+                const md = m.md;
+                (K.ausfall[t] = K.ausfall[t] || []).push({ lid: m.lid, hId: m.hId, aId: m.aId, md, g, n, ...(m.nh ? { nh: 1 } : {}) });
+                S[n].push({ hId: m.hId, aId: m.aId, lid: m.lid, md, nh: t });
+            });
+            S[t] = bleibt;
+            bleibt.forEach(m => {
+                if (!m.nh) return;
+                (K.nach[t] = K.nach[t] || {})[m.hId + '|' + m.aId] = m.md;
+                const N = K.nachLiga[m.lid] = K.nachLiga[m.lid] || {};
+                N[t] = Math.min(N[t] || Infinity, m.nh);                 // ab Termin m.nh bekannt
+            });
+        }
+    },
+    // Abgesagte Spiele einer Liga an Termin t: [{hId, aId, md, g: wetter|verlegt, n: neuer Termin, nh?: war schon Nachholspiel}]
+    ligaAusfaelle: function(lid, t) {
+        return this._kalAktiv() && this.kalender.ausfall ? (this.kalender.ausfall[t] || []).filter(x => x.lid === lid) : [];
+    },
+    // Termine mit Nachholspielen einer Liga, soweit an Termin t bekannt (aufsteigend)
+    ligaNachTermine: function(lid, t) {
+        if (t == null) t = this.currentMatchday;
+        const N = this._kalAktiv() && this.kalender.nachLiga && this.kalender.nachLiga[lid];
+        return N ? Object.keys(N).map(Number).filter(x => N[x] <= t).sort((a, b) => a - b) : [];
+    },
+    // Stand einer Liga an Termin t als Spieltagszahl mit Nachkommastelle: 20 = nach dem 20. Spieltag, 20,004 = vier Termine später
+    // (nach einem Nachholspiel). _standTermin ist die Umkehrung.
+    _standMd: function(lid, t) {
+        const L = this._kalAktiv() && this.kalender.liga[lid];
+        if (!L) return t;
+        const c = L.filter(x => x <= t).length;
+        return c + (t - (c ? L[c - 1] : 0)) / 1000;
+    },
+    _standTermin: function(lid, md) {
+        const L = this.kalender.liga[lid], c = Math.floor(md);
+        return Math.min((c ? L[c - 1] : 0) + Math.round((md - c) * 1000), c < L.length ? L[c] - 1 : Infinity);
     },
     // Termin, an dem die Winter-Testspiele entstehen (Kalender: erster Termin im neuen Jahr; Gleichschritt: Spieltag 17)
     _winterSlot: function() { return this.kalender ? this.kalender.winter : 17; },
@@ -1799,8 +1924,8 @@ const Engine = {
     ligaNaechsterTermin: function(lid, t) {
         if (t == null) t = this.currentMatchday;
         if (!this._kalAktiv()) return t < ((this.leagues[lid] && this.leagues[lid].seasonLength) || 0) ? t + 1 : null;
-        const L = this.kalender.liga[lid] || [];
-        return L.find(x => x > t) || null;
+        const L = this.kalender.liga[lid] || [], a = L.find(x => x > t), b = this.ligaNachTermine(lid, t).find(x => x > t);
+        return (a && b ? Math.min(a, b) : a || b) || null;
     },
     // Datum eines Termins (Date, 12 Uhr) oder null
     terminDatum: function(t) { return this._kalAktiv() && this.kalender.slots[t - 1] ? new Date(this.kalender.slots[t - 1] + 'T12:00:00') : null; },
@@ -2378,16 +2503,17 @@ const Engine = {
         };
         applyTo(h.stats, r.s1, r.s2);
         applyTo(a.stats, r.s2, r.s1);
-        const kmd = this._kalAktiv() ? this.ligaMd(r.lid) : 0;   // Liga-Spieltag (Kalender: Termin != Spieltag)
+        const nmd = this._kalAktiv() && this.kalender.nach && (this.kalender.nach[this.currentMatchday] || {})[r.hId + '|' + r.aId];   // Nachholspiel: sein alter Spieltag
+        const kmd = nmd || (this._kalAktiv() ? this.ligaMd(r.lid) : 0);   // Liga-Spieltag (Kalender: Termin != Spieltag)
         if (!this.fastMode) {
             if (!h.homeStats) h.homeStats = { p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0 };
             if (!a.awayStats) a.awayStats = { p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0 };
             applyTo(h.homeStats, r.s1, r.s2);
             applyTo(a.awayStats, r.s2, r.s1);
             a.stats.awayGf = (a.stats.awayGf || 0) + r.s2;
-            this.matchdayResults.push({ leagueId: r.lid, home: h.name, away: a.name, score1: r.s1, score2: r.s2, ...(kmd ? { md: kmd } : {}), ...(r.w ? { w: 1 } : {}) });
+            this.matchdayResults.push({ leagueId: r.lid, home: h.name, away: a.name, score1: r.s1, score2: r.s2, ...(kmd ? { md: kmd } : {}), ...(nmd ? { nh: 1 } : {}), ...(r.w ? { w: 1 } : {}) });
         } else if (parseInt((r.lid || '99').split('-')[0]) <= 4) {
-            this.matchdayResults.push({ leagueId: r.lid, home: h.name, away: a.name, score1: r.s1, score2: r.s2, ...(kmd ? { md: kmd } : {}), ...(r.w ? { w: 1 } : {}) });
+            this.matchdayResults.push({ leagueId: r.lid, home: h.name, away: a.name, score1: r.s1, score2: r.s2, ...(kmd ? { md: kmd } : {}), ...(nmd ? { nh: 1 } : {}), ...(r.w ? { w: 1 } : {}) });
         }
         this.seasonResults.push({ lid: r.lid, hId: r.hId, aId: r.aId, s1: r.s1, s2: r.s2, ...(r.w ? { w: 1 } : {}) });   // w: 2:0-Wertung (Rückzug)
     },
@@ -2667,7 +2793,9 @@ const Engine = {
     // Saison, Termin und Paarung – gleiche Zeiten nach jedem Neuladen, ohne Speicher; der Action-Modus spielt genau diese.
     ligaAnstoss: function(md, lid) {
         if (!this.schedule[md]) return null;
-        const ms = this.schedule[md].filter(m => m.lid === lid);
+        // abgesagte Partien behalten ihre Anstoßzeit: die Vorschau zeigt sie, bis der Termin da ist
+        const aus = this.ligaAusfaelle(lid, md);   // Nachholspiele hinten, auch erneut abgesagte – sonst fehlen dem Termin alle Uhrzeitblöcke
+        const ms = this.schedule[md].filter(m => m.lid === lid && !m.nh).concat(aus.filter(m => !m.nh), this.schedule[md].filter(m => m.lid === lid && m.nh), aus.filter(m => m.nh));
         if (!ms.length) return null;
         const y = this.startYear + (this.currentSeasonOffset || 0);
         const key = y + '|' + md + '|' + lid + '|' + ms.map(m => m.hId + '>' + m.aId).join(',');
@@ -3397,10 +3525,13 @@ const Engine = {
         // Jetzt: das k-te Ergebnis einer Paarung gehört zu ihrem k-ten Auftritt; Restspiele = Auftritte ohne Ergebnis bis bisMd.
         const S = this.schedule || {}, occ = {}, rest = {}, mdMax = { v: 0 };
         arr.forEach(t => rest[t.id] = 0);
-        Object.values(S).forEach(ms => (ms || []).forEach(m => {
+        // Nachholspiele zählen ab ihrem neuen Termin (_standMd), nicht ab ihrer alten Spieltagsnummer
+        const kal = this._kalAktiv();
+        Object.entries(S).forEach(([t, ms]) => { let st = null; (ms || []).forEach(m => {
             if (m.lid !== lid || !m.md) return;
-            (occ[m.hId + '|' + m.aId] = occ[m.hId + '|' + m.aId] || []).push(m.md); if (m.md > mdMax.v) mdMax.v = m.md;
-        }));
+            const md = kal ? (st == null ? st = this._standMd(lid, +t) : st) : m.md;
+            (occ[m.hId + '|' + m.aId] = occ[m.hId + '|' + m.aId] || []).push(md); if (md > mdMax.v) mdMax.v = md;
+        }); });
         Object.values(occ).forEach(a => a.sort((x, y) => x - y));
         const gespielt = {}, pts = {}, nr = {}, gezaehlt = {};
         arr.forEach(t => { gespielt[t.id] = 0; pts[t.id] = 0; });
@@ -3423,7 +3554,7 @@ const Engine = {
         // Punktabzug: wirkt ab seinem Spiel; ein noch kommender Abzug kann die eigenen Punkte nur senken (zählt für „max“ nicht)
         arr.forEach(t => { const a = this._abzugPlan(t, n); if (a && gespielt[t.id] >= a.ab) pts[t.id] -= a.pkt; });
         const ausser = new Set(arr.filter(t => t.zg).map(t => t.id));
-        const za = new Set((typeof this.sonderMeldungen === 'function' ? this.sonderMeldungen(lid) : []).filter(m => m.art !== 'zg' && (bisMd == null || m.md <= bisMd)).map(m => m.id));
+        const za = new Set((typeof this.sonderMeldungen === 'function' ? this.sonderMeldungen(lid) : []).filter(m => m.art !== 'zg' && (bisMd == null || (kal && m.t != null ? this._standMd(lid, m.t) : m.md) <= bisMd)).map(m => m.id));
         const pool = arr.filter(t => !ausser.has(t.id) && !za.has(t.id));
         const max = id => pts[id] + 3 * rest[id];
         const grenzen = (t, gruppe) => {
@@ -3509,7 +3640,7 @@ const Engine = {
             if (bisMd != null) {
                 const LP = K && K.liga && K.liga[p.leagueId];
                 if (!L || !LP) return false;
-                pMd = LP.filter(x => x <= L[bisMd - 1]).length;
+                pMd = this._standMd(p.leagueId, this._standTermin(lid, bisMd));
             }
             const r = this.stehtFest(p.leagueId, pMd, zonen, p.id);
             return !!r && !r.za && r.schlecht <= r.N - r.unten;
@@ -3598,7 +3729,7 @@ const Engine = {
         let n = 0;
         for (const t of ts) for (const m of S[t] || []) {
             if (m.lid !== lid || (m.hId !== id && m.aId !== id)) continue;
-            if (++n === k) return { t: this.kalender ? t : null, md: m.md || t };
+            if (++n === k) return { t: this.kalender ? t : null, md: m.nh ? this.ligaMd(lid, t) : m.md || t };
         }
         return { t: null, md: k };
     },
@@ -6091,7 +6222,7 @@ const Engine = {
             }
         });
         // leanMdH (laufende Saison, Top-4) – ändert sich pro Spieltag, bleibt im schlanken Save
-        const leanMdH = this.matchdayHistory.map(mh => ({ md: mh.md, ...(mh.k ? { k: 1, d: mh.a } : {}), r: mh.results.filter(x => parseInt((x.leagueId||'99').split('-')[0]) <= 4).map(x => ({ l: x.leagueId, h: x.home, a: x.away, s1: x.score1, s2: x.score2, ...(x.md ? { m: x.md } : {}) })) })).filter(mh => mh.r.length);
+        const leanMdH = this.matchdayHistory.map(mh => ({ md: mh.md, ...(mh.k ? { k: 1, d: mh.a } : {}), r: mh.results.filter(x => parseInt((x.leagueId||'99').split('-')[0]) <= 4).map(x => ({ l: x.leagueId, h: x.home, a: x.away, s1: x.score1, s2: x.score2, ...(x.md ? { m: x.md } : {}), ...(x.nh ? { n: 1 } : {}) })) })).filter(mh => mh.r.length);
         // SCHLANKER Spieltag-Save: NUR die laufende Saison (Teams, Pokal, dh, actionState). OHNE history[] UND
         // OHNE Archiv – beide ändern sich nur beim SAISONWECHSEL → eigener Key ba_arch_v66, nur bei _archiveDirty.
         // → Spieltag-Save bleibt klein & konstant schnell, egal wie viele Saisons simuliert wurden (behebt "Woche"-Lag).
@@ -6201,7 +6332,7 @@ const Engine = {
     // history[] (50 Saisons) + Archiv in eigenen Key ba_arch_v66 – nur bei Änderung (Saisonwechsel/Seed).
     // Quota-sicher: Chronik (champions/relegation) ältest-zuerst kürzen, Summen (ewige/relStats) bleiben.
     _archivJson: function() {
-        const leanMdHof = mh => (mh || []).map(x => ({ md: x.md, ...(x.k ? { k: 1, d: x.a } : {}), r: x.results.filter(g => parseInt((g.leagueId||'99').split('-')[0]) <= 4).map(g => ({ l: g.leagueId, h: g.home, a: g.away, s1: g.score1, s2: g.score2, ...(g.md ? { m: g.md } : {}) })) })).filter(x => x.r.length);
+        const leanMdHof = mh => (mh || []).map(x => ({ md: x.md, ...(x.k ? { k: 1, d: x.a } : {}), r: x.results.filter(g => parseInt((g.leagueId||'99').split('-')[0]) <= 4).map(g => ({ l: g.leagueId, h: g.home, a: g.away, s1: g.score1, s2: g.score2, ...(g.md ? { m: g.md } : {}), ...(g.nh ? { n: 1 } : {}) })) })).filter(x => x.r.length);
         const recent = this.history.slice(-50);
         const leanHistory = recent.map((h, i, arr) => {
             const e = {
@@ -6465,7 +6596,7 @@ const Engine = {
                     ? { pokal:true, round: hz.pokalRound, stage: hz.stage, live: hz.plive }
                     : (hz.live || null);
             }
-            const fromLean = arr => (arr||[]).map(mh => ({ md: mh.md, ...(mh.k ? { k: 1, a: mh.d } : {}), results: mh.r.map(x => ({ leagueId: x.l, home: x.h, away: x.a, score1: x.s1, score2: x.s2, ...(x.m ? { md: x.m } : {}) })) }));
+            const fromLean = arr => (arr||[]).map(mh => ({ md: mh.md, ...(mh.k ? { k: 1, a: mh.d } : {}), results: mh.r.map(x => ({ leagueId: x.l, home: x.h, away: x.a, score1: x.s1, score2: x.s2, ...(x.m ? { md: x.m } : {}), ...(x.n ? { nh: 1 } : {}) })) }));
             this.matchdayHistory = fromLean(s.dh);
             // BACKFILL Altsave (vor v0.8.71): ligalose Vereine waren gar nicht Teil des Saves, weil sie nicht
             // im State existierten. Fehlende GAME_DATA-Vereine nachziehen – ligalos bleibt ligalos, ein sonst

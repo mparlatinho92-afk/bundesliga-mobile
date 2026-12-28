@@ -3,7 +3,12 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.253.1 (aktuell) - 27.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.254 (aktuell) - 28.12.2026</div>
+                    <div>&#8226; NEU: Spielausfälle und Verlegungen ab der nächsten neuen Saison – je nach Region, Monat und Ligaebene so häufig wie in echt gemessen, im Profifußball fast nie</div>
+                    <div>&#8226; NEU: Abgesagte Spiele stehen grau an ihrer Uhrzeit in der Ergebnisliste, mit Grund und neuem Termin</div>
+                    <div>&#8226; NEU: Nachholspiele mit Kennzeichnung in Ergebnissen, Vorschau und Kalender</div>
+                    <div>&#8226; FIX: Rückgängig nach dem Neuladen nahm nur die Ergebnisse der Ebenen 1 bis 4 zurück, untere Ligen zählten den Spieltag danach doppelt</div>
+                    <div class="font-bold text-slate-400">v0.8.253.1 - 27.12.2026</div>
                     <div>&#8226; NEU: Saisonhistorie im Steckbrief nutzt am Handy die Kurznamen der Ligen statt sie abzuschneiden, Staffeln derselben Liga werden gemeinsam gekürzt</div>
                     <div>&#8226; FIX: Spalte mit Abzeichen und Platz nur noch so breit wie nötig, mehr Raum für den Liganamen</div>
                     <div class="font-bold text-slate-400">v0.8.253 - 27.12.2026</div>

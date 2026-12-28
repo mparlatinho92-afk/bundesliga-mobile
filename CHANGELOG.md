@@ -1,4 +1,10 @@
-﻿## v0.8.253.1 (27.12.2026)
+﻿## v0.8.254 (28.12.2026)
+- NEU: Spielausfälle und Verlegungen ab der nächsten neuen Saison – je nach Region, Monat und Ligaebene so häufig wie in echt gemessen, im Profifußball fast nie
+- NEU: Abgesagte Spiele stehen grau an ihrer Uhrzeit in der Ergebnisliste, mit Grund und neuem Termin
+- NEU: Nachholspiele mit Kennzeichnung in Ergebnissen, Vorschau und Kalender
+- FIX: Rückgängig nach dem Neuladen nahm nur die Ergebnisse der Ebenen 1 bis 4 zurück, untere Ligen zählten den Spieltag danach doppelt
+
+## v0.8.253.1 (27.12.2026)
 - NEU: Saisonhistorie im Steckbrief nutzt am Handy die Kurznamen der Ligen statt sie abzuschneiden, Staffeln derselben Liga werden gemeinsam gekürzt
 - FIX: Spalte mit Abzeichen und Platz nur noch so breit wie nötig, mehr Raum für den Liganamen
 
@@ -2361,6 +2367,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 
