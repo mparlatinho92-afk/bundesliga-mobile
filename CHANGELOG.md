@@ -1,4 +1,10 @@
-﻿## v0.8.254 (28.12.2026)
+﻿## v0.8.254.1 (28.12.2026)
+- NEU: Wetterwellen näher an der Wirklichkeit – ruhiger Novemberanfang, danach öfter eine ganze Region betroffen, seltener Totalausfälle (ab der nächsten neuen Saison)
+- FIX: Wer als Absteiger feststeht, steigt auch ab – die Liga darunter galt mitten im Saisonwechsel fälschlich als voll
+- FIX: Darf ein Absteiger wegen der Ligagröße bleiben, ist es immer der bestplatzierte
+- NEU: Nachrücker – bleibt in den ersten drei Ligen nach mehreren Lizenzentzügen ein Platz frei, bleibt der Verlierer der Relegation drin oder der Nächste von unten rückt nach
+
+## v0.8.254 (28.12.2026)
 - NEU: Spielausfälle und Verlegungen ab der nächsten neuen Saison – je nach Region, Monat und Ligaebene so häufig wie in echt gemessen, im Profifußball fast nie
 - NEU: Abgesagte Spiele stehen grau an ihrer Uhrzeit in der Ergebnisliste, mit Grund und neuem Termin
 - NEU: Nachholspiele mit Kennzeichnung in Ergebnissen, Vorschau und Kalender
@@ -2367,6 +2373,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

@@ -40,9 +40,12 @@ Grenze liegt zwischen Ebene 3 und 4 (Rasenheizung), darunter kaum Unterschied.
 - **Falle:** Liga-Spieltag ≠ Reihenfolge. Nachholspiele tragen ihren alten Spieltag (`md`, `nh`); alles „Stand nach …“ rechnet mit `_standMd`
   (20,004 = vier Termine nach dem 20. Spieltag), der Verlauf mit `g.st`, `_platzVorher` mit den Paarungen des letzten Termins.
 - Abweichung: Ebene 7/8 liegen bei rund 3 % statt 5–6 %, weil ihre Winterpause im Spiel länger ist; je Monat stimmt es.
-- Abweichung: Region-Termine mit ≥ 20 % Ausfall sind zu selten, rund 3,5 % statt 5,7 % (Messung 7,1 %, umgerechnet auf die Monate des
-  Spielkalenders); vor allem November 9 statt 18 %. Die Gesamthäufigkeit stimmt, die Ausfälle verteilen sich nur gleichmäßiger.
+- **Wellen (`kalV` 4, 28.12.2026):** Mitte November bis Mitte Dezember treffen Wellen ab 20 % rund 25 % der Region-Termine (echt 33, `kalV` 3 rund
+  13–16), über die Saison 4,0 % (echt 5,2, vorher 3,4). Zwei Ursachen: `streu` 1,55 gab Totalausfälle statt mittlerer Wellen (jetzt 1,0; 0,85 und 0,7
+  bringen nichts mehr), und ein fester Monatswert verwischte den November (bis 13. 4,4 %, danach 17 %) und Februar → `_AUSFALL_HALB`. März bewusst
+  ohne: 2022/23 lief umgekehrt. Vergleiche nur über gemeinsame Kalenderwochen – KW 3–8 spielt im Spiel niemand.
+- Saisons mit `kalV` 3 (begonnen mit v0.8.254) behalten ihre Verteilung (`_wetterWerte`), sonst änderte sich ihr Plan beim Laden.
 - Anzeige (Nutzer 28.12.2026, Variante A): graue Zeile an der ursprünglichen Uhrzeit, „abges.“/„verl.“ statt Ergebnis, Grund und neuer Termin
   darunter (`App._ausfallZeilen`). `ligaAnstoss` muss auch erneut abgesagte Nachholspiele enthalten, sonst fehlen dem Termin alle Uhrzeiten.
-- Prüfungen: `node tools/spielausfall_check.cjs 80 2` (Gegenprobe `5 1 --kaputt`), `.claude/skills/run/spielausfall_ui_check.mjs` (`--selbsttest`).
+- Prüfungen: `node tools/spielausfall_check.cjs 80 2` (Gegenproben `5 1 --kaputt`, `80 0 --alt`), `.claude/skills/run/spielausfall_ui_check.mjs` (`--selbsttest`).
 - Offen (Nutzer: „erst später“): Spielabbrüche und Wertungen am Grünen Tisch.

@@ -205,6 +205,9 @@ _aufstiegAusgang: function(id, saison, lid) {
     const A = (typeof Engine !== 'undefined' && Engine.archive) || {};
     const eintrag = (A.relegation || []).find(r => parseInt(r.y) === y);
     if (eintrag && y > this._aufLetztesSeedJahr()) {
+        // nachgerückt (freier Platz nach Lizenzentzügen) geht vor „in der Relegation gescheitert“
+        const nr = ((A.strafen || {})[eintrag.y] || []).some(s => s.id === id && s.art === 'nachrueck' && s.nach);
+        if (nr) return { txt: '▲ nachgerückt', farbe: AUF.farbe };
         let gefunden = null;
         (eintrag.results || []).forEach(e => {
             if (e.aufstieg) return;                                   // historisch gefaltet, unten behandelt

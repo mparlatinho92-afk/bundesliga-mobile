@@ -320,7 +320,7 @@ const Engine = {
 
     resetSeason: function() {
         this.currentMatchday = 0;
-        this.kalV = 3;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026), 3 = mit Spielausfällen (27.12.2026)
+        this.kalV = 4;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026), 3 = mit Spielausfällen (27.12.2026), 4 = Wellen wie gemessen (28.12.2026)
         this.relegation = null;
         this._assignStartRanks(); // Saisonstart-Reihenfolge nach Vorsaison (Aufsteiger ans Ende)
         this.relegationResults = [];
@@ -1800,6 +1800,9 @@ const Engine = {
         bawue:  [3.5, 1.3, 1.2, 4.6, 7.5, 12, 16.1, 1.3, 1.8, 1.0],
         bayern: [4.2, 2.2, 3.2, 13.2, 18.8, 20, 19.8, 5.4, 2.5, 0.3]
     },
+    // Innerhalb des Monats (vier Saisons gleichgerichtet): November bis zum 13. ruhig, danach viel; Februar bis zum 24. viel, danach wenig.
+    // Monat → [letzter Tag der ersten Hälfte, Faktor bis dahin, Faktor danach]; ab kalV 4
+    _AUSFALL_HALB: { 3: [13, 0.42, 1.65], 6: [24, 1.2, 0.64] },
     // Sockel: bis zu diesem Anteil verlegen sich Vereine ohne Wetter (Spätsommer-Niveau), einzeln und unabhängig
     _AUSFALL_SOCKEL: { nord: 3.6, ost: 2.9, west: 1.2, hessen: 4.5, rps: 1.8, bawue: 1.2, bayern: 2.2 },
     // Rasenheizung und Pflicht zum Winterrasen: Ebene 1–3 trifft das Wetter kaum, abgesprochene Verlegungen gibt es dort nicht
@@ -1811,9 +1814,11 @@ const Engine = {
     },
     // Wetterstärke je Region und Termin (Mittel 1): meist fast nichts, selten eine Welle, die eine ganze Region lahmlegt. Nachbarregionen
     // hängen zusammen (bundesweiter Anteil), aufeinanderfolgende Termine auch (gefrorener Boden bleibt), manche Winter sind härter.
-    _WETTER: { streu: 1.55, bund: 0.55, dauer: 0.35, winter: 0.35 },
+    // streu 1,0 ab kalV 4: 1,55 gab zu viele Totalausfälle und zu wenige mittlere Wellen (10–50 %); Saisons mit kalV 3 behalten ihren Plan.
+    _WETTER: { streu: 1.0, bund: 0.55, dauer: 0.35, winter: 0.35 },
+    _wetterWerte: function() { return this.kalV >= 4 ? this._WETTER : { ...this._WETTER, streu: 1.55 }; },
     _wetterLage: function(rng, termine) {
-        const W = this._WETTER, gauss = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
+        const W = this._wetterWerte(), gauss = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
         const reg = Object.keys(this._AUSFALL_PROZENT), alt = {}, out = [];
         const jahr = Math.exp(W.winter * gauss() - W.winter * W.winter / 2);
         for (let i = 0; i < termine; i++) {
@@ -1831,7 +1836,7 @@ const Engine = {
     // Mehr als 97 % eines Termins fallen nie aus; diese Kappung starker Wellen senkt den Mittelwert. Der Faktor gleicht das aus, damit der
     // gemessene Monatsanteil w (0–1) im Schnitt wieder herauskommt (Halbierungssuche über die Verteilung von _wetterLage).
     _wetterFaktor: function(w) {
-        const C = this._wfCache = this._wfCache || {}, W = this._WETTER, k = w.toFixed(4);
+        const C = this._wfCache = this._wfCache || {}, W = this._wetterWerte(), k = W.streu + '|' + w.toFixed(4);
         if (C[k]) return C[k];
         const s2 = W.streu * W.streu + W.winter * W.winter, sg = Math.sqrt(s2);
         const mittel = c => { let a = 0, n = 0; for (let z = -5; z <= 5; z += 0.1) { const g = Math.exp(-z * z / 2); n += g; a += g * Math.min(0.97, w * c * Math.exp(sg * z - s2 / 2)); } return a / n; };
@@ -1855,12 +1860,13 @@ const Engine = {
         for (let t = 1; t <= K.slots.length; t++) {
             const mon = (tage[t - 1].getMonth() + 5) % 12;   // August = 0 … Mai = 9
             if (mon > 9) continue;                           // Juni/Juli: nur Saisonrand
+            const H = this.kalV >= 4 && this._AUSFALL_HALB[mon], halb = H ? (tage[t - 1].getDate() <= H[0] ? H[1] : H[2]) : 1;
             const bleibt = [];
             (S[t] || []).forEach(m => {
                 const L = K.liga[m.lid], lv = (this.leagues[m.lid] || {}).level || 8, wuerfel = rng(), w2 = rng();
                 if (t >= L[L.length - 2]) { bleibt.push(m); return; }   // die letzten beiden Spieltage laufen zeitgleich
                 const rg = region[m.hId] || (region[m.hId] = this._wetterRegion(this.teams[m.hId] || { id: m.hId }));
-                const p = this._AUSFALL_PROZENT[rg][mon], sockel = Math.min(p, this._AUSFALL_SOCKEL[rg]);
+                const p = this._AUSFALL_PROZENT[rg][mon] * halb, sockel = Math.min(p, this._AUSFALL_SOCKEL[rg]);
                 const profi = this._AUSFALL_PROFI[lv], w = (p - sockel) / 100, pWetter = w > 0 ? Math.min(0.97, w * this._wetterFaktor(w) * wetter[t - 1][rg]) * (profi || 1) : 0;
                 const g = wuerfel < pWetter ? 'wetter' : (!profi && !m.nh && w2 < sockel / 100) ? 'verlegt' : null;
                 if (!g) { bleibt.push(m); return; }
@@ -3646,6 +3652,17 @@ const Engine = {
             return !!r && !r.za && r.schlecht <= r.N - r.unten;
         });
     },
+    // Gehört JEDER Verein der Liga c beim Aufstieg in die Liga lid? NOFV-Region: je nach Heimat Oberliga Nord oder Süd – dann ist der
+    // Zugang nicht sicher (Prüfung 28.12.2026: Blau-Weiß 90 Berlin blieb als fester Absteiger, der Aufsteiger ging in die andere Staffel)
+    _aufstiegNur: function(c, lid) {
+        const key = [this.saveId, this.getFormattedSeason(), c, lid].join('|'), C = this._anCache && this._anCache.src === this.teams ? this._anCache : (this._anCache = { src: this.teams });
+        if (C[key] === undefined) C[key] = Object.values(this.teams).filter(t => t.leagueId === c).every(t => {
+            const heim = t.berlinHome, z = this.findTarget(t, this.leagues[lid].level, c);
+            if (t.berlinHome !== heim) { if (heim === undefined) delete t.berlinHome; else t.berlinHome = heim; }   // Abfrage vergibt keine Heimatstaffel
+            return !!z && z.id === lid;
+        });
+        return C[key];
+    },
     // Wie viele der festen Abstiegsplätze steigen auch im ungünstigsten Fall ab? Der Schrumpf-Schutz im Saisonwechsel (4b) streicht
     // feste Abstiege, wenn die Liga sonst unter ihre Mindestgröße fiele – das hängt von Zu- und Abgängen anderer Ligen ab (Prüfung:
     // 3. Liga Platz 17, Sachsenliga, Berlin blieben trotz „fest“ drin). Gerechnet wie 4b: Größe − höchstens Aufsteiger (fix + Relegation)
@@ -3660,7 +3677,7 @@ const Engine = {
         const unter = Object.keys(this.leagues).filter(c => this.UP_MAP[c] === lid || (l.level <= 2 && this.leagues[c].level === l.level + 1));
         const ueber = this.UP_MAP[lid] || (l.level <= 3 ? Object.keys(this.leagues).find(p => this.leagues[p].level === l.level - 1) : null);
         const kinderVonUeber = ueber ? Object.keys(this.leagues).filter(c => this.UP_MAP[c] === ueber || (this.leagues[ueber].level <= 2 && this.leagues[c].level === this.leagues[ueber].level + 1)) : [];
-        let zu = unter.reduce((s, c) => s + ((zonen[c] || {}).fixUp || 0), 0);
+        let zu = unter.reduce((s, c) => s + (this._aufstiegNur(c, lid) ? (zonen[c] || {}).fixUp || 0 : 0), 0);
         if (ueber && kinderVonUeber.length === 1) zu += Math.max(0, ((zonen[ueber] || {}).fixDown || 0) - 1);   // einer könnte selbst gestrichen werden
         const min = l.min || (l.level === 3 ? 20 : l.level === 4 ? 18 : 8);
         const proj = n - ((z.fixUp || 0) + (z.varUp || 0)) - base + zu;
@@ -3971,6 +3988,19 @@ const Engine = {
         return (liste ? liste.slice() : Object.values(this.teams).filter(t => t.leagueId === lid))
             .sort((a, b) => a.rank - b.rank)
             .filter(t => this._darfAufsteigen(t, zielLvl, ebeneVon));
+    },
+
+    // Nachrücker für einen freien Platz in Liga l (Ebene 1–3), Bester zuerst: Verlierer des Aufstiegsspiels, dann nach Tabellenplatz; mehrere
+    // Staffeln (Regionalliga) bei gleichem Platz nach Punkten je Spiel. Nur Berechtigte ohne schon geplanten Wechsel.
+    _nachruecker: function(l, zwang, moves, ebeneVon, byLv) {
+        const weg = new Set(moves.map(m => m.t.id)), art = { 1: 'bl', 2: 'zl', 3: 'rl' }[l.level];
+        const d = this.relegation && this.relegation.y === this.getFormattedSeason() && this.relegation.d[art];
+        const verlierer = d && d.winnerId ? (d.winnerId === d.hoch ? d.tief : d.hoch) : null;
+        const proSpiel = t => t.stats && t.stats.p ? t.stats.pts / t.stats.p : 0;
+        return Object.values(this.leagues).filter(c => c.level === l.level + 1)
+            .flatMap(c => this._aufstiegsKandidaten(c.id, l.level, ebeneVon, byLv[c.id] || []))
+            .filter(t => !weg.has(t.id) && !zwang.has(t.id) && !t.zg)
+            .sort((a, b) => (b.id === verlierer) - (a.id === verlierer) || a.rank - b.rank || proSpiel(b) - proSpiel(a));
     },
 
     // Read-only Two-Pass: berechnet hypothetische Zonen ohne teams zu mutieren
@@ -4311,10 +4341,10 @@ const Engine = {
             const realProjected = stats.old - leavingUp - leavingDown - zwangIn(l.id) + stats.pending_incoming;
             if (realProjected < minSize) {
                 const deficit = minSize - realProjected;
-                // Nur fixe Abstiege (nicht Relegations-Abstiege) sind entfernbar
-                const removable = plannedMoves.filter(m => m.oldId === l.id && m.type === 'down');
-                // Zuletzt gepushte = best-platzierte Absteiger → die bleiben zuerst
-                const toRemove = removable.slice(-Math.min(removable.length, deficit));
+                // Feste und zusätzliche (down_var) Abstiege sind entfernbar, Relegations-Abstiege nicht. Der Bestplatzierte bleibt zuerst drin –
+                // vorher nur feste: ein schlechter Platzierter blieb, der bessere zusätzliche Absteiger musste runter (28.12.2026)
+                const removable = plannedMoves.filter(m => m.oldId === l.id && (m.type === 'down' || m.type === 'down_var')).sort((a, b) => a.t.rank - b.t.rank);
+                const toRemove = removable.slice(0, deficit);
                 // Bleibt eine Erste doch oben, muss ihre Zweite nicht weichen
                 plannedMoves.filter(m => m.type === 'down_reserve' && toRemove.some(x => x.t === m.fuer)).forEach(m => toRemove.push(m));
                 toRemove.forEach(move => {
@@ -4326,6 +4356,23 @@ const Engine = {
                         this.leagueStats[tgt.id].pending_incoming = Math.max(0, this.leagueStats[tgt.id].pending_incoming - 1);
                     }
                 });
+                // Liga 1–3: kein sportlicher Absteiger mehr zu retten und trotzdem ein Platz frei (mehrere Lizenzentzüge, Nutzer 28.12.2026:
+                // 2. Bundesliga mit 17) → erst bleibt der Verlierer der Relegation drin, dann rückt der Nächste von unten nach
+                let frei = l.level <= 3 ? deficit - toRemove.filter(m => m.type !== 'down_reserve').length : 0;
+                const rele = frei > 0 && plannedMoves.find(m => m.oldId === l.id && m.type === 'down_rele' && !zwang.has(m.t.id));
+                if (rele) {
+                    plannedMoves.splice(plannedMoves.indexOf(rele), 1); frei--;
+                    const tgt = this.findTarget(rele.t, l.level + 1, l.id);
+                    if (tgt && this.leagueStats[tgt.id]) this.leagueStats[tgt.id].pending_incoming = Math.max(0, this.leagueStats[tgt.id].pending_incoming - 1);
+                    strafen.push({ id: rele.t.id, lid: l.id, art: 'nachrueck', bleibt: 1 });
+                    this.log('info', `Nachrücker: ${rele.t.name} bleibt trotz verlorener Relegation in ${l.name}`);
+                }
+                if (frei > 0) this._nachruecker(l, zwang, plannedMoves, h => (zwang.has(h.id) ? null : ebeneGeplant(h)) ?? this._ebeneNaechsteSaison(h, zonenVorab, byLv), byLv).slice(0, frei).forEach(t => {
+                    plannedMoves.push({ t, type: 'up', oldId: t.leagueId, fromLvl: l.level + 1 });
+                    stats.pending_incoming++;
+                    strafen.push({ id: t.id, lid: t.leagueId, art: 'nachrueck', nach: l.id });
+                    this.log('info', `Nachrücker: ${t.name} rückt in ${l.name} nach`);
+                });
             }
         }
 
@@ -4334,7 +4381,7 @@ const Engine = {
         const runningCounts = {};
         Object.values(this.teams).forEach(t => { if (t.leagueId) runningCounts[t.leagueId] = (runningCounts[t.leagueId] || 0) + 1; });
 
-        plannedMoves.forEach(m => {
+        plannedMoves.forEach((m, mi) => {
             const targetLvl = m.type.includes('up') ? m.fromLvl - 1 : m.fromLvl + 1;
 
             // ANTI-TELEPORTATION: Kein Sprung über >1 Level
@@ -4371,7 +4418,14 @@ const Engine = {
                 if (!m.type.includes('up') && (this.leagues[target.id]?.level || 99) >= 6) {
                     const lgMax = this.leagues[target.id]?.max || 18;
                     const cap = Math.min(lgMax + 3, 20);
-                    if ((runningCounts[target.id] || 0) >= cap) {
+                    // Zählen, wie groß die Zielliga nach allen noch ausstehenden Wechseln ist: ihre eigenen Auf- und Absteiger gehen erst später
+                    // (Nutzer 28.12.2026: Viktoria Berlin blieb als fester Absteiger oben; 101 von 110 Stopps waren nur scheinbar voll)
+                    let voll = runningCounts[target.id] || 0;
+                    if (voll >= cap) plannedMoves.slice(mi + 1).forEach(x => {
+                        if (x.oldId === target.id) voll--;
+                        else if (x.type.includes('up') && x.fromLvl === targetLvl + 1 && (this.findTarget(x.t, targetLvl, x.oldId) || {}).id === target.id) voll++;
+                    });
+                    if (voll >= cap) {
                         this.log('info', `Überschuss-Stopp: ${m.t.name} bleibt in ${this.leagues[m.oldId]?.name}`);
                         return;
                     }

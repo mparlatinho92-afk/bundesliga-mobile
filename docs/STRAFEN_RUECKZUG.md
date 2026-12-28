@@ -44,6 +44,11 @@ Unter 3 Fällen ist eine Zahl keine Aussage – dort Nachbarwert bzw. kleiner Re
   (sonst gewinnt er zwei Finals und die Pyramide schrumpft); Reserve-Sperre rechnet mit der vorausgesagten Ebene der Ersten, daher fehlt
   selten eine Reserve im Feld. Der Action-Modus rief bis dahin keine Relegationstermine auf (`_finalizeActionMatchday`). Prüfung:
   `tools/sonder_saison_check.cjs`, `tools/sonder_relegation_check.cjs`, `.claude/skills/run/sonder_saisonende_check.mjs`.
+- **Nachrücker** (Nutzer 28.12.2026, Saisonwechsel 4b, `_nachruecker`): fehlt Liga 1–3 nach mehreren Lizenzentzügen ein Verein und ist kein sportlicher
+  Absteiger mehr zu retten, bleibt erst der Verlierer der Relegation drin, dann rückt der Nächste von unten nach (Verlierer des Aufstiegsspiels,
+  Tabellenplatz, bei der Regionalliga Punkte je Spiel). Vorher spielte die 2. Bundesliga etwa 1 × in 2.000 Saisons mit 17 und wuchs nicht sicher nach.
+  Vermerk `nachrueck` in `archive.strafen` (`nach` bzw. `bleibt`), Anzeige ⤴ in Tabelle und Saisonhistorie. Prüfung `tools/absteiger_check.cjs 60 --lizenz`
+  (alter Stand: 111 Befunde), `.claude/skills/run/nachruecker_ui_check.mjs`.
 - **Zweite weicht der Ersten** (Nutzer 26.12.2026): steigt eine Erste in eine Liga fester Größe ab (min = max: 3. Liga, NOFV-Oberligen), in der ihre
   Zweite spielt, plant Phase 2 die Zweite als `down_reserve` ein (Strafe `weicht`, `fuer`). Der Schrumpf-Schutz lässt dafür den bestplatzierten
   sportlichen Absteiger drin. Sonst bleibt es bei 5b (Reserve-Cascade), das Band gleicht aus. Prüfung: `tools/reserve_weicht_check.cjs`.

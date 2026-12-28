@@ -33,7 +33,9 @@ for (const [name, termin, cfg] of FALL) {
     fragen = 0; await knopf(); await page.waitForTimeout(500); const s1 = await stand();
     ok(`${name} abgebrochen`, auf && s1 === s0 && g1 === g0 && await speicher() === g0 && !fragen && !await offen(), `Konferenz offen ${auf}, Stand gleich ${s1 === s0}, Speicher unberührt ${g1 === g0}, Rückfragen ${fragen}`);
     // erster Tag fertig, zweiter abgebrochen
-    await step(); await page.evaluate(() => App.confSkip()); await knopf(); await page.waitForTimeout(700); const s2 = await stand();
+    await step(); await page.evaluate(() => App.confSkip()); await knopf(); await page.waitForTimeout(700);
+    for (let i = 0; i < 120 && await speicher() === g0; i++) await page.waitForTimeout(100);   // unter Last speichert das Spiel erst nach einigen Sekunden
+    const s2 = await stand();
     ok(`${name} fertig`, s2 !== s0 && await speicher() !== g0, 'gebucht und gespeichert');
     if (JSON.parse(s2).offen) { await step(); if (await offen()) { await knopf(); ok(`${name} zweiter Tag abgebrochen`, await stand() === s2, 'erster Tag bleibt, zweiter offen'); } }
     if (name === 'Liga') { await step(); await page.waitForTimeout(700); await page.reload({ waitUntil: 'load' }); await bereit();

@@ -3,7 +3,12 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.254 (aktuell) - 28.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.254.1 (aktuell) - 28.12.2026</div>
+                    <div>&#8226; NEU: Wetterwellen näher an der Wirklichkeit – ruhiger Novemberanfang, danach öfter eine ganze Region betroffen, seltener Totalausfälle (ab der nächsten neuen Saison)</div>
+                    <div>&#8226; FIX: Wer als Absteiger feststeht, steigt auch ab – die Liga darunter galt mitten im Saisonwechsel fälschlich als voll</div>
+                    <div>&#8226; FIX: Darf ein Absteiger wegen der Ligagröße bleiben, ist es immer der bestplatzierte</div>
+                    <div>&#8226; NEU: Nachrücker – bleibt in den ersten drei Ligen nach mehreren Lizenzentzügen ein Platz frei, bleibt der Verlierer der Relegation drin oder der Nächste von unten rückt nach</div>
+                    <div class="font-bold text-slate-400">v0.8.254 - 28.12.2026</div>
                     <div>&#8226; NEU: Spielausfälle und Verlegungen ab der nächsten neuen Saison – je nach Region, Monat und Ligaebene so häufig wie in echt gemessen, im Profifußball fast nie</div>
                     <div>&#8226; NEU: Abgesagte Spiele stehen grau an ihrer Uhrzeit in der Ergebnisliste, mit Grund und neuem Termin</div>
                     <div>&#8226; NEU: Nachholspiele mit Kennzeichnung in Ergebnissen, Vorschau und Kalender</div>
@@ -2784,6 +2789,7 @@ _SB_STRAFE: { ow: ['⊘', 'o. W.', 'Saison ohne gewertete Spiele', 'var(--c-fix-
               sperre: ['🔒', 'Aufstiegsverbot', 'kein Aufstiegsrecht – Reserve darf nicht neben oder über die erste Mannschaft', 'var(--muted)'],
               weicht: ['↘', 'weicht der Ersten', 'musste absteigen, weil die erste Mannschaft in diese Liga kam', 'var(--c-fix-down)'],
               platz: ['⇄', 'Platz an Erste', 'Platz an die erste Mannschaft abgegeben (die Zweite wird zur Ersten)', 'var(--c-fix-down)'],
+              nachrueck: ['⤴', 'Nachrücker', 'nach Lizenzentzügen war ein Platz frei: nachgerückt bzw. trotz verlorener Relegation dringeblieben', 'var(--c-win)'],
               erste: ['⇄', 'Platz der Zweiten', 'Platz der tieferen Mannschaft übernommen', 'var(--c-fix-down)'] },
 _sbStrafeHtml: function(s) {
     const d = s && this._SB_STRAFE[s.art]; if (!d) return '';

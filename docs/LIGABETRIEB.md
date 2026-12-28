@@ -42,6 +42,10 @@ Zonen: Meister, Aufstieg (`fixUp`, nur sicher Berechtigte – keine Reserve, kei
 oben (`varUp`) und unten (Liga 1/2 Platz 16), Abstieg nur so viele Plätze, wie **sicher** absteigen (`_abstiegSicher`):
 - Schrumpf-Schutz (Saisonwechsel 4b) streicht feste Abstiege, wenn die Liga unter `min` fiele – gerechnet mit höchstens möglichen
   Abgängen und nur sicheren Zugängen; Überschuss-Stopp (Zielliga ab Ebene 6 voll: `min(max+3, 20)`) – die vollste Zielliga zählt.
+  **28.12.2026:** drei Ursachen, warum ein „fester“ Absteiger doch blieb (Viktoria Berlin): der Überschuss-Stopp zählte die Zielliga mitten im
+  Umzug (101 von 110 Stopps nur scheinbar voll → jetzt Größe nach allen Wechseln); der Schrumpf-Schutz strich nur feste, nie zusätzliche Abstiege
+  (→ der Bestplatzierte bleibt); Aufsteiger aus gemischten Staffeln (NOFV Nord/Süd) galten als sicherer Zugang (→ `_aufstiegNur`).
+  Prüfung `node tools/absteiger_check.cjs 60 [alte Engine]`: vorher 62 Befunde in 60 Saisons, danach 0 in 480.
   Beides gemessen: ohne das standen 3. Liga Platz 17, Sachsenliga, Berlin, Landesliga Südwest Ost „fest“ und blieben drin.
 - Meister-Pokal mit Zusatz (Nutzer 15.11.2026, „ein Meister steigt nicht automatisch auf“; Varianten-Bilder docs/steht-fest/meisterpokal_*.png):
   ✓ meister_auf (sicherer direkter Platz, berechtigt, Liga > 8 – sonst Liga-Schutz), ↕ meister_rele (Liga ohne Direktaufstieg →

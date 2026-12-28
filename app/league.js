@@ -502,6 +502,9 @@ loadLeague: function(lid) {
             if (nid != null && nl == null) return null;
             const nn = nid != null ? Engine.leagues[nid].name : '';
             const rd = this._releDuell(t.id, Engine.history[this.viewHistoryOffset].year);
+            // Nachrücker (freier Platz nach Lizenzentzügen): nicht als Aufstieg über die – verlorene – Relegation zeigen
+            if (nl != null && nl < l.level && (((Engine.archive && Engine.archive.strafen) || {})[Engine.history[this.viewHistoryOffset].year] || []).some(s => s.id === t.id && s.art === 'nachrueck'))
+                return { cls: 'row-fix-up', full: `▲ ${nn} (nachgerückt)`, compact: `▲ ${nid} ⤴`, col: 'var(--c-fix-up)', ziel: nid, tip: 'nachgerückt: nach Lizenzentzügen war ein Platz frei' };
             if (nl != null && nl < l.level) return { cls: 'row-fix-up', full: `▲ ${nn}${rd ? ' (Relegation)' : ''}`, compact: `▲ ${nid}${rd ? ' ⇄' : ''}`, col: 'var(--c-fix-up)', ziel: nid, tip: rd && rd.tip };
             // Rückzug/Zwangsabstieg/Platz an die Erste: rot wie ein Abstieg, aber so benannt (Ziel = tiefere Liga oder Amateurpokal)
             const sa = folgeInfo.strafe[t.id];
@@ -2687,12 +2690,13 @@ _renderArchivedSeason: function(lid, y, extraBar) {
             const tip = s.art === 'verzicht' ? 'Verzicht auf den Aufstieg (Geld, Stadion oder Lizenz)'
                 : s.art === 'sperre' ? 'kein Aufstiegsrecht – Reserve darf nicht neben oder über die erste Mannschaft, der Nächste rückt nach'
                 : s.art === 'weicht' ? `Muss absteigen, weil die erste Mannschaft (${tName(s.fuer)}) in diese Liga kommt – zählt als Absteiger, dafür bleibt ein sportlicher Absteiger drin`
+                : s.art === 'nachrueck' ? (s.bleibt ? 'Relegation verloren, bleibt aber in der Liga: nach Lizenzentzügen war ein Platz frei' : `Rückt in ${this._archLeagueName(s.nach, sy)} nach: dort war nach Lizenzentzügen ein Platz frei`)
                 : s.art === 'platz' ? `${s.sport ? 'Platz an die höhere Mannschaft' : 'Die Zweite wird zur Ersten: Platz an die erste Mannschaft'} (${tName(s.fuer)}) abgegeben, die nach ${s.sport ? 'dem Abstieg' : 'einem Zwangsabstieg'} hier weiterspielt – ${tName(s.id)} ${s.nach ? 'spielt weiter in ' + this._archLeagueName(s.nach, sy) : 'ist ligalos (Amateurpokal)'}`
                 : s.art === 'erste' ? `Platztausch im Verein: übernimmt den Platz von ${tName(s.tausch)} in ${this._archLeagueName(s.nach, sy)}, damit die höhere Mannschaft nicht unter der tieferen steht`
                 : 'Zwangsabstieg / Rückzug (Lizenzentzug, Insolvenz oder Abmeldung) – ' + (s.tausch ? `die Zweite wird zur Ersten: weiter auf dem Platz der ${tName(s.tausch)} in ${this._archLeagueName(s.nach, sy)}`
                     : s.nach ? 'weiter in ' + this._archLeagueName(s.nach, sy) : 'ligalos, Amateurpokal');
-            const zeichen = s.art === 'verzicht' ? '✋' : s.art === 'sperre' ? '🔒' : s.art === 'platz' || s.art === 'erste' ? '⇅' : s.art === 'weicht' ? '↘' : '⛔';
-            return ` <span class="strf" title="${this._attr(tip)}" style="cursor:help">${zeichen}</span>${s.art === 'platz' || s.art === 'weicht' || s.tausch ? `<span class="strf-txt">${s.art === 'platz' ? 'Platz an die ' + this._mWort(s.fuer) : s.art === 'weicht' ? 'weicht der Ersten' : s.art === 'erste' ? 'Platz der ' + this._mWort(s.tausch) + 'n' : 'Zweite wird Erste'}</span>` : ''}`; };
+            const zeichen = s.art === 'verzicht' ? '✋' : s.art === 'sperre' ? '🔒' : s.art === 'platz' || s.art === 'erste' ? '⇅' : s.art === 'weicht' ? '↘' : s.art === 'nachrueck' ? '⤴' : '⛔';
+            return ` <span class="strf" title="${this._attr(tip)}" style="cursor:help">${zeichen}</span>${s.art === 'platz' || s.art === 'weicht' || s.art === 'nachrueck' || s.tausch ? `<span class="strf-txt">${s.art === 'platz' ? 'Platz an die ' + this._mWort(s.fuer) : s.art === 'weicht' ? 'weicht der Ersten' : s.art === 'nachrueck' ? (s.bleibt ? 'bleibt drin' : 'nachgerückt') : s.art === 'erste' ? 'Platz der ' + this._mWort(s.tausch) + 'n' : 'Zweite wird Erste'}</span>` : ''}`; };
         const estTd = r => r.e ? ' style="font-style:italic;opacity:0.6" title="geschätzt – die Quelle nennt nur Spiele, Punkte und Tore"' : '';
         const rowHtml = (r, i, groupCount, schlicht, fn) => {
             const pl = r.rank || (i + 1), sp = r.sp != null ? r.sp : r.s + r.u + r.n, pts = ptsOf(r), diff = r.gf - r.ga;

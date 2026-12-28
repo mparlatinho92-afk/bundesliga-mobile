@@ -30,6 +30,7 @@ _swBewegungen: function(y) {
     // „Die Zweite wird zur Ersten“: Erste mit tausch -> zwang_tausch, die Reserve, die den Platz abgibt -> platz (Nutzer 08.11.2026)
     const zwS = (((Engine.archive && Engine.archive.strafen) || {})[y] || []);
     const zw = new Map(zwS.filter(s => s.art === 'zwang' || s.art === 'platz' || s.art === 'zg' || s.art === 'erste').map(s => [s.id, s.art === 'erste' ? 'platz_erste' : s.art === 'platz' ? 'platz' : s.tausch ? 'zwang_tausch' : s.art === 'zg' ? 'zg' : 'zwang']));
+    const nachr = new Set(zwS.filter(s => s.art === 'nachrueck').map(s => s.id));   // Nachrücker: kein Aufstieg über die Relegation
     const moves = [];
     const add = (id, von, nach, rang, snap) => {
         const t = snap || Engine.teams[id] || {};
@@ -37,7 +38,7 @@ _swBewegungen: function(y) {
         if ((von || zw.get(id) === 'platz_erste') && zw.has(id)) art = zw.get(id);
         else if (!von) art = 'ama_up';
         else if (!nach) art = 'ama_down';
-        else if (lvl(nach) < lvl(von)) art = rel.has(id) ? 'rele_up' : 'up';
+        else if (lvl(nach) < lvl(von)) art = rel.has(id) && !nachr.has(id) ? 'rele_up' : 'up';
         else if (lvl(nach) > lvl(von)) art = rel.has(id) ? 'rele_down' : 'down';
         else art = 'staffel';
         moves.push({ id, name: t.name || (Engine.teams[id] && Engine.teams[id].name) || id,

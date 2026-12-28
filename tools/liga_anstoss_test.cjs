@@ -42,10 +42,10 @@ for (let t = 0; t < TERMINE; t++) {
         const f = z => JSON.stringify(Object.keys(z).sort().map(k => [k, z[k].d, z[k].t]));
         if (f(z1) !== f(z2) || f(z1) !== f(z3)) befund.push(`T${md} ${lid}: Zeiten nicht fest`);
         if (ms.some(m => !z1[m.hId] || z1[m.hId].aId !== m.aId)) befund.push(`T${md} ${lid}: Partie ohne Anstoß`);
-        // Anzahl je Slot = größter Rest
+        // Anzahl je Slot = größter Rest; abgesagte Partien behalten ihre Zeit und zählen mit
         const slots = Engine._ligaSlots(md, lid, ms[0].md), W = slots.reduce((s, x) => s + x.w, 0);
         const ist = {}; Object.values(z1).forEach(e => ist[e.d + ' ' + e.t] = (ist[e.d + ' ' + e.t] || 0) + 1);
-        slots.forEach(s => { const soll = ms.length * s.w / W, n = ist[s.d + ' ' + s.t] || 0;
+        slots.forEach(s => { const soll = Object.keys(z1).length * s.w / W, n = ist[s.d + ' ' + s.t] || 0;
             if (Math.abs(n - soll) >= 1) befund.push(`T${md} ${lid}: ${s.d} ${s.t} ${n} Spiele, Gewicht verlangt ~${soll.toFixed(1)}`); });
         if (anker) Object.values(z1).forEach(e => {
             if (TAG[e.datum.getDay()] !== e.d) befund.push(`T${md} ${lid}: Datum ${e.datum.toDateString()} ist kein ${e.d}`);
