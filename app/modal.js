@@ -3,7 +3,14 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.255 (aktuell) - 28.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.256 (aktuell) - 28.12.2026</div>
+                    <div>&#8226; NEU: Aufstiegsrunden zur Regionalliga Nord und Südwest mit Tabelle und drei Spieltagen (ab der nächsten Saison)</div>
+                    <div>&#8226; NEU: Relegation Regionalliga Bayern gegen die Zweiten der Bayernligen mit Hin- und Rückspiel (ab der nächsten Saison)</div>
+                    <div>&#8226; NEU: Relegationstermine in der Spieltag-Auswahl, das Datumsfeld nennt das nächste Relegationsspiel</div>
+                    <div>&#8226; NEU: Tabelle zeigt nach der Relegation den Ausgang</div>
+                    <div>&#8226; FIX: Wappen bei den Relegationsspielen im Spielfeed</div>
+                    <div>&#8226; FIX: Meister der Regionalliga Nordost stand in Jahren mit Direktaufstieg als Relegationsteilnehmer</div>
+                    <div class="font-bold text-slate-400">v0.8.255 - 28.12.2026</div>
                     <div>&#8226; NEU: Spielausfälle und Nachholspiele im DFB-Pokal und in den Amateurpokalen</div>
                     <div>&#8226; NEU: Kleine Vereine weichen im DFB-Pokal oft in ein größeres Stadion in der Nähe aus</div>
                     <div>&#8226; VERBESSERT: Ausfälle und Verlegungen in den Ligen hängen jetzt auch von der Ebene ab (ab der nächsten Saison)</div>
@@ -1886,7 +1893,12 @@ showRules: function() {
     const info = Engine.getPromotionInfo();
     const html = `<h3>Aufstiegsregelung zur 3. Liga (Jahr ${info.year+1}/3)</h3>
         <p><b>Direkt:</b> ${info.direct.join(", ")}</p>
-        <p><b>Relegation:</b> ${info.playoff.join(" vs ")}</p>`;
+        <p><b>Relegation:</b> ${info.playoff.join(" vs ")}</p>
+        <h3>Aufstieg in die Regionalliga${Engine._rundenAn() ? '' : ' (ab der nächsten Saison)'}</h3>
+        <p><b>Nord:</b> Meister Niedersachsen direkt. Meister Bremen, Hamburg, Schleswig-Holstein und Zweiter Niedersachsen spielen um zwei Plätze.</p>
+        <p><b>Südwest:</b> drei Meister direkt, die drei Zweiten spielen um einen Platz.</p>
+        <p><b>Bayern:</b> zwei Meister direkt, die beiden Zweiten in der Relegation gegen die zwei Regionalligisten über den Abstiegsplätzen.</p>
+        <p><b>Nordost, West:</b> nur die Meister.</p>`;
     this.openModal("Regelwerk", html, false);
 },
 
@@ -1897,7 +1909,9 @@ _releBericht: function(liste) {
     const wp = id => T(id).thumb ? `<img src="${T(id).thumb}" class="wp" loading="lazy">` : '';
     const ART = { '1.BL/2.BL': ['Relegation Bundesliga', 'bleibt in der Bundesliga', 'steigt in die Bundesliga auf'],
                   '2.BL/3.L': ['Relegation 2. Bundesliga', 'bleibt in der 2. Bundesliga', 'steigt in die 2. Bundesliga auf'],
-                  'Aufstieg 3.L': ['Aufstiegsspiele zur 3. Liga', 'steigt in die 3. Liga auf', 'steigt in die 3. Liga auf'] };
+                  'Aufstieg 3.L': ['Aufstiegsspiele zur 3. Liga', 'steigt in die 3. Liga auf', 'steigt in die 3. Liga auf'],
+                  'RL Bayern/BYL Nord': ['Relegation Regionalliga Bayern · Bayernliga Nord', 'bleibt in der Regionalliga', 'steigt in die Regionalliga auf'],
+                  'RL Bayern/BYL Süd': ['Relegation Regionalliga Bayern · Bayernliga Süd', 'bleibt in der Regionalliga', 'steigt in die Regionalliga auf'] };
     const duelle = liste.filter(r => r.hId && r.aId).map(r => {
         const k = String(r.match).split(':')[0], a = ART[k] || [k, '', ''], m = /^(\d+:\d+) \(([^,]+), ([^)]+)\)(.*)$/.exec(r.result || '');
         const seite = (id, c) => `<span class="rele-t ${c}${r.winnerId === id ? ' rele-w' : ''}" onclick="App.showSteckbrief('${id}')">${c === 'rele-h' ? '' : wp(id)}<span class="rele-n">${esc(T(id).name || id)}</span>${c === 'rele-h' ? wp(id) : ''}</span>`;
@@ -1906,8 +1920,9 @@ _releBericht: function(liste) {
             <div class="rele-p">${seite(r.hId, 'rele-h')}<b class="rele-e">${m ? m[1] : esc(r.result || '')}</b>${seite(r.aId, 'rele-a')}</div>
             <div class="rele-fuss">${m ? `${m[2]} · ${m[3]}${m[4]}` : ''}${folge ? `${m ? ' – ' : ''}${esc(T(r.winnerId).name || r.winner)} ${folge}` : ''}</div></div>`;
     }).join('');
-    const direkt = liste.filter(r => !(r.hId && r.aId));
-    return duelle + (direkt.length ? `<div class="rele-k" style="border-left-color:var(--c-fix-up)"><div class="rele-kopf">Direkt in die 3. Liga</div>`
+    const direkt = liste.filter(r => !(r.hId && r.aId) && !r.runde);
+    const runden = liste.filter(r => r.runde).map(r => `<div class="rele-k" style="border-left-color:${r.color}"><div class="rele-kopf">${esc(r.match)}</div>${this._rundeArchHtml(r.runde)}</div>`).join('');
+    return duelle + runden + (direkt.length ? `<div class="rele-k" style="border-left-color:var(--c-fix-up)"><div class="rele-kopf">Direkt in die 3. Liga</div>`
         + direkt.map(r => `<div class="rele-d"><span class="rele-t rele-h rele-w" onclick="App.showSteckbrief('${r.winnerId}')"><span class="rele-n">${esc(r.winner)}</span>${wp(r.winnerId)}</span><span class="rele-auf">▲</span><span class="rele-l">${esc(r.match)}</span></div>`).join('') + '</div>' : '');
 },
 
@@ -3015,8 +3030,9 @@ _sbReleAus: function(ids, rows) {
     const lv = l => l ? this._archLevelOf(l) : 99;
     const da = new Set(rows.map(r => r.y));
     rows.concat(((Engine.archive && Engine.archive.relegation) || []).filter(r => !da.has(r.y))).forEach(r => (r.results || []).forEach(e => {
-        if (!e.hId || !e.aId) return;
         const y = yr(r.y);
+        if (e.runde) e.runde.tab.forEach((x, i) => { if (out[x.id]) out[x.id][y] = { sieg: e.runde.auf.includes(x.id), auf: 1, gr: 1, eig: lv(x.l), geg: lv(e.runde.ziel), sim: true, txt: `${e.match}, Platz ${i + 1}` }; });
+        if (!e.hId || !e.aId) return;
         [[e.hId, e.lH, e.lA], [e.aId, e.lA, e.lH]].forEach(([id, l, lg]) => {
             if (!out[id]) return;
             if (out[id][y] && out[id][y].gr) return;   // Duell vor/nach einer Aufstiegsrunde: die Runde zählt (Saarbrücken 1965 gewann nur die Qualifikation)

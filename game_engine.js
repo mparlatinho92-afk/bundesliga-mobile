@@ -320,7 +320,7 @@ const Engine = {
 
     resetSeason: function() {
         this.currentMatchday = 0;
-        this.kalV = 5;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026), 3 = mit Spielausfällen (27.12.2026), 4 = Wellen wie gemessen (28.12.2026), 5 = Januar-Mittwoche für Pokal-Nachholspiele, Ausfälle je Ebene
+        this.kalV = 6;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026), 3 = mit Spielausfällen (27.12.2026), 4 = Wellen wie gemessen (28.12.2026), 5 = Januar-Mittwoche für Pokal-Nachholspiele, Ausfälle je Ebene, 6 = Aufstiegsrunden zur Regionalliga (28.12.2026)
         this.relegation = null;
         this._assignStartRanks(); // Saisonstart-Reihenfolge nach Vorsaison (Aufsteiger ans Ende)
         this.relegationResults = [];
@@ -661,7 +661,115 @@ const Engine = {
     // Verlängerung + Elfmeterschießen im Rückspiel, keine Auswärtstorregel (abgeschafft 2021). Heimrecht wie in echt: bl Hinspiel beim
     // Erstligisten, zl Hinspiel beim Drittligisten, rl fest gelost (_strafeZahl). Zählt in keiner Ewigen Tabelle und keinem Rekord.
     _RELE: { bl: { name: 'Relegation Bundesliga', farbe: 'gold', match: '1.BL/2.BL' }, zl: { name: 'Relegation 2. Bundesliga', farbe: 'silver', match: '2.BL/3.L' },
-             rl: { name: 'Aufstiegsspiele 3. Liga', farbe: '#cd7f32', match: 'Aufstieg 3.L' } },
+             rl: { name: 'Aufstiegsspiele 3. Liga', farbe: '#cd7f32', match: 'Aufstieg 3.L' },
+             byn: { name: 'Relegation Regionalliga Bayern (Bayernliga Nord)', farbe: 'var(--c-var-down)', match: 'RL Bayern/BYL Nord' },
+             bys: { name: 'Relegation Regionalliga Bayern (Bayernliga Süd)', farbe: 'var(--c-var-down)', match: 'RL Bayern/BYL Süd' } },
+    // ── Aufstieg in die Regionalliga wie in echt (Nutzer 28.12.2026, Quellen docs/AUFSTIEGSRUNDEN.md), ab kalV 6 ──
+    // Bayern: die beiden Vereine über den Abstiegsplätzen gegen die Zweiten der Bayernligen (Hin/Rück, _RELE byn/bys).
+    // Nord: Niedersachsens Meister direkt; Meister Bremen, Hamburg, Schleswig-Holstein + Zweiter Niedersachsen spielen um 2 Plätze.
+    // Südwest: drei Meister direkt, die drei Zweiten spielen um 1 Platz. feld = [Liga, Platz unter den Berechtigten (0 = Erster)]
+    _RELE_BY: { byn: '5-13', bys: '5-14' },
+    _RUNDEN: {
+        nord: { name: 'Aufstiegsrunde Regionalliga Nord', ziel: '4-2', auf: 2, feld: [['5-7', 0], ['5-5', 0], ['5-4', 0], ['5-6', 1]] },
+        sw: { name: 'Aufstiegsrunde Regionalliga Südwest', ziel: '4-1', auf: 1, feld: [['5-2', 1], ['5-3', 1], ['5-1', 1]] }
+    },
+    _rundenAn: function() { return this.kalV >= 6; },
+    // Wie steigt man aus der Oberliga lid auf? { direkt: Zahl der Direktaufsteiger, k: Runde/Duell für den Nächsten } oder null (nur direkt)
+    _aufModus: function(lid) {
+        if (!this._rundenAn()) return null;
+        for (const k in this._RUNDEN) { const f = this._RUNDEN[k].feld.find(x => x[0] === lid); if (f) return { direkt: f[1], k }; }
+        for (const k in this._RELE_BY) if (this._RELE_BY[k] === lid) return { direkt: 1, k };
+        return null;
+    },
+    // Ebene der höheren Mannschaft in der nächsten Saison; 16. der 2. Bundesliga: höchstens Abstieg in die 3. Liga
+    _rundeEbene: function(zonen) {
+        return h => (this.leagues[h.leagueId] || {}).level === 2 && h.rank === 16 && !this._zwangBekannt().has(h.id) ? 3 : this._ebeneNaechsteSaison(h, zonen);
+    },
+    // Feld einer Runde nach der Tabelle: { feld: [{id, l}], direkt: {Liga: id|null} }. Ohne sonst: alle Zwangsabsteiger außen vor (_relePaarung)
+    _rundeFeld: function(k) {
+        const vorher = this._zwangJetzt, R = this._RUNDEN[k], feld = [], direkt = {};
+        if (!vorher) this._zwangJetzt = new Set(Object.keys(this.leagues).flatMap(l => this.sonderMeldungen(l).map(m => m.id)));
+        try {
+            const ebene = this._rundeEbene(this.calcZones());
+            R.feld.forEach(([l, i]) => { if (!this.leagues[l]) return;
+                const x = this._aufstiegsKandidaten(l, 4, ebene);
+                if (i) direkt[l] = x[0] ? x[0].id : null;
+                if (x[i]) feld.push({ id: x[i].id, l }); });
+        } finally { this._zwangJetzt = vorher; }
+        feld.sort((a, b) => this._strafeZahl(a.id, 'rundeLos') - this._strafeZahl(b.id, 'rundeLos'));   // Reihenfolge gelost
+        return { feld, direkt };
+    },
+    // Paarungen des Spieltags r (0–2) als [Heim, Gast, neutral]. Vier: jeder ein Heim-, ein Auswärts- und ein Spiel auf neutralem Platz.
+    // Drei: der Verlierer des ersten Spiels muss gleich wieder ran (bei Remis der Gastgeber), jeder einmal zu Hause. Zwei: Hin und Rück
+    _rundePaare: function(d, r) {
+        const F = d.feld.map(x => x.id), R = this._RUNDEN[d.k];
+        let P;
+        if (F.length <= R.auf || F.length < 2) P = [];
+        else if (F.length === 4) P = [[[0, 1], [2, 3]], [[1, 2], [3, 0]], [[0, 2, 1], [1, 3, 1]]][r];
+        else if (F.length === 3) {
+            if (r === 0) P = [[0, 1]];
+            else { const e = (d.sp || []).find(x => x.r === 0); if (!e) return [];
+                const gast = [[1, 2]], heim = [[2, 0]]; P = (e.s1 > e.s2) === (r === 1) ? gast : heim; }
+        } else P = [[[0, 1]], [[1, 0]], []][r];
+        return (P || []).map(([h, a, n]) => ({ h: F[h], a: F[a], n: n || 0 }));
+    },
+    _rundeSpiel: function(p) {
+        const H = this.teams[p.h], A = this.teams[p.a]; if (!H || !A) return null;
+        const heim = this.GOAL_HOME;
+        if (p.n) this.GOAL_HOME = 0;
+        try { const x = this.simulateMatch(H, A); return { s1: x.score1, s2: x.score2 }; } finally { this.GOAL_HOME = heim; }
+    },
+    _rundeBuchen: function(d, r, p, e) {
+        if (!e || d.sp.some(x => x.r === r && x.h === p.h)) return;
+        d.sp.push(Object.assign({ r, h: p.h, a: p.a }, p.n ? { n: 1 } : {}, { s1: e.s1, s2: e.s2 }));
+        this._rundeFertig(d);
+    },
+    _rundeFertig: function(d) {
+        if ([0, 1, 2].every(r => (r === 0 || d.sp.length || d.feld.length <= this._RUNDEN[d.k].auf) && this._rundePaare(d, r).every(p => d.sp.some(x => x.r === r && x.h === p.h))))
+            d.auf = this._rundeTab(d).slice(0, this._RUNDEN[d.k].auf).map(x => x.id);
+        return !!d.auf;
+    },
+    // Tabelle der Runde: Punkte, Tordifferenz, Tore, direkter Vergleich, Los. Zählt in keiner Ewigen Tabelle und keinem Rekord
+    _rundeTab: function(d) {
+        const T = {}; d.feld.forEach(x => { T[x.id] = { id: x.id, l: x.l, p: 0, s: 0, u: 0, n: 0, gf: 0, ga: 0, pts: 0 }; });
+        (d.sp || []).forEach(m => [[m.h, m.s1, m.s2], [m.a, m.s2, m.s1]].forEach(([id, f, g]) => { const t = T[id]; if (!t) return;
+            t.p++; t.gf += f; t.ga += g; if (f > g) { t.s++; t.pts += 3; } else if (f === g) { t.u++; t.pts++; } else t.n++; }));
+        const direkt = (a, b) => (d.sp || []).reduce((x, m) => x + (m.h === a.id && m.a === b.id ? m.s1 - m.s2 : m.h === b.id && m.a === a.id ? m.s2 - m.s1 : 0), 0);
+        return Object.values(T).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || direkt(b, a) || this._strafeZahl(a.id, 'rundeTab') - this._strafeZahl(b.id, 'rundeTab'));
+    },
+    // Runde der laufenden Saison; anlegen = Feld jetzt nach der Tabelle bestimmen (am ersten Spieltag sind alle beteiligten Ligen fertig)
+    _rundeHolen: function(k, anlegen) {
+        const y = this.getFormattedSeason();
+        if (!this.relegation || this.relegation.y !== y) { if (!anlegen) return null; this.relegation = { y, d: {} }; }
+        let d = this.relegation.d[k];
+        if (!d && anlegen) { if (this.fastMode) this.sortTables(); d = this.relegation.d[k] = Object.assign({ k, sp: [] }, this._rundeFeld(k)); this.sortTables(); this._rundeFertig(d); }
+        return d || null;
+    },
+    _rundeTag: function(d, r) { this._rundePaare(d, r).forEach(p => { if (!d.sp.some(x => x.r === r && x.h === p.h)) this._rundeBuchen(d, r, p, this._rundeSpiel(p)); }); },
+    // Ergebnis für den Saisonwechsel: in der Saison gespielt oder jetzt nachgespielt → { d, rec } (rec.runde = Tabelle und Spiele fürs Archiv)
+    _rundeErgebnis: function(k) {
+        const d = this._rundeHolen(k, true), R = this._RUNDEN[k];
+        for (let r = 0; r < 3 && !d.auf; r++) this._rundeTag(d, r);
+        const auf = d.auf || [], nm = id => (this.teams[id] || {}).name || id;
+        return { d, rec: { match: R.name, result: '', winner: auf.map(nm).join(', '), color: 'var(--c-var-up)',
+            runde: { k, ziel: R.ziel, auf, tab: this._rundeTab(d), sp: d.sp, direkt: Object.entries(d.direkt).filter(x => x[1]).map(([l, id]) => ({ id, l })) } } };
+    },
+    // Bayern: welche zwei Regionalligisten müssen in die Relegation (die beiden über den Abstiegsplätzen), wer trifft auf welche Bayernliga?
+    _releBayern: function() {
+        const zonen = this.calcZones(), z = zonen['4-5'], zw = this._zwangJetzt, out = {};
+        if (!z || !z.releDown) return out;
+        const alle = Object.values(this.teams).filter(t => t.leagueId === '4-5').sort((a, b) => a.rank - b.rank), da = alle.filter(t => !(zw && zw.has(t.id)));
+        // eine Zweite, deren Erste in die Regionalliga herunterkommt, muss ohnehin weichen – sie spielt keine Relegation
+        const ebene = this._rundeEbene(zonen), pool = da.filter(t => !this._hoehereMannschaften(t).some(h => ebene(h) >= 4));
+        const ab = Math.max(0, z.fixDown + z.varDown - z.releDown - (alle.length - da.length)), paar = pool.slice(0, pool.length - ab).slice(-2);
+        if (paar.length < 2) return out;
+        // nach Heimat, wie in echt; kommen beide aus derselben Hälfte, entscheidet das Los
+        const ks = Object.keys(this._RELE_BY), ziel = paar.map(t => (this.findTarget(t, 5, '4-5') || {}).id), wert = (a, b) => (ziel[0] === this._RELE_BY[a]) + (ziel[1] === this._RELE_BY[b]);
+        const g = wert(ks[0], ks[1]) - wert(ks[1], ks[0]), dreh = g ? g < 0 : this._strafeZahl(paar[0].id + '|' + paar[1].id, 'releBayern') < 0.5;
+        ks.forEach((k, i) => { const x = this._aufstiegsKandidaten(this._RELE_BY[k], 4, this._rundeEbene(zonen));
+            if (x[1]) out[k] = { hoch: paar[dreh ? 1 - i : i].id, tief: x[1].id, direkt: x[0].id }; else out[k] = null; });
+        return out;
+    },
     // Termine nach dem letzten Spieltag der beteiligten Ligen (ISO), wie in echt: bl Do/Mo, zl Fr/Di, rl Mi/So – jeweils nach dem
     // späteren Ende der beiden beteiligten Ligen
     _releTermine: function(plaene) {
@@ -677,7 +785,22 @@ const Engine = {
         const po = this.getPromotionInfo().playoff || [];
         const rl = Object.values(this.leagues).filter(l => po.includes(l.name)).map(l => l.id);
         if (rl.length === 2) add('rl', rl, ende(rl), 3, 3);
+        // Relegation Bayern: spielt der Meister um den Aufstieg in die 3. Liga, steht erst danach fest, wie viele direkt absteigen
+        if (this._rundenAn() && this.leagues['4-5']) { const auf = rl.includes('4-5') && out.find(x => x.k === 'rl');
+            for (const k in this._RELE_BY) { const l = ['4-5', this._RELE_BY[k]].filter(x => this.leagues[x]);
+                add(k, l, [ende(l.concat(l3)), auf && auf.d[1]].filter(Boolean).sort().pop(), auf ? 3 : 5, 3); } }
         return out;
+    },
+    // Aufstiegsrunden: drei Spieltage Mi/So/Mi nach dem Ende der beteiligten Oberligen (2025 und 2026 ebenso oder einen Tag daneben)
+    _rundenTermine: function(plaene) {
+        if (!this._rundenAn()) return [];
+        const oben = Object.values(this.leagues).filter(l => l.level === 2 || l.level === 3).map(l => l.id);
+        return Object.entries(this._RUNDEN).filter(([, R]) => this.leagues[R.ziel]).map(([k, R]) => {
+            const l = [R.ziel].concat(R.feld.map(x => x[0])).filter(x => this.leagues[x]);
+            const basis = l.concat(oben).map(x => (plaene[x] || []).slice(-1)[0]).filter(Boolean).sort().pop();
+            let h = this._kPlus(new Date(basis + 'T12:00:00'), 3); while (h.getDay() !== 3) h = this._kPlus(h, 1);
+            return { k, l, d: [0, 4, 7].map(n => this._kIso(this._kPlus(h, n))) };
+        });
     },
     // Paarung (hoch = höhere Liga bzw. erster Regionalliga-Meister, tief = Gegner) – dieselbe Auswahl wie früher im Saisonwechsel
     // Zwangsabsteiger und Rückzieher (stehen am Termin des Hinspiels alle fest, sonderMeldungen) dürfen nicht aufsteigen – genau wie im
@@ -691,6 +814,7 @@ const Engine = {
         const lv = n => Object.values(this.leagues).find(l => l.level === n);
         if (k === 'bl') { const a = lv(1), b = lv(2); const h = a && this.getTeamByRank(a.id, 16), t = b && this._aufstiegsKandidaten(b.id, 1)[2]; return h && t ? { hoch: h.id, tief: t.id } : null; }
         if (k === 'zl') { const a = lv(2), b = lv(3); const h = a && this.getTeamByRank(a.id, 16), t = b && this._aufstiegsKandidaten(b.id, 2)[2]; return h && t ? { hoch: h.id, tief: t.id } : null; }
+        if (this._RELE_BY[k]) return this._rundenAn() ? this._releBayern()[k] || null : null;
         // Reserven nach der Ebene ihrer Ersten in der NÄCHSTEN Saison, wie im Saisonwechsel – sonst spielt eine Zweite mit, die nicht
         // aufsteigen darf, oder eine berechtigte fehlt (Befund 26.12.2026). Offene Relegation der Ersten (16. der 2. BL) und Zwangsabstieg: nicht dabei.
         const po = this.getPromotionInfo().playoff || [], ts = [], zonen = this.calcZones(), zw = this._zwangJetzt;
@@ -700,7 +824,7 @@ const Engine = {
         return ts.length === 2 ? { hoch: ts[0].x.id, tief: ts[1].x.id, lH: ts[0].l, lT: ts[1].l } : null;
     },
     // Wer hat im Hinspiel Heimrecht? (true = hoch)
-    _releHinHoch: function(k, d) { return k === 'bl' ? true : k === 'zl' ? false : this._strafeZahl(d.hoch + '|' + d.tief, 'releHeim') < 0.5; },
+    _releHinHoch: function(k, d) { return k === 'bl' ? true : k === 'zl' || this._RELE_BY[k] ? false : this._strafeZahl(d.hoch + '|' + d.tief, 'releHeim') < 0.5; },
     // Verlängerung + Elfmeterschießen (Gesamtstand gleich nach dem Rückspiel), Heim = Gastgeber des Rückspiels
     _releVerlaengerung: function(h, a) {
         const eff1 = (h.strength || 50) + this.GOAL_HOME + this._tagesform(h.id, 8), eff2 = (a.strength || 50) + this._tagesform(a.id, 8);
@@ -719,7 +843,9 @@ const Engine = {
     // +16 → 83 % → +12; zl +5 → 43 %, +6 → 34 % → +6. Die Wiederholung am Saisonende (tools/relegation_eichung.cjs) unterschätzt die Wirkung (+16 nötig).
     // Dass bl einen Zuschlag braucht, zeigt: der BL-16. ist im Spiel schwächer als der 2.-Liga-Dritte (Ø −2,2) – eine Frage der
     // Stärke-Abstände zwischen den Ligen, hier bewusst nur in der Relegation ausgeglichen.
-    RELE_KLASSE: { bl: { seite: 'hoch', plus: 12 }, zl: { seite: 'tief', plus: 6 } },
+    // byn/bys: Regionalligist bleibt echt 17/22 = 77 % (2012/13–2025/26, de.wikipedia „Fußball-Oberliga“ je Saison), ohne Zuschlag 56 % → Ziel
+    // 70 %: +7 → 77 %, +5 gewählt (tools/regionalliga_runden_check.cjs 50 --quote --plus=…, 28.12.2026)
+    RELE_KLASSE: { bl: { seite: 'hoch', plus: 12 }, zl: { seite: 'tief', plus: 6 }, byn: { seite: 'hoch', plus: 5 }, bys: { seite: 'hoch', plus: 5 } },
     // Ein Spiel des Duells d (leg 'hin' | 'rueck'). Ergebnisse in hoch:tief-Orientierung.
     _releSpiel: function(d, leg) {
         const x = this._releRechnen(d, leg);
@@ -771,8 +897,9 @@ const Engine = {
     // Termin t: fällige Relegationsspiele (Kalender v2). Die Paarung entsteht beim Hinspiel – dann sind alle beteiligten Ligen fertig.
     _releTag: function(t) {
         const K = this.kalender;
-        if (!K || !K.rele || !K.rele.length || !this._kalAktiv()) return;
-        K.rele.forEach(r => {
+        if (!K || !this._kalAktiv()) return;
+        (K.runden || []).forEach(r => { const i = r.t.indexOf(t), d = i < 0 ? null : this._rundeHolen(r.k, i === 0); if (d) this._rundeTag(d, i); });
+        (K.rele || []).forEach(r => {
             const i = r.t.indexOf(t);
             if (i < 0) return;
             const y = this.getFormattedSeason();
@@ -785,8 +912,10 @@ const Engine = {
     // „Spieltag rückgängig“: Relegationsspiele nach Termin md zurücknehmen (Paarung fällt mit dem Hinspiel)
     rollbackReleToMatchday: function(md) {
         const K = this.kalender, R = this.relegation;
-        if (!K || !K.rele || !R || !R.d) return;
-        K.rele.forEach(r => {
+        if (!K || !R || !R.d) return;
+        (K.runden || []).forEach(r => { const d = R.d[r.k]; if (!d) return;
+            if (r.t[0] > md) delete R.d[r.k]; else if (r.t[2] > md && d.sp.length) { d.sp = d.sp.filter(x => r.t[x.r] <= md); delete d.auf; } });
+        (K.rele || []).forEach(r => {
             const d = R.d[r.k]; if (!d) return;
             if (r.t[1] > md) { delete d.rueck; delete d.winnerId; }
             if (r.t[0] > md) delete R.d[r.k];
@@ -1756,7 +1885,8 @@ const Engine = {
         const alle = new Set(pokal.concat(ama));
         Object.values(plaene).forEach(pl => pl.forEach(a => alle.add(a)));
         const rele = this.kalV >= 2 ? this._releTermine(plaene) : [];
-        rele.forEach(r => r.d.forEach(a => alle.add(a)));
+        const rundenT = this._rundenTermine(plaene);
+        rele.concat(rundenT).forEach(r => r.d.forEach(a => alle.add(a)));
         // Spielausfälle: im Frühjahr jeden Mittwoch einen Termin anbieten – dort werden in echt die Winterabsagen nachgeholt
         if (this.kalV >= 3) for (let d = this._kAb(y + 1, 3, 8, 3); d <= this._kd(y + 1, 5, 15); d = this._kPlus(d, 7)) alle.add(this._kIso(d));
         // Mittwoche der zweiten Januarhälfte: nur dort lässt sich ein abgesagtes DFB-Pokal-Achtelfinale vor dem Viertelfinale nachholen (in echt
@@ -1777,7 +1907,7 @@ const Engine = {
         });
         const winter = slots.findIndex(a => a >= `${y + 1}-01-01`) + 1 || Math.ceil(slots.length / 2);
         this.kalender = { y, slots, liga, pokal: pokal.map(a => idx[a]), ama: ama.map(a => idx[a]), winter, sonder: sonder.map(a => idx[a]),
-            rele: rele.map(r => ({ k: r.k, l: r.l, t: r.d.map(a => idx[a]) })) };
+            rele: rele.map(r => ({ k: r.k, l: r.l, t: r.d.map(a => idx[a]) })), runden: rundenT.map(r => ({ k: r.k, l: r.l, t: r.d.map(a => idx[a]) })) };
         this.totalMatchdays = slots.length;
         if (this.kalV >= 3) this._ausfaellePlanen();
     },
@@ -1848,7 +1978,7 @@ const Engine = {
         K.slots.forEach((_, i) => (S[i + 1] || []).forEach(m => { (belegt[m.hId] = belegt[m.hId] || new Set()).add(i + 1); (belegt[m.aId] = belegt[m.aId] || new Set()).add(i + 1); }));
         // Nachholtermine: nicht an Relegations- und Sonderterminen, Ebene 1–4 auch nicht an DFB-Pokaltagen (darunter ist fast niemand mehr
         // dabei), nicht in der Winterpause. An Amateurpokaltagen spielen die Ligen ohnehin.
-        const zu = new Set([].concat(K.sonder, ...K.rele.map(x => x.t))), dfb = new Set(K.pokal);
+        const zu = new Set([].concat(K.sonder, ...K.rele.concat(K.runden || []).map(x => x.t))), dfb = new Set(K.pokal);
         const pause = (t, lv) => { const a = K.slots[t - 1].slice(5); return lv <= 3 ? (a >= '12-22' || a <= '01-10') : (a >= '12-15' || a <= '02-08'); };
         // Tage bis zum Nachholtermin: gemessene Zehntel (Median 51, Hälfte 25–115)
         const Q = [7, 11, 20, 28, 39, 51, 75, 103, 126, 150, 200];
@@ -3002,7 +3132,8 @@ const Engine = {
     // (cfg.leagues), Sonder-Relegation mit cfg.ama. Nicht gewählte Duelle spielt _finalizeActionMatchday (_releTag/_sonderTag) mit.
     // Anstoß nach echten Ansetzungen (dfb.de 2025/2026): Relegation 20:30, Aufstiegsspiele Mi 19:00 und So 13:30; Sonder-Relegation
     // zur häufigsten Samstagszeit der Amateurpokale (_AMATEUR_SLOTS).
-    KO_ANSTOSS: { bl: ['20:30', '20:30'], zl: ['20:30', '20:30'], rl: ['19:00', '13:30'], sonder: ['15:00', '15:00'] },
+    KO_ANSTOSS: { bl: ['20:30', '20:30'], zl: ['20:30', '20:30'], rl: ['19:00', '13:30'], byn: ['18:30', '18:30'], bys: ['18:30', '18:30'],
+        nord: ['19:00', '15:00', '19:00'], sw: ['19:00', '14:00', '19:00'], sonder: ['15:00', '15:00'] },
     // day.ko = [{ art: 'rele', k, leg } | { art: 'sonder', lid, i }], je Eintrag gruppe (Überschrift) und t (Anstoß)
     _koTage: function(cfg, md, depth) {
         const K = this.kalender, out = {}, A = this.amateurpokal, bySlot = depth === 2 || depth === 3;
@@ -3032,6 +3163,13 @@ const Engine = {
             add(this.KO_ANSTOSS[r.k][i], r.k === 'rl' ? 'Aufstieg' : 'Relegation', { art: 'rele', k: r.k, leg,
                 gruppe: `${this._RELE[r.k].name} · ${i ? `Rückspiel (Hinspiel ${hin[0]}:${hin[1]})` : 'Hinspiel'}` });
         });
+        (K.runden || []).forEach(r => {
+            const i = r.t.indexOf(md);
+            if (i < 0 || !r.l.some(l => cfg.leagues && cfg.leagues[l])) return;
+            const du = this._rundeHolen(r.k, i === 0); if (!du) return;
+            this._rundePaare(du, i).forEach(p => { if (!du.sp.some(x => x.r === i && x.h === p.h))
+                add(this.KO_ANSTOSS[r.k][i], 'Aufstiegsrunde', { art: 'runde', k: r.k, r: i, p, gruppe: `${this._RUNDEN[r.k].name} · ${i + 1}. Spieltag` }); });
+        });
         const T = K.sonder, si = T ? T.indexOf(md) : -1;
         if (cfg.ama && si >= 0 && A) {
             if (!A.sonderPlan || A.sonderPlan.y !== this.getFormattedSeason()) this._sonderPlanen();
@@ -3049,6 +3187,12 @@ const Engine = {
                 const x = this._releRechnen(this.relegation.d[e.k], e.leg, true);
                 if (!x) return null;
                 L = x.live; buch = { s: x.s, winnerId: x.winnerId };
+            } else if (e.art === 'runde') {
+                const x = this._rundeSpiel(e.p);
+                if (!x) return null;
+                const hz = this._splitHalves(x.s1, x.s2);
+                L = { hId: e.p.h, aId: e.p.a, s1: x.s1, s2: x.s2, winner: null, decided: 'reg', pso: null, parts: [{ label: '1. Halbzeit', h: hz.h1, a: hz.h2 }, { label: 'Endstand', h: x.s1, a: x.s2 }] };
+                buch = x;
             } else {
                 const ama = e.art === 'ama', A = this.amateurpokal;
                 const m = ama ? A.rounds[e.ri].matches[e.i] : A.sonder.find(x => x.lid === e.lid).spiele[e.i];
@@ -3061,6 +3205,7 @@ const Engine = {
     _koBuchen: function(live) {
         (live || []).forEach(x => {
             if (x.art === 'rele') return this._releBuchen(this.relegation.d[x.k], x.leg, x.buch);
+            if (x.art === 'runde') return this._rundeBuchen(this.relegation.d[x.k], x.r, x.p, x.buch);
             if (x.art === 'ama') {
                 const m = this.amateurpokal.rounds[x.ri].matches[x.i];
                 m.hGoals = x.s1; m.aGoals = x.s2; m.winnerId = x.winner === 'h' ? x.hId : x.aId;
@@ -3995,7 +4140,7 @@ const Engine = {
         if (za) return za.ziel ? za.ziel.level : 0;   // Zwangsabstieg: 2–3 Ebenen tiefer oder ligalos
         if (!z || h.rank == null) return lvl;
         const n = byL ? (byL[h.leagueId] || []).length : Object.values(this.teams).filter(x => x.leagueId === h.leagueId).length;
-        const runter = (z.fixDown || 0) + Math.max(0, (z.varDown || 0) - (lvl <= 2 ? 1 : 0));
+        const runter = (z.fixDown || 0) + Math.max(0, (z.varDown || 0) - (lvl <= 2 ? 1 : z.releDown || 0));
         if (n - h.rank + 1 <= runter) return lvl + 1;
         if (z.fixUp && this._aufstiegsKandidaten(h.leagueId, lvl - 1, null, byL && (byL[h.leagueId] || [])).slice(0, z.fixUp).includes(h)) return lvl - 1;
         return lvl;
@@ -4162,18 +4307,29 @@ const Engine = {
                 dn = amateurZiele[l.id] || 0;
             }
 
+            // Oberligen mit Aufstiegsrunde/Relegation: nur die direkten Plätze zählen fest. Muss auch der Meister in die Runde (Nord), rechnet seine
+            // Liga wie bei den Aufstiegsspielen mit seinem Abgang; nach der Runde zählen die echten Aufsteiger
+            const am = this._aufModus(l.id), rd = am && this._RUNDEN[am.k] ? this._rundeHolen(am.k) : null;
+            if (am) up = am.direkt;
             // wie die Ausführung: gesperrte Reserven überspringen, der Nächste rückt nach
-            const kand = up ? ts.filter(t => this._darfAufsteigen(t, l.level - 1)) : [];
+            const kand = up || am ? ts.filter(t => this._darfAufsteigen(t, l.level - 1)) : [];
+            if (rd && rd.auf) rd.auf.forEach(id => { const t = ts.find(x => x.id === id); if (t) planned.push({ t, type: 'up_rele', oldId: l.id, fromLvl: l.level }); });
+            else if (am && !am.direkt && kand[0]) planned.push({ t: kand[0], type: 'up_var', oldId: l.id, fromLvl: l.level });
+            // Aufstiegsspiele zur 3. Liga schon entschieden: der Verlierer bleibt, seine Liga hat einen Platz weniger frei (Relegation Bayern danach)
+            const rlD = l.level === 4 && this._rundenAn() && this.relegation && this.relegation.y === this.getFormattedSeason() && this.relegation.d.rl;
+            if (rlD && rlD.winnerId && (rlD.lH === l.id || rlD.lT === l.id) && this.teams[rlD.winnerId].leagueId !== l.id) up = 0;
             for (let i = 0; i < up; i++) if (kand[i]) planned.push({ t:kand[i], type:'up', oldId:l.id, fromLvl:l.level });
             for (let i = 0; i < dn; i++) { const t = ts[ts.length-1-i]; if (t) planned.push({ t, type:'down', oldId:l.id, fromLvl:l.level }); }
         }
         // Aufstiegsspiele: zwei Regionalligen, aber nur EIN Aufsteiger. Beide gezählt, stand in der 3. Liga jede Saison der
         // Fünftletzte als Absteiger, obwohl immer nur vier absteigen (Nutzer 26.12.2026, tools/dritte_liga_zonen_check.cjs).
         let playoffAuf = 0;
+        if (this._rundenAn()) Object.keys(this._RUNDEN).forEach(k => { const R = this._RUNDEN[k], d = this._rundeHolen(k); if (!(d && d.auf) && lStats[R.ziel]) lStats[R.ziel].pending_incoming += R.auf; });
         planned.forEach(m => {
+            if (m.type === 'up_var') return;   // Runde noch offen: ihre Plätze sind oben schon gezählt
             const tgtLvl = m.type === 'up' ? m.fromLvl-1 : m.fromLvl+1;
             const tgt = this.findTarget(m.t, tgtLvl, m.oldId);
-            if (m.type === 'up' && m.fromLvl === 4 && promoInfo.playoff.some(n => this.leagues[m.oldId].name.includes(n)) && playoffAuf++) return;
+            if (m.type === 'up' && m.fromLvl === 4 && promoInfo.playoff.includes(this.leagues[m.oldId].name) && playoffAuf++) return;
             if (tgt && lStats[tgt.id]) lStats[tgt.id].pending_incoming++;
         });
 
@@ -4204,7 +4360,7 @@ const Engine = {
             const fixUpRaw = planned.filter(m => m.oldId === lid && m.type === 'up').length;
             const fixDown  = planned.filter(m => m.oldId === lid && m.type === 'down').length;
             const varDown  = planned.filter(m => m.oldId === lid && m.type === 'down_var').length;
-            const isPlayoff4 = lvl === 4 && promoInfo.playoff.some(n => this.leagues[lid].name.includes(n));
+            const isPlayoff4 = lvl === 4 && promoInfo.playoff.includes(this.leagues[lid].name);   // genau: „Regionalliga Nordost“ enthält „Regionalliga Nord“ (Nutzer 28.12.2026)
             // Playoff-Liga: up=1 war nur für Overflow-Cascade; für Anzeige fixUp=0, varUp=1
             const fixUp = isPlayoff4 ? 0 : fixUpRaw;
             let varUp = 0, extraVarDown = 0;
@@ -4212,7 +4368,9 @@ const Engine = {
             else if (lvl === 2) { varUp = 1; extraVarDown = 1; }
             else if (lvl === 3) { varUp = 1; }
             else if (isPlayoff4)  { varUp = 1; }
-            zones[lid] = { fixUp, varUp, fixDown, varDown: varDown + extraVarDown };
+            else if (this._aufModus(lid)) { varUp = 1; }
+            const releDown = lid === '4-5' && this._rundenAn() ? 2 : 0;   // Relegation gegen die Zweiten der Bayernligen
+            zones[lid] = { fixUp, varUp, fixDown, varDown: varDown + extraVarDown + releDown, releDown };
         });
         return zones;
     },
@@ -4301,6 +4459,28 @@ const Engine = {
             regioWinnerId = winner.id === rlP.hoch ? rlP.lH : rlP.lT;
         }
 
+        // D) Aufstieg in die Regionalliga: Relegation Bayern, Aufstiegsrunden Nord und Südwest. Wer direkt aufsteigt, stand beim ersten Spiel
+        // der Runde fest und gilt hier unverändert – sonst könnte ein Direktaufsteiger seinen Platz nachträglich verlieren
+        const rundeAuf = {}, rundeAb = {}, rundeDirekt = {}, rundeDabei = {};   // je Liga: Aufsteiger, Absteiger, Direktaufsteiger, Teilnehmer
+        if (this._rundenAn()) {
+            const merk = (o, l, id) => { if (this.teams[id] && !zwang.has(id)) (o[l] = o[l] || []).push(this.teams[id]); };
+            for (const k in this._RELE_BY) {
+                const l = this._RELE_BY[k], g = this.relegation && this.relegation.y === this.getFormattedSeason() && this.relegation.d[k];
+                const p = g && g.winnerId ? g : this._relePaarungRoh(k);
+                if (!p) { const x = this._aufstiegsKandidaten(l, 4, this._rundeEbene(this.calcZones()))[0]; if (x) merk(rundeDirekt, l, x.id); continue; }
+                const { winner, rec } = this._releErgebnis(k, this.teams[p.hoch], this.teams[p.tief]);
+                this.relegationResults.push(rec);
+                merk(rundeDirekt, l, p.direkt); merk(rundeDabei, l, p.tief);
+                if (winner.id === p.tief) { merk(rundeAuf, l, p.tief); merk(rundeAb, '4-5', p.hoch); } else relegSurvivors.add(p.hoch);
+            }
+            for (const k in this._RUNDEN) {
+                const { d, rec } = this._rundeErgebnis(k);
+                this.relegationResults.push(rec);
+                d.feld.forEach(x => { merk(rundeDabei, x.l, x.id); if ((d.auf || []).includes(x.id)) merk(rundeAuf, x.l, x.id); });
+                for (const l in d.direkt) if (d.direkt[l]) merk(rundeDirekt, l, d.direkt[l]);
+            }
+        }
+
         const sortedLeagues = Object.values(this.leagues).sort((a,b) => a.level - b.level);
         let plannedMoves = [];
         const strafen = [];   // Punktabzug, Verzicht, Zwangsabstieg dieser Saison -> archive.strafen[Saison]
@@ -4343,8 +4523,14 @@ const Engine = {
                 if (isWinner) plannedMoves.push({t:regioWinner, type:'up', oldId:l.id, fromLvl:4});   // der Sieger selbst, nicht der erste Berechtigte
                 upSlots = isDirect && !isWinner ? 1 : 0;
                 baseDownSlots = Math.min(3, this.DOWN_MAP[l.id].length);
+                (rundeAb[l.id] || []).forEach(t => plannedMoves.push({ t, type: 'down_rele', oldId: l.id, fromLvl: 4 }));
             }
             else { upSlots = 1; baseDownSlots = this.DOWN_MAP[l.id] ? Math.min(3, this.DOWN_MAP[l.id].length) : 0; }
+            if (this._aufModus(l.id)) {
+                upSlots = 0;
+                (rundeDirekt[l.id] || []).forEach(t => plannedMoves.push({ t, type: 'up', oldId: l.id, fromLvl: l.level }));
+                (rundeAuf[l.id] || []).forEach(t => plannedMoves.push({ t, type: 'up_rele', oldId: l.id, fromLvl: l.level }));
+            }
 
             // Fixe Transfers – aus kand statt aus teams, und nie denselben Verein zweimal
             // (der Relegationsplatz oben ist schon vergeben).
@@ -4355,7 +4541,7 @@ const Engine = {
                 besetzt++;
             }
             // Aufstiegsverzicht festhalten: wer vor dem letzten Aufsteiger stand und verzichtet hat (Markierung in Archiv und Bericht)
-            const aufRang = plannedMoves.filter(m => m.oldId === l.id && m.type.includes('up')).map(m => m.t.rank);
+            const aufRang = plannedMoves.filter(m => m.oldId === l.id && m.type.includes('up')).map(m => m.t.rank).concat((rundeDabei[l.id] || []).map(t => t.rank));
             if (aufRang.length) { const bis = Math.max(...aufRang); teams.forEach(t => { if (t.rank >= bis) return;
                 if (this._verzichtet(t)) strafen.push({ id: t.id, lid: l.id, art: 'verzicht' });
                 // Aufstiegsverbot einer Reserve (Erste zu nah, II nie in die 2. BL): für die Saisonhistorie im Steckbrief (Fix-Liste 12.11.2026)
@@ -4410,6 +4596,8 @@ const Engine = {
             // Bereits geplante Abgänge
             const leavingUp = plannedMoves.filter(m => m.oldId === l.id && m.type.includes('up')).length;
             const leavingDownFix = plannedMoves.filter(m => m.oldId === l.id && m.type.includes('down')).length - weicht.size;
+            // Verlierer der Relegation Bayern stehen ÜBER den Abstiegsplätzen: sie verschieben nicht, wer von unten zusätzlich absteigt
+            const releAb = (rundeAb[l.id] || []).length;
             
             // Zugänge von oben UND unten (beide in pending_incoming seit PRE-FLIGHT)
             const incoming = stats.pending_incoming;
@@ -4425,10 +4613,10 @@ const Engine = {
 
             // Variable Absteiger hinzufügen
             for(let i=0; i<variableDownCount; i++) {
-                const idx = teams.length - 1 - leavingDownFix - i;
+                const idx = teams.length - 1 - (leavingDownFix - releAb) - i;
                 if(idx >= 0) {
                     const team = teams[idx];
-                    if(!zwang.has(team.id) && !plannedMoves.find(m => m.t.id === team.id)) {
+                    if(!zwang.has(team.id) && !(l.level === 4 && relegSurvivors.has(team.id)) && !plannedMoves.find(m => m.t.id === team.id)) {   // wer die Relegation gewann, bleibt
                         const move = {t:team, type:'down_var', oldId:l.id, fromLvl:l.level};
                         plannedMoves.push(move);
                         
@@ -4748,7 +4936,8 @@ const Engine = {
             // dort musste niemand durch eine Runde – genau wie bei den historischen Daten.
             const aufA = A.aufstieg || (A.aufstieg = {});
             const dabei = new Map();
-            enriched.forEach(e => { if (!e.hId || !e.aId) return;   // Direktaufstieg hat kein aId
+            enriched.forEach(e => { if (e.runde) e.runde.tab.forEach(x => dabei.set(x.id, e.runde.auf.includes(x.id)));
+                if (!e.hId || !e.aId) return;   // Direktaufstieg hat kein aId
                 dabei.set(e.hId, (dabei.get(e.hId) || false) || e.winnerId === e.hId);
                 dabei.set(e.aId, (dabei.get(e.aId) || false) || e.winnerId === e.aId); });
             dabei.forEach((erfolg, id) => { const st = aufA[id] || (aufA[id] = { t: 0, s: 0 }); st.t++; if (erfolg) st.s++; });
@@ -4821,7 +5010,8 @@ const Engine = {
         // geloeschte Saison als Teilnahme stehen (dieselbe Falle wie frueher bei ewige/relStats)
         (A.relegation || []).filter(r => r.y === year).forEach(r => {
             const dabei = new Map();
-            (r.results || []).forEach(e => { if (!e.hId || !e.aId) return;
+            (r.results || []).forEach(e => { if (e.runde) e.runde.tab.forEach(x => dabei.set(x.id, e.runde.auf.includes(x.id)));
+                if (!e.hId || !e.aId) return;
                 dabei.set(e.hId, (dabei.get(e.hId) || false) || e.winnerId === e.hId);
                 dabei.set(e.aId, (dabei.get(e.aId) || false) || e.winnerId === e.aId); });
             dabei.forEach((erfolg, id) => { const st = A.aufstieg && A.aufstieg[id]; if (!st) return;

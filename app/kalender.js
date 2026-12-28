@@ -35,7 +35,11 @@ Object.assign(App, {
         const K = Engine.kalender, L = K.liga[lid] || [], lv = (Engine.leagues[lid] || {}).level || 9;
         if (!L.length) return 'kein Spielplan';
         if (t < L[0]) return 'Saison beginnt erst';
-        if (t > L[L.length - 1]) return 'Saison beendet';
+        if (t > L[L.length - 1]) {   // danach können noch Relegation/Aufstiegsrunde dieser Liga kommen (Nutzer 28.12.2026: „saison ist einfach rum“)
+            const ko = this._kalKo(lid), T = Object.keys(ko).map(Number).filter(x => !ko[x].sonder && x >= t).sort((a, b) => a - b);
+            if (!T.length) return 'Saison beendet';
+            return T[0] === t ? ko[t].kurz : `${ko[T[0]].kurz} ${this._kalWt(K.slots[T[0] - 1])} ${this._kalKurz(K.slots[T[0] - 1])}`;
+        }
         if (K.pokal.includes(t) && lv <= 3) return 'DFB-Pokal';
         if (this._kalLsp().has(t)) return 'Länderspielpause';
         const a = K.slots[t - 1], m = +a.slice(5, 7);
@@ -47,7 +51,10 @@ Object.assign(App, {
     // Kalenders der betroffenen Ligen“). Sonder-Relegation erst, wenn die Felder ausgelost sind (amateurpokal.sonder).
     _kalKo: function(lid) {
         const K = Engine.kalender, out = {};
-        (K.rele || []).forEach(r => { if (r.l.includes(lid)) r.t.forEach((t, i) => out[t] = { z: i ? 'R' : 'H', txt: `${Engine._RELE[r.k].name}, ${i ? 'Rückspiel' : 'Hinspiel'}` }); });
+        // Regionalliga Nord: Aufstiegsspiel und Aufstiegsrunde können am selben Tag liegen, Bayern hat zwei Duelle → beides nennen (kurz = Auswahl, Datumsfeld)
+        const add = (t, z, txt, kurz) => { const o = out[t]; if (!o) out[t] = { z, txt, kurz }; else { o.txt += ' + ' + txt; if (!o.kurz.includes(kurz)) o.kurz += ' + ' + kurz; } };
+        (K.rele || []).forEach(r => { if (r.l.includes(lid)) r.t.forEach((t, i) => add(t, i ? 'R' : 'H', `${Engine._RELE[r.k].name}, ${i ? 'Rückspiel' : 'Hinspiel'}`, `Relegation, ${i ? 'Rückspiel' : 'Hinspiel'}`)); });
+        (K.runden || []).forEach(r => { if (r.l.includes(lid)) r.t.forEach((t, i) => add(t, 'A' + (i + 1), `${Engine._RUNDEN[r.k].name}, ${i + 1}. Spieltag`, `Aufstiegsrunde, ${i + 1}. Spieltag`)); });
         const sr = K.sonder && ((Engine.amateurpokal || {}).sonder || []).find(x => x.lid === lid);
         if (sr) K.sonder.forEach((t, i) => { if (i ? sr.frei === 1 || sr.spiele.some(m => m.r === 'Finale') : sr.spiele.some(m => m.r === 'Halbfinale'))
             out[t] = { z: i ? 'F' : 'HF', txt: `Sonder-Relegation, ${i ? 'Finale' : 'Halbfinale'}`, sonder: 1 }; });
@@ -203,9 +210,10 @@ Object.assign(App, {
         // Relegation (Hin H / Rück R) nach dem letzten Spieltag; die Paarung zeigt der Klick nur, wenn die gewählte Liga beteiligt ist
         if ((K.rele || []).length || K.sonder) {
             const T = {}; (K.rele || []).forEach(r => { T[r.t[0]] = 'H'; T[r.t[1]] = T[r.t[1]] || 'R'; });
+            (K.runden || []).forEach(r => r.t.forEach((t, i) => { T[t] = T[t] || 'A' + (i + 1); }));   // Aufstiegsrunden zur Regionalliga
             (K.sonder || []).forEach((t, i) => { T[t] = i ? 'F' : 'HF'; });   // Sonder-Relegation: Halbfinale, Finale
             const z = zellen(t => `<td class="kal-c${colCls(t)}${T[t] ? ' kal-cup' + (t <= cur ? ' kal-gesp' : '') : ''}" data-t="${t}"><span>${T[t] || ''}</span></td>`);
-            body += `<tr class="kal-top kal-pokal" data-c="rele"><td class="kal-name" title="Relegation und Aufstiegsspiele (Hin-/Rückspiel), Sonder-Relegation (Halbfinale/Finale)">Relegation</td>${z}</tr>`;
+            body += `<tr class="kal-top kal-pokal" data-c="rele"><td class="kal-name" title="Relegation und Aufstiegsspiele (Hin-/Rückspiel), Aufstiegsrunden zur Regionalliga (A1–A3), Sonder-Relegation (Halbfinale/Finale)">Relegation</td>${z}</tr>`;
         }
         if (K.liga[sel] && !top.includes(sel)) body += ligaZeile(sel, '');
         body += grp('Weitere Wettbewerbe');
@@ -295,6 +303,11 @@ Object.assign(App, {
                 if (!r.l.includes(this.activeLeague)) return `<br>${info.name} · ${leg}`;
                 const p = d || Engine._relePaarung(r.k), s = d && d[r.t[0] === t ? 'hin' : 'rueck'];
                 return `<br>${info.name} · ${leg}: ${p ? `${nm(p.hoch)} – ${nm(p.tief)}${s ? ` ${s.s1}:${s.s2}${s.pen ? ' i.E.' : s.nv ? ' n.V.' : ''}` : d ? '' : ' (Stand jetzt)'}` : 'Paarung offen'}`;
+            });
+            (K.runden || []).filter(r => r.t.includes(t)).forEach(r => {
+                const i = r.t.indexOf(t), d = Engine._rundeHolen(r.k) || (r.l.includes(this.activeLeague) ? Object.assign({ k: r.k, sp: [] }, Engine._rundeFeld(r.k)) : null);
+                const P = d && r.l.includes(this.activeLeague) ? Engine._rundePaare(d, i) : [];
+                ms.push(`<br>${Engine._RUNDEN[r.k].name} · ${i + 1}. Spieltag${P.length ? ': ' + P.map(p => { const s = d.sp.find(x => x.r === i && x.h === p.h); return `${nm(p.h)} – ${nm(p.a)}${s ? ` ${s.s1}:${s.s2}` : ''}`; }).join(', ') + (d.sp.length ? '' : ' (Stand jetzt)') : ''}`);
             });
             if (info) info.innerHTML = `<b>Relegation</b> · ${wann}${ms.join('') || ' · kein Spiel'}`;
             return;

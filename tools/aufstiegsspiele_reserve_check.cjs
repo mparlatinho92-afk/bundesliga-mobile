@@ -34,7 +34,7 @@ for (let s = 0; s < N; s++) {
         const arch = ((Engine.archive.relegation || []).find(x => x.y === y) || {}).results || [], a = arch.find(x => /^Aufstieg/.test(x.match));
         if (!a || a.winnerId !== d.winnerId) fehler.push(`${y} ${art}: Archiv nennt ${a && a.winnerId} statt ${d.winnerId}`);
         if (lvl(d.winnerId) !== 3) fehler.push(`${y} ${art}: Sieger ${Engine.teams[d.winnerId].name} auf Ebene ${lvl(d.winnerId)}`); else sieg[art]++;
-        arch.filter(x => !x.aId).forEach(x => { if (lvl(x.winnerId) !== 3) fehler.push(`${y}: Direktaufsteiger ${x.winner} auf Ebene ${lvl(x.winnerId)}`); });
+        arch.filter(x => !x.aId && !x.runde).forEach(x => { if (lvl(x.winnerId) !== 3) fehler.push(`${y}: Direktaufsteiger ${x.winner} auf Ebene ${lvl(x.winnerId)}`); });
         const drei = Object.values(Engine.teams).filter(t => t.leagueId === lig(3)).length;  if (drei !== 20) fehler.push(`${y} ${art}: 3. Liga mit ${drei} Vereinen`);
     } else Engine.processSeasonTransition();
     if (alt.r) R.isReserve = alt.r; else delete R.isReserve; if (alt.p) R.parentId = alt.p; else delete R.parentId; Engine._vereinIdx = null;

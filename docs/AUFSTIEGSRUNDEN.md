@@ -140,3 +140,31 @@ Relegation, Aufstiegsspiele und Sonder-Relegation sind eigene Tage im Action-Mod
 - **Live-Konferenz, alle Wettbewerbe:** „Abbrechen“ verwirft (`confVerwerfen`), erst „Fertig“ bucht und speichert (`confCommitDay`); auch
   Neuladen in der Konferenz zählt nicht. Danach wird neu ausgewürfelt. Prüfung `.claude/skills/run/konferenz_abbrechen_check.mjs`.
 Prüfung `tools/action_ko_check.cjs` (`--kaputt`), Browser `.claude/skills/run/action_ko_ui_check.mjs` (`--selbsttest`).
+
+## Aufstieg in die Regionalliga (28.12.2026, `kalV` 6)
+
+Regeln wie in echt (de.wikipedia, Regionalliga-/Oberliga-Artikel je Saison 2022/23–2025/26). Laufende Altstände spielen ihre Saison nach alter Regel.
+- **Nord** (`_RUNDEN.nord`): Meister Niedersachsen direkt; Meister Bremen, Hamburg, Schleswig-Holstein + Zweiter Niedersachsen, einfache Runde,
+  **2 Aufsteiger**, dritter Spieltag neutral. **Südwest** (`sw`): drei Meister direkt, die drei Zweiten um **1 Platz**; wer das erste Spiel
+  verliert (bei Remis der Gastgeber), muss gleich wieder ran. Mi/So/Mi nach dem Ende der beteiligten Ligen.
+- **Bayern** (`_RELE` byn/bys, Hin- und Rückspiel wie die übrigen Duelle): die beiden über den Abstiegsplätzen gegen die Zweiten der Bayernligen,
+  Zuordnung nach Heimat (`_releBayern`). Spielt Bayerns Meister um den Aufstieg in die 3. Liga, erst DANACH – sonst steht die Zahl der Absteiger nicht fest.
+- **Nordost, West**: nur Meister, keine Runde gefunden.
+- **Quote Bayern**: echt bleibt der Regionalligist 17/22 = 77 %, im Spiel ohne Zuschlag 56 % (200 Duelle) → Ziel 70 % (Gewicht n/(n+10)), `RELE_KLASSE` +5
+  ergibt 71 % (227/320). Nord und Südwest rein nach Teamstärke; 3,7 Tore je Spiel.
+- **Direktaufsteiger** werden beim ersten Spieltag mitgespeichert (`d.direkt`), der Saisonwechsel nimmt genau diese. Er rechnet nichts neu aus.
+- **Archiv**: ein Eintrag je Runde ohne `hId`/`aId`, dafür `runde: {k, ziel, auf, tab, sp, direkt}`. **Wer Einträge ohne `aId` als „Direktaufstieg“ liest,
+  muss `runde` ausnehmen.** Zählt in `archive.aufstieg`, nie in `relStats` und nie in einer Ewigen Tabelle.
+- **Ligagrößen** (je 4 × 60 Saisons): Regionalliga Nord 19,0 → 17,8, **Südwest 17,9 → 19,0** (Obergrenze des Bandes; echt 18), sonst alle Ebenen 1–5 gleich.
+- Falle: Der Sieger der Bayern-Relegation stieg anfangs in jedem 70. Duell doch ab (Reserve, deren Erste herunterkommt; Zahl der Absteiger nach dem
+  Aufstiegsspiel). Behoben in `calcZones` und `_releBayern`.
+Prüfung `node tools/regionalliga_runden_check.cjs 40` (`--kaputt`), Browser `.claude/skills/run/regionalliga_runden_ui_check.mjs` (`--selbsttest`).
+Offen: zehn weitere Runden (Oberliga BW, Hessen, RPS, Bayernligen, Schleswig-Holstein, Hamburg, NOFV-Abstiegsduell; Rheinlandliga, Saarlandliga, Verbandsliga Südwest).
+
+## Relegation in der Liga-Ansicht sichtbar (28.12.2026)
+
+Nutzerbefund: „saison ist einfach rum“. Spielfeed mit Wappen, Spieltag-Auswahl mit den Relegationsterminen (`_selectKo`), Datumsfeld nennt das nächste Spiel statt
+„Saison beendet“ (`_kalGrund`), Tabelle zeigt nach der Entscheidung den Ausgang (`_releStand`).
+**Falle:** `calcZones` verglich Liganamen mit `includes` – „Regionalliga Nordost“ enthält „Regionalliga Nord“. In jedem dritten Jahr stand der
+Nordost-Meister als „(Relegation)“, obwohl er direkt aufsteigt; der Saisonwechsel rechnete immer richtig. Ligen nie über Teilnamen vergleichen.
+Prüfung `.claude/skills/run/relegation_ansicht_check.mjs` (`--selbsttest`), alle drei Jahre der Rotation.

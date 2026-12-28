@@ -765,8 +765,14 @@ const App = {
             const md = hist[t.md]?.md ?? (t.md + 1);
             const sp = this._matchdaySpan(md, this.activeLeague, pkOff);
             return `<div class="dots-item${active}" onclick="App._selectMatchday(${t.md})">Spieltag ${md}${sp ? ` · ${sp}` : ''}</div>`;
-        }).reverse().join('');
-        p.innerHTML = html; p.dataset.mode = 'matchday';
+        }).reverse();
+        // Relegation/Aufstiegsrunde der Liga, soweit gespielt: zwischen „Aktuell“ und dem letzten Spieltag (Nutzer 28.12.2026)
+        if (this.viewHistoryOffset === null && Engine._kalAktiv() && Engine.kalender.liga[this.activeLeague]) {
+            const ko = this._kalKo(this.activeLeague), je = Object.keys(ko).map(Number).filter(t => !ko[t].sonder && t <= Engine.currentMatchday).sort((a, b) => b - a);
+            const wt = t => { const a = Engine.kalender.slots[t - 1]; return `${this._kalWt(a)} ${this._kalKurz(a)}`; };
+            html.splice(1, 0, ...je.map(t => `<div class="dots-item" onclick="App._selectKo(${t})">⚔ ${ko[t].kurz} · ${wt(t)}</div>`));
+        }
+        p.innerHTML = html.join(''); p.dataset.mode = 'matchday';
         const r = evt.target.getBoundingClientRect();
         p.style.display = 'block'; p.style.top = (r.bottom + 4) + 'px'; p.style.left = Math.max(4, r.left - 20) + 'px';
     },
@@ -776,6 +782,14 @@ const App = {
         this.matchdayViewIdx = idx; this.zonesCache = null; this.tsView = null;
         if (this.activeLeague === '__pokal__') this.showPokal(); else this.loadLeague(this.activeLeague);
         this.updateStatus();
+    },
+
+    // Relegationstermin aus der Auswahl: aktuelle Ansicht (die Tabelle ändert sich danach nicht mehr), zum Spiel im Feed springen
+    _selectKo: function(t) {
+        this._selectMatchday(null);
+        const z = [...document.querySelectorAll(`#md-feed [data-ko="${t}"]`)];
+        if (z[0]) z[0].scrollIntoView({ block: 'center' });
+        z.forEach(e => e.classList.add('res-new'));
     },
 
     // Saisonkalender: ein Termin ist NICHT der Liga-Spieltag. e = Eintrag aus matchdayHistory, null = laufender

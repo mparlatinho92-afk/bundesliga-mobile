@@ -237,7 +237,7 @@ _amaFeldSet: function(feld, wert) { this._amaFeld = Object.assign({}, this._amaF
 _SR_ART: { zwang: 'Zwangsabstieg aus', zg: 'Rückzug während der Saison aus', platz: 'gibt den Platz an die Erste ab –' },
 // Action-Modus hat Amateurpokal oder Sonder-Relegation gespielt: ist der Amateurpokal offen, den Reiter der Runde zeigen
 _koGespielt: function(day) {
-    const e = day.ko.find(x => x.art !== 'rele');
+    const e = day.ko.find(x => x.art !== 'rele' && x.art !== 'runde');
     if (!e || this.activeLeague !== '__amateur__') return;
     if (e.art === 'ama') { this.amateurTab = e.ri; return; }
     const sr = (Engine.amateurpokal.sonder || []).find(x => x.lid === e.lid);

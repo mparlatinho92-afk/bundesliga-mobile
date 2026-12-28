@@ -1,5 +1,5 @@
 // Siegquoten der Relegation gegen die Zielwerte (Engine.RELE_KLASSE, Nutzer 15.11.2026: „Mischung aus Statistik und Plausibilität“):
-// bl Erstligist bleibt ~72 %, zl Zweitligist bleibt ~37 %, rl (gleichklassig) ~50 %. Gemessen in echten Saisons (Duell in der Saison
+// bl Erstligist bleibt ~72 %, zl Zweitligist bleibt ~37 %, rl (gleichklassig) ~50 %, byn/bys Regionalligist bleibt ~70 % (28.12.2026). Gemessen in echten Saisons (Duell in der Saison
 // gespielt), Toleranz = 2,5 Standardfehler der Stichprobe (mindestens 5 Punkte).
 //   node tools/relegation_quote_check.cjs [saisons=120]
 //   node tools/relegation_quote_check.cjs 120 --kaputt    Gegenprobe: ohne Zuschlag → bl muss durchfallen
@@ -15,7 +15,7 @@ const _log = console.log; console.log = () => {}; console.warn = () => {};
 const N = +process.argv[2] || 120, KAPUTT = process.argv.includes('--kaputt');
 Engine.init();
 if (KAPUTT) Object.values(Engine.RELE_KLASSE).forEach(k => { k.plus = 0; });
-const ZIEL = { bl: 0.72, zl: 0.37, rl: 0.5 }, st = {};
+const ZIEL = { bl: 0.72, zl: 0.37, rl: 0.5, byn: 0.7, bys: 0.7 }, st = {};
 for (let s = 0; s < N; s++) {
     Engine.simulateFullSeason();
     const R = Engine.relegation;

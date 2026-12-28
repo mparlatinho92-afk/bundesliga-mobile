@@ -505,7 +505,7 @@ loadLeague: function(lid) {
             // Nachrücker (freier Platz nach Lizenzentzügen): nicht als Aufstieg über die – verlorene – Relegation zeigen
             if (nl != null && nl < l.level && (((Engine.archive && Engine.archive.strafen) || {})[Engine.history[this.viewHistoryOffset].year] || []).some(s => s.id === t.id && s.art === 'nachrueck'))
                 return { cls: 'row-fix-up', full: `▲ ${nn} (nachgerückt)`, compact: `▲ ${nid} ⤴`, col: 'var(--c-fix-up)', ziel: nid, tip: 'nachgerückt: nach Lizenzentzügen war ein Platz frei' };
-            if (nl != null && nl < l.level) return { cls: 'row-fix-up', full: `▲ ${nn}${rd ? ' (Relegation)' : ''}`, compact: `▲ ${nid}${rd ? ' ⇄' : ''}`, col: 'var(--c-fix-up)', ziel: nid, tip: rd && rd.tip };
+            if (nl != null && nl < l.level) return { cls: 'row-fix-up', full: `▲ ${nn}${rd ? rd.runde ? ' (Aufstiegsrunde)' : ' (Relegation)' : ''}`, compact: `▲ ${nid}${rd ? ' ⇄' : ''}`, col: 'var(--c-fix-up)', ziel: nid, tip: rd && rd.tip };
             // Rückzug/Zwangsabstieg/Platz an die Erste: rot wie ein Abstieg, aber so benannt (Ziel = tiefere Liga oder Amateurpokal)
             const sa = folgeInfo.strafe[t.id];
             if (sa && nid !== lid) {   // auch gleiche Ebene: Platz der Zweiten in der Nachbarstaffel
@@ -553,7 +553,8 @@ loadLeague: function(lid) {
                 rowClass = "row-var-up";
                 const tgt = Engine.findTarget(ft, l.level - 1, lid);
                 // ⇄ allein sagt nicht, dass erst die Relegation entscheidet (Nutzer 30.10.2026)
-                infoText = tgt ? `⇄ ${tgt.name} (Relegation)` : "⇄ Relegation"; infoCompact = tgt ? `⇄ ${tgt.id} (Rel.)` : "⇄ Rel."; infoCol = "var(--c-var-up)"; infoZiel = tgt ? tgt.id : "";
+                const am = Engine._aufModus && Engine._aufModus(lid), rw = am && Engine._RUNDEN[am.k] ? 'Aufstiegsrunde' : 'Relegation', rwK = rw === 'Relegation' ? 'Rel.' : 'Rd.';
+                infoText = tgt ? `⇄ ${tgt.name} (${rw})` : `⇄ ${rw}`; infoCompact = tgt ? `⇄ ${tgt.id} (${rwK})` : `⇄ ${rwK}`; infoCol = "var(--c-var-up)"; infoZiel = tgt ? tgt.id : "";
             } else if (aufZ[t.id] === 'verzicht') {
                 // Aufstiegsverzicht (Geld, Stadion, Lizenz) – wird im letzten Saisonviertel bekannt, der Nächste rückt nach
                 infoText = "✋ Aufstiegsverzicht"; infoCompact = "✋ Verz."; infoCol = "var(--muted)";
@@ -575,7 +576,7 @@ loadLeague: function(lid) {
         // bekämen ein "▼ Amateurpokal" an die Abstiegsplätze.
         const istBoden = l.level >= 5 && !(Engine.DOWN_MAP[lid] || []).length;
         const abstiegsZiel = () => istBoden ? null : Engine.findTarget(ft, l.level + 1, lid);
-        const aus = ausgang ? ausgang(t, rank, revRank) : null;
+        const aus = ausgang ? ausgang(t, rank, revRank) : this.viewHistoryOffset === null && this.matchdayViewIdx === null && !this.tsView ? this._releStand(t, ft, lid) : null;
         if (aus) { rowClass = aus.cls; infoText = aus.full; infoCompact = aus.compact; infoCol = aus.col; infoZiel = aus.ziel; infoTip = aus.tip || ''; rele = !!aus.rele; }
         else if (ausgang) { /* geblieben: keine Zone */ }
         else if (revRank <= fixDown) {
@@ -583,11 +584,12 @@ loadLeague: function(lid) {
             const tgt = abstiegsZiel();
             infoText = tgt ? `▼ ${tgt.name}` : (istBoden ? "▼ Amateurpokal" : "▼ Abstieg");
             infoCompact = tgt ? `▼ ${tgt.id}` : (istBoden ? "▼ AP" : "▼"); infoCol = "var(--c-fix-down)"; infoZiel = tgt ? tgt.id : (istBoden ? "__amateur__" : "");
-        } else if (revRank <= fixDown + varDown) {
+        } else if (revRank <= fixDown + varDown && !(_z.releDown && revRank > fixDown + varDown - _z.releDown && this._releByFest(t.id))) {
             rowClass = "row-var-down";
             const tgt = abstiegsZiel();
-            infoText = tgt ? `▽ ${tgt.name}` : (istBoden ? "▽ Amateurpokal?" : "▽ Abstieg?");
-            infoCompact = tgt ? `▽ ${tgt.id}` : (istBoden ? "▽ AP" : "▽"); infoCol = "var(--c-var-down)"; infoZiel = tgt ? tgt.id : (istBoden ? "__amateur__" : "");
+            const inRele = tgt && revRank > fixDown + varDown - (_z.releDown || 0);   // Bayern: die beiden über den Abstiegsplätzen spielen Relegation
+            infoText = tgt ? (inRele ? `⇄ ${tgt.name} (Relegation)` : `▽ ${tgt.name}`) : (istBoden ? "▽ Amateurpokal?" : "▽ Abstieg?");
+            infoCompact = tgt ? (inRele ? `⇄ ${tgt.id} (Rel.)` : `▽ ${tgt.id}`) : (istBoden ? "▽ AP" : "▽"); infoCol = "var(--c-var-down)"; infoZiel = tgt ? tgt.id : (istBoden ? "__amateur__" : "");
         }
 
         let rankCls = '';
@@ -2077,10 +2079,27 @@ _ewigeCombiFor: function(lid) {
     return this.EWIGE_COMBI.find(c => c.ids.includes(lid)) || null;
 },
 
+// Aufstiegsrunde zur Regionalliga im Archiv: betrifft sie diese Liga (Ziel oder Herkunft eines Teilnehmers)?
+_rundeVon: function(e, lid) { return !!e.runde && (e.runde.ziel === lid || e.runde.tab.some(x => x.l === lid)); },
+// Tabelle und Spiele einer Aufstiegsrunde (Spielfeed, Relegations-Ansicht, Berichte). R = { tab, auf|null, ziel, direkt? }, spiele = [{ kopf, sp:
+// [{ h, a, erg, live, w }] }] – fehlt erg, steht das Spiel noch aus. Namen schrumpfen mit …, die Punkte bleiben immer sichtbar
+_rundeHtml: function(R, spiele, y) {
+    const T = id => Engine.teams[id] || GAME_DATA.teams[id] || {}, esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const nm = id => esc((y && this._histClubName(id, y)) || T(id).name || id), wp = id => T(id).thumb ? `<img src="${T(id).thumb}" alt="" loading="lazy">` : '<i></i>';
+    const v = (id, c) => `<span class="rd-t ${c || ''}" onclick="event.stopPropagation();App.showSteckbrief('${id}')">${wp(id)}<span class="rd-n">${nm(id)}</span></span>`;
+    const auf = R.auf || [], direkt = (R.direkt || []).filter(x => x.id);
+    return `<div class="rd"><div class="rd-tab">${R.tab.map((x, i) => `<div class="rd-z${auf.includes(x.id) ? ' rd-auf' : ''}"><span>${i + 1}.</span>${v(x.id)}<small>${esc(this._ligaShort(x.l))}</small><span>${x.gf}:${x.ga}</span><b>${x.pts}</b></div>`).join('')}</div>`
+        + `<div class="rd-sp">${spiele.map(s => `<div class="rd-k"${s.t ? ` data-ko="${s.t}"` : ''}>${s.kopf}</div>${s.sp.map(m => `<div class="rd-m">${v(m.h, 'rd-h')}<b${m.live ? ' class="rd-live"' : ''}>${m.erg || '–:–'}</b>${v(m.a)}</div>`).join('')}`).join('')}</div>`
+        + (R.auf ? `<div class="rd-fuss">▲ ${auf.map(nm).join(', ') || '–'}${direkt.length ? ` · direkt: ${direkt.map(x => nm(x.id)).join(', ')}` : ''}</div>` : '') + '</div>';
+},
+_rundeArchHtml: function(R, y) {
+    return this._rundeHtml(R, [0, 1, 2].map(r => ({ kopf: `${r + 1}. Spieltag`, sp: R.sp.filter(m => m.r === r).map(m => ({ h: m.h, a: m.a, erg: `${m.s1}:${m.s2}` })) })).filter(s => s.sp.length), y);
+},
+
 // Hat diese Liga archivierte Relegationsdaten (als Teilnehmer-Herkunft)? → Tab-Button anzeigen
 _leagueHasRelegation: function(lid) {
     const rel = (Engine.archive && Engine.archive.relegation) || [];
-    return rel.some(snap => snap.results.some(e => e.lH === lid || e.lA === lid || e.lW === lid));
+    return rel.some(snap => snap.results.some(e => e.lH === lid || e.lA === lid || e.lW === lid || this._rundeVon(e, lid)));
 },
 
 // Kompaktes Liga-Kürzel (für enge Labels, z.B. mobile Relegations-Ansicht):
@@ -2348,7 +2367,7 @@ _fillRelegationChronik: function(lid) {
         if (document.getElementById('rel-chron') !== el) return; // Ansicht inzwischen gewechselt
         if (!rel || !rel.length) rel = (Engine.archive && Engine.archive.relegation) || [];
         const seasons = rel
-            .map(snap => ({ y: snap.y, results: (snap.results || []).filter(e => e.lH === lid || e.lA === lid || e.lW === lid) }))
+            .map(snap => ({ y: snap.y, results: (snap.results || []).filter(e => e.lH === lid || e.lA === lid || e.lW === lid || this._rundeVon(e, lid)) }))
             .filter(s => s.results.length)
             .sort((a, b) => sort === 'desc' ? yr(b.y) - yr(a.y) : yr(a.y) - yr(b.y));
         const cnt = document.getElementById('rel-count'); if (cnt) cnt.textContent = seasons.length + ' Saison' + (seasons.length === 1 ? '' : 's') + ' mit Relegation';
@@ -2357,6 +2376,7 @@ _fillRelegationChronik: function(lid) {
         // Aufbau wie die Spielliste: Heim | Ergebnis | Gast, Gesamtstand groß, Hin-/Rückspiel und Elfmeterschießen klein darunter
         const body = seasons.map(s => `<div class="rel-s"><div class="rel-y">${s.y}</div><div class="rel-ds">${s.results.map(e => {
             const win = e.winnerId;
+            if (e.runde) return `<div class="rel-rd"><div class="rel-rdk">${e.match}</div>${this._rundeArchHtml(e.runde, s.y)}</div>`;
             if (!e.hId || !e.aId) return `<div class="rel-d">${team(win, e.lW, s.y, 'rel-h rel-auf')}<span class="rel-e rel-auf">▲</span><span class="rel-dir">${(e.result || e.match || '').replace(/^▲\s*/, '')}</span></div>`;
             const her = l => e.aufstieg && l === e.lW ? '' : l;   // Herkunftsliga unbekannt: dort steht das Aufstiegsziel (_seedHistory)
             const m = (e.result || '').match(/^\s*(\d+:\d+)\s*(.*)$/);
@@ -2623,7 +2643,7 @@ _renderArchivedSeason: function(lid, y, extraBar) {
             const nh = nid != null && nid !== lid && nl === lvlF && this._histGebiet(lid) === 'DDR' ? this._histLeague(nid) : null;
             if (nh && nh.firstYear === sy + 1)
                 return { cls: 'row-quali', full: `➔ Qualifiziert für ${nname}`, compact: `➔ ${nk}`, ziel: nid, tip: `${ny} in die neu gegründete ${nname}` };
-            const rd = playoffEra ? this._releDuell(r.id, y) : null, rz = rd ? ' (Relegation)' : '', rk = rd ? ' ⇄' : '';
+            const rd = playoffEra ? this._releDuell(r.id, y) : null, rz = rd ? rd.runde ? ' (Aufstiegsrunde)' : ' (Relegation)' : '', rk = rd ? ' ⇄' : '';
             if (nl != null && nl < lvlF) return { cls: 'row-fix-up', full: `▲ ${nname}${rz}`, compact: `▲ ${nk}${rk}`, ziel: nid, rtip: rd && rd.tip };   // aufgestiegen
             if (vorStart && (nid == null || nl > lvlF)) {
                 // In einen anderen Verein aufgegangen (tools/hist_fusion.json, Fusionsjahr = Beginn der Folgesaison)
@@ -2981,12 +3001,38 @@ _ansichtHolen: function(lid) {
 // sagt der Verbleib (geblieben + gewonnen = Klasse gehalten), nicht lH/lA – die sind bei historischen Duellen nur geschätzt.
 _releDuell: function(id, y) {
     const R = ((Engine.archive && Engine.archive.relegation) || []).find(r => r.y === y);
+    const g = R && (R.results || []).find(e => e.runde && e.runde.tab.some(x => x.id === id));   // Aufstiegsrunde zur Regionalliga
+    if (g) return { sieg: g.runde.auf.includes(id), runde: 1, tip: `${g.match}: Platz ${g.runde.tab.findIndex(x => x.id === id) + 1} von ${g.runde.tab.length}` };
     const e = R && (R.results || []).filter(e => e.hId && e.aId && (e.hId === id || e.aId === id)).pop(); if (!e) return null;
     const nm = i => (Engine.teams[i] || GAME_DATA.teams[i] || {}).name || (typeof HISTORIC_CLUBS !== 'undefined' && HISTORIC_CLUBS[i]) || i;
     return { sieg: e.winnerId === id, tip: `Relegation: ${nm(e.hId)} – ${nm(e.aId)} ${e.result || ''}`.trim() };
 },
+// Laufende Saison, Relegation oder Aufstiegsrunde schon entschieden: Zone nach dem Ausgang statt „⇄ … (Relegation)“ – sonst sah die Tabelle
+// bis zum Saisonwechsel so aus, als stünde sie noch aus (Nutzer 28.12.2026). Zwangsabsteiger behalten ihre eigene Anzeige
+_releStand: function(t, ft, lid) {
+    const R = Engine.relegation, l = Engine.leagues[lid];
+    if (!R || R.y !== Engine.getFormattedSeason() || !l || Engine._zwangBekannt().has(t.id)) return null;
+    const auf = (ziel, wort, tip) => ziel ? { cls: 'row-fix-up', full: `▲ ${ziel.name} (${wort})`, compact: `▲ ${ziel.id} ⇄`, col: 'var(--c-fix-up)', ziel: ziel.id, tip } : null;
+    const nm = i => (Engine.teams[i] || {}).name || i, dabei = Object.values(R.d);
+    const g = dabei.find(d => d.auf && d.feld.some(x => x.id === t.id));
+    if (g) { const I = Engine._RUNDEN[g.k], T = Engine._rundeTab(g), tip = `${I.name}: Platz ${T.findIndex(x => x.id === t.id) + 1} von ${T.length}`;
+        return g.auf.includes(t.id) ? auf(Engine.leagues[I.ziel], 'Aufstiegsrunde', tip) : this._releGeblieben({ runde: 1, sieg: false, tip }); }
+    const d = dabei.find(d => d.winnerId && d.hin && (d.hoch === t.id || d.tief === t.id));
+    if (!d) return null;
+    const tip = `Relegation: ${nm(d.hoch)} – ${nm(d.tief)} ${d.hin.s1 + d.rueck.s1}:${d.hin.s2 + d.rueck.s2}`, sieg = d.winnerId === t.id;
+    if (d.k === 'rl' || d.tief === t.id) return sieg ? auf(Engine.findTarget(ft, l.level - 1, lid), 'Relegation', tip) : this._releGeblieben({ sieg: false, tip });
+    if (sieg) return this._releGeblieben({ sieg: true, tip });
+    const z = Engine.findTarget(ft, l.level + 1, lid);
+    return z ? { cls: 'row-fix-down', full: `▼ ${z.name} (Relegation)`, compact: `▼ ${z.id} ⇄`, col: 'var(--c-fix-down)', ziel: z.id, tip } : null;
+},
+// Relegation Bayern hat begonnen: die Paarungen stehen fest – ein anderer Verein auf diesen Plätzen spielt keine (z. B. Reserve, deren Erste herunterkommt)
+_releByFest: function(id) {
+    const R = Engine.relegation, D = R && R.y === Engine.getFormattedSeason() ? Object.keys(Engine._RELE_BY).map(k => R.d[k]).filter(Boolean) : [];
+    return D.length > 0 && !D.some(d => d.hoch === id);
+},
 // Zone für einen Relegationsteilnehmer, der in seiner Liga blieb (beide Saison-Ansichten)
 _releGeblieben: function(d) {
+    if (d.runde) return { cls: 'row-var-up', full: '⇄ Aufstiegsrunde verpasst', compact: '⇄ ✗', col: 'var(--c-var-up)', ziel: '', tip: d.tip, rele: 1 };
     return d.sieg ? { cls: 'row-var-down', full: '⇄ Relegation gewonnen', compact: '⇄ ✓', col: 'var(--c-var-down)', ziel: '', tip: d.tip + ' – Klasse gehalten', rele: 1 }
         : { cls: 'row-var-up', full: '⇄ Relegation verloren', compact: '⇄ ✗', col: 'var(--c-var-up)', ziel: '', tip: d.tip + ' – Aufstieg verpasst', rele: 1 };
 },
@@ -3248,6 +3294,7 @@ _releFeed: function(lid) {
     const R = Engine.relegation && Engine.relegation.y === Engine.getFormattedSeason() ? Engine.relegation.d : {};
     const nm = id => (Engine.teams[id] || GAME_DATA.teams[id] || {}).name || id;
     const nSpan = id => `<span onclick="event.stopPropagation();App.showSteckbrief('${id}')" style="cursor:pointer">${nm(id)}</span>`;
+    const wp = id => { const th = (Engine.teams[id] || GAME_DATA.teams[id] || {}).thumb; return th ? `<img src="${th}" class="res-wp" alt="" loading="lazy">` : '<span class="res-wp"></span>'; };
     const tag = t => `${this._kalWt(K.slots[t - 1])} ${this._kalKurz(K.slots[t - 1])}`;
     let out = '';
     const AL = Engine.actionLive && Engine.actionLive.koTag && this.matchdayViewIdx === null ? Engine.actionLive : null;   // Halbzeit-Modus: Zwischenstand
@@ -3263,7 +3310,7 @@ _releFeed: function(lid) {
                 const [hId, aId] = hh ? [p.hoch, p.tief] : [p.tief, p.hoch];
                 const lx = AL && !s && AL.live.find(x => x.art === 'rele' && x.k === r.k && x.leg === leg), lp = lx && lx.parts[Math.min(AL.stage, lx.parts.length) - 1];
                 const erg = lp ? `${lp.h}:${lp.a}` : s ? (hh ? `${s.s1}:${s.s2}` : `${s.s2}:${s.s1}`) + (s.pen ? ` i.E. ${hh ? s.pen[0] + ':' + s.pen[1] : s.pen[1] + ':' + s.pen[0]}` : s.nv ? ' n.V.' : '') : '–:–';
-                return `<div class="res-row"><span class="res-h">${nSpan(hId)}</span><b class="res-sc"${lp ? ' style="color:var(--c-var-up)"' : ''}>${erg}</b><span class="res-a">${nSpan(aId)}</span></div>
+                return `<div class="res-row" data-ko="${t}"><span class="res-h">${nSpan(hId)}${wp(hId)}</span><b class="res-sc"${lp ? ' style="color:var(--c-var-up)"' : ''}>${erg}</b><span class="res-a">${wp(aId)}${nSpan(aId)}</span></div>
                     <div style="font-size:11px;color:${lp ? 'var(--c-var-up)' : 'var(--muted)'};text-align:center;margin-top:-2px">${lp ? '⏱ ' + lp.label + ' · ' : ''}${leg === 'hin' ? 'Hinspiel' : 'Rückspiel'} · ${tag(t)}, ${Engine.KO_ANSTOSS[r.k][leg === 'hin' ? 0 : 1]} Uhr</div>`;
             };
             const fertig = d && d.winnerId, aH = fertig ? d.hin.s1 + d.rueck.s1 : 0, aT = fertig ? d.hin.s2 + d.rueck.s2 : 0;
@@ -3273,6 +3320,18 @@ _releFeed: function(lid) {
         }
         out += `<div style="background:var(--panel-2);border-bottom:1px solid var(--border);font-size:13px;padding:6px 15px 8px">
             <div style="opacity:0.6;padding-bottom:4px">⚔ ${info.name} · ${tag(r.t[0])} und ${tag(r.t[1])}</div><div class="reslist">${zeilen}</div></div>`;
+    });
+    // Aufstiegsrunden zur Regionalliga: Tabelle und drei Spieltage; vor dem ersten Spiel Feld nach Stand jetzt
+    (K.runden || []).filter(r => r.l.includes(lid)).forEach(r => {
+        const info = Engine._RUNDEN[r.k], da = Engine._rundeHolen(r.k), d = da || Object.assign({ k: r.k, sp: [] }, Engine._rundeFeld(r.k));
+        const spiele = r.t.map((t, i) => {
+            const P = Engine._rundePaare(d, i);
+            return { t, kopf: `${i + 1}. Spieltag · ${tag(t)}, ${Engine.KO_ANSTOSS[r.k][i]} Uhr${P.some(p => p.n) ? ' · neutraler Platz' : ''}${!P.length && d.feld.length === 3 ? ' · Paarung nach dem 1. Spiel' : ''}`,
+                sp: P.map(p => { const s = d.sp.find(x => x.r === i && x.h === p.h), lx = AL && !s && AL.live.find(x => x.art === 'runde' && x.k === r.k && x.r === i && x.hId === p.h), lp = lx && lx.parts[Math.min(AL.stage, lx.parts.length) - 1];
+                    return { h: p.h, a: p.a, erg: lp ? `${lp.h}:${lp.a}` : s ? `${s.s1}:${s.s2}` : '', live: !!lp }; }) };
+        });
+        out += `<div class="rd-feed"><div class="rd-titel">⚔ ${info.name} · ${info.auf === 1 ? 'ein Platz' : info.auf + ' Plätze'}</div>${da ? '' : '<div class="rd-hinweis">Feld nach Stand jetzt – fest nach dem letzten Spieltag</div>'}
+            ${this._rundeHtml({ tab: Engine._rundeTab(d), auf: d.auf || null, direkt: Object.entries(d.direkt || {}).map(([l, id]) => ({ l, id })) }, spiele)}</div>`;
     });
     return out;
 },

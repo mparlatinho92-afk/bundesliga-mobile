@@ -24,7 +24,7 @@ _swBewegungen: function(y) {
     const nachIds = nachH ? Object.keys(nachH.teams || {}) : Object.keys(Engine.teams).filter(id => Engine.teams[id].leagueId);
     const rel = new Set();
     ((Engine.archive && Engine.archive.relegation) || []).filter(r => r.y === y)
-        .forEach(r => (r.results || []).forEach(x => { if (x.hId) rel.add(x.hId); if (x.aId) rel.add(x.aId); }));
+        .forEach(r => (r.results || []).forEach(x => { if (x.hId) rel.add(x.hId); if (x.aId) rel.add(x.aId); if (x.runde) x.runde.tab.forEach(v => rel.add(v.id)); }));
     const lvl = lid => (Engine.leagues[lid] && Engine.leagues[lid].level) || 99;
     // Zwangsabstieg / Rückzug nach der Saison (Engine 1b/5a, archive.strafen): eigene Art statt „Absteiger“/„In den Amateurpokal“
     // „Die Zweite wird zur Ersten“: Erste mit tausch -> zwang_tausch, die Reserve, die den Platz abgibt -> platz (Nutzer 08.11.2026)
@@ -86,7 +86,7 @@ _swExport: function(y) {
 
 _SW_ART: {
     up:        { t: 'Aufsteiger',              ic: '▲', c: 'var(--c-fix-up)' },
-    rele_up:   { t: 'Aufstieg über Relegation', ic: '⇄', c: '#00bcd4' },
+    rele_up:   { t: 'Aufstieg über Relegation/Aufstiegsrunde', ic: '⇄', c: '#00bcd4' },
     down:      { t: 'Absteiger',               ic: '▼', c: 'var(--c-fix-down)' },
     rele_down: { t: 'Abstieg über Relegation',  ic: '⇄', c: '#00bcd4' },
     ama_up:    { t: 'Aus dem Amateurpokal',     ic: '▲', c: 'var(--c-fix-up)' },

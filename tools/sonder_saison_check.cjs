@@ -70,7 +70,7 @@ for (let s = 0; s < N; s++) {
         fertig();
         const alle = (A.sonder || []).flatMap(x => x.kand.map(c => c.id));
         if (new Set(alle).size !== alle.length) f(`${y}: ein Verein steht in zwei Feldern`);
-        if (action) { n.action++; const R = Engine.relegation; if (!R || R.y !== y || Object.values(R.d).filter(d => d.winnerId).length !== 3) f(`${y}: Action-Modus ohne Relegationsduelle`); }
+        if (action) { n.action++; const R = Engine.relegation; if (!R || R.y !== y || Object.values(R.d).filter(d => d.winnerId || d.auf).length !== 7) f(`${y}: Action-Modus ohne Relegationsduelle`); }
         // (4)
         Engine.rollbackAmateurToMatchday(T[1] - 1); halb();
         if ((A.sonder || []).some(x => x.frei === 1 && x.spiele.length && x.auf.length)) f(`${y}: Rückgängig lässt Aufsteiger stehen`);

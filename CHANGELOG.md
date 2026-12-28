@@ -1,4 +1,12 @@
-﻿## v0.8.255 (28.12.2026)
+﻿## v0.8.256 (28.12.2026)
+- NEU: Aufstiegsrunden zur Regionalliga Nord und Südwest mit Tabelle und drei Spieltagen (ab der nächsten Saison)
+- NEU: Relegation Regionalliga Bayern gegen die Zweiten der Bayernligen mit Hin- und Rückspiel (ab der nächsten Saison)
+- NEU: Relegationstermine in der Spieltag-Auswahl, das Datumsfeld nennt das nächste Relegationsspiel
+- NEU: Tabelle zeigt nach der Relegation den Ausgang
+- FIX: Wappen bei den Relegationsspielen im Spielfeed
+- FIX: Meister der Regionalliga Nordost stand in Jahren mit Direktaufstieg als Relegationsteilnehmer
+
+## v0.8.255 (28.12.2026)
 - NEU: Spielausfälle und Nachholspiele im DFB-Pokal und in den Amateurpokalen
 - NEU: Kleine Vereine weichen im DFB-Pokal oft in ein größeres Stadion in der Nähe aus
 - VERBESSERT: Ausfälle und Verlegungen in den Ligen hängen jetzt auch von der Ebene ab (ab der nächsten Saison)
@@ -2379,6 +2387,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

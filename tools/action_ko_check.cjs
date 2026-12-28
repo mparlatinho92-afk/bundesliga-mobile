@@ -1,6 +1,6 @@
 // Action-Modus: Relegation, Aufstiegsspiele und Sonder-Relegation als eigene Tage (Nutzer 26.12.2026). Je Saison eine Tiefe (1 Tag, 2 Uhrzeit,
 // 3 Halbzeit, 4 Live), nach JEDEM Schritt Speichern/Laden nachgestellt (JSON). Prüft:
-//   (1) gewählte Ligen: alle sechs Relegationsspiele kommen als Tag mit richtigem Wochentag und Anstoß, keins läuft nebenbei (_releSpiel)
+//   (1) gewählte Ligen: alle zehn Relegationsspiele und neun Spiele der Aufstiegsrunden zur Regionalliga kommen als Tag mit richtigem Wochentag und Anstoß, keins läuft nebenbei (_releSpiel)
 //   (2) Tiefe 3: mind. 2 Stufen, vor der letzten Stufe ist nichts eingetragen; letzte Stufe = eingetragenes Ergebnis
 //   (3) Tiefe 4: Tor-Ereignisse der Konferenz = Endstand
 //   (4) Duell schlüssig (Sieger aus Gesamtstand/n.V./i.E.), Saisonwechsel übernimmt es; Sonder-Relegation vollständig und übernommen
@@ -18,9 +18,10 @@ Engine.init(); Engine.fastMode = true;
 if (process.argv.includes('--kaputt')) Engine._koTage = () => [];
 if (process.argv.includes('--kaputt-saison')) { Engine.simulateFullSeason = function () { while (this.currentMatchday < this.totalMatchdays) this.playNextMatchday(); this.sortTables(); }; }
 let neben = 0; { const o = Engine._releSpiel; Engine._releSpiel = function () { neben++; return o.apply(this, arguments); }; }
+{ const o = Engine._rundeTag; Engine._rundeTag = function (d, r) { const v = d.sp.length; o.call(this, d, r); neben += d.sp.length - v; }; }
 const n = { rele: 0, nv: 0, ie: 0, sonder: 0, stufen: {}, ohne: 0, nur2: 0 }, WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const neuLaden = () => { for (const k of ['actionState', 'relegation', 'amateurpokal']) Engine[k] = JSON.parse(JSON.stringify(Engine[k])); };
-const eintrag = e => e.art === 'ama' ? (m => m.winnerId && m)(Engine.amateurpokal.rounds[e.ri].matches[e.i]) : e.art === 'rele' ? Engine.relegation.d[e.k][e.leg] : (m => m.winnerId && m)(Engine.amateurpokal.sonder.find(s => s.lid === e.lid).spiele[e.i]);
+const eintrag = e => e.art === 'runde' ? Engine.relegation.d[e.k].sp.find(x => x.r === e.r && x.h === e.p.h) : e.art === 'ama' ? (m => m.winnerId && m)(Engine.amateurpokal.rounds[e.ri].matches[e.i]) : e.art === 'rele' ? Engine.relegation.d[e.k][e.leg] : (m => m.winnerId && m)(Engine.amateurpokal.sonder.find(s => s.lid === e.lid).spiele[e.i]);
 for (let s = 0; s < N; s++) {
     const y = Engine.getFormattedSeason(), art = s % 5 === 4 ? 'ohne' : s % 5 === 3 ? 'nur2' : 'alle', depth = art === 'alle' ? [1, 2, 3, 4][n.lauf = ((n.lauf || 0) + 1) % 4] : 3;
     const K = Engine.kalender, ab = Math.min(...K.rele.map(r => r.t[0]));
@@ -53,14 +54,17 @@ for (let s = 0; s < N; s++) {
         }
     }
     const rel = gesehen.filter(e => e.art === 'rele').map(e => e.k + e.leg).sort().join(','), son = gesehen.filter(e => e.art === 'sonder').length;
-    const soll = art === 'alle' ? 'blhin,blrueck,rlhin,rlrueck,zlhin,zlrueck' : art === 'nur2' ? 'blhin,blrueck,zlhin,zlrueck' : '';
+    const soll = art === 'alle' ? 'blhin,blrueck,bynhin,bynrueck,byshin,bysrueck,rlhin,rlrueck,zlhin,zlrueck' : art === 'nur2' ? 'blhin,blrueck,zlhin,zlrueck' : '';
     if (rel !== soll) f(`${y} (${art}): Relegationstage ${rel || 'keine'}, erwartet ${soll || 'keine'}`);
-    if (neben !== (art === 'alle' ? 0 : art === 'nur2' ? 2 : 6)) f(`${y} (${art}): ${neben} Spiele nebenbei`);
+    if (neben !== (art === 'alle' ? 0 : art === 'nur2' ? 15 : 19)) f(`${y} (${art}): ${neben} Spiele nebenbei`);
+    const rd = gesehen.filter(e => e.art === 'runde').length; if (rd !== (art === 'alle' ? 9 : 0)) f(`${y} (${art}): ${rd} Spiele der Aufstiegsrunden als Tag`);
     const sr = Engine.amateurpokal.sonder || [], spiele = sr.reduce((a, x) => a + x.spiele.length, 0);
     if (son !== (art === 'alle' ? spiele : 0)) f(`${y} (${art}): ${son} von ${spiele} Sonder-Spielen als Tag`);
     sr.forEach(x => { if (x.spiele.some(m => !m.winnerId) || x.auf.length !== Math.min(x.frei, x.kand.length) || new Set(x.auf).size !== x.auf.length) f(`${y}: Sonder-Relegation ${x.lid} unvollständig`); });
-    const D = Object.values((Engine.relegation || { d: {} }).d);
-    if (D.length !== 3) f(`${y}: ${D.length} Duelle`);
+    const alleD = Object.values((Engine.relegation || { d: {} }).d), D = alleD.filter(d => !d.feld), G = alleD.filter(d => d.feld);
+    if (D.length !== 5) f(`${y}: ${D.length} Duelle`);
+    if (G.length !== 2 || G.some(d => !d.auf)) f(`${y}: Aufstiegsrunden unvollständig`);
+    const rAuf = JSON.stringify(G.map(d => [d.k, d.auf]).sort());
     D.forEach(d => { if (!d.hin || !d.rueck) return f(`${y} ${d.k}: unvollständig`); const a = d.hin.s1 + d.rueck.s1, b = d.hin.s2 + d.rueck.s2, p = d.rueck.pen;
         if (d.winnerId !== (a > b ? d.hoch : b > a ? d.tief : p && (p[0] > p[1] ? d.hoch : d.tief))) f(`${y} ${d.k}: Sieger passt nicht zu ${a}:${b}`);
         if (d.rueck.nv) n.nv++; if (p) n.ie++; });
@@ -68,6 +72,7 @@ for (let s = 0; s < N; s++) {
     const kern = JSON.stringify(D.map(d => d.winnerId).sort()), auf = sr.flatMap(x => x.auf).sort().join();
     Engine.processSeasonTransition();
     if (JSON.stringify(((Engine.archive.relegation.find(x => x.y === y) || {}).results || []).filter(r => r.hId && r.aId).map(r => r.winnerId).sort()) !== kern) f(`${y}: Saisonwechsel übernimmt die Sieger nicht`);
+    if (JSON.stringify(Engine.archive.relegation.find(x => x.y === y).results.filter(r => r.runde).map(r => [r.runde.k, r.runde.auf]).sort()) !== rAuf) f(`${y}: Saisonwechsel übernimmt die Aufstiegsrunden nicht`);
     const snap = Engine.history[Engine.history.length - 1].amateurpokal; if ((snap.sonder || []).flatMap(x => x.auf).sort().join() !== auf) f(`${y}: Sonder-Aufsteiger nicht übernommen`);
 }
 // (7) „Saison“ mitten im Action-Spieltag (je Tiefe, Ligaspieltag und Relegations-Hinspiel): nichts geht verloren
@@ -75,12 +80,13 @@ for (const depth of [1, 2, 3, 4]) for (const wo of ['liga', 'rele']) {
     const K = Engine.kalender, y = Engine.getFormattedSeason(), T = wo === 'liga' ? K.liga['1'][3] : K.rele.find(r => r.k === 'bl').t[0];
     while (Engine.currentMatchday < T - 1) Engine.playNextMatchday();
     Engine.startActionMatchday({ on: true, depth, leagues: { 1: true, 2: true, 3: true }, ama: true });
-    if (depth === 4 && Engine.actionState.days[0].conf) Engine.confPrepareDay(Engine.actionState.days[0]); else if (wo === 'liga' || depth === 3) Engine.playActionStep();
+    if (!Engine.actionState) { f(`${y} (7) Tiefe ${depth} ${wo}: kein Action-Spieltag`); Engine.simulateFullSeason(); Engine.processSeasonTransition(); continue; }
+    if (depth === 4 && (Engine.actionState.days[0] || {}).conf) Engine.confPrepareDay(Engine.actionState.days[0]); else if (wo === 'liga' || depth === 3) Engine.playActionStep();
     if (!Engine.actionState) f(`${y} (7) Tiefe ${depth} ${wo}: kein offener Spieltag, Prüfung ohne Aussage`);
     neuLaden(); Engine.simulateFullSeason();
     if (Engine.actionState) f(`${y} (7) Tiefe ${depth} ${wo}: Spieltag noch offen`);
     for (const [l, soll] of [['1', 34], ['2', 34], ['3', 38]]) { const zg = Object.values(Engine.teams).filter(t => t.leagueId === l && t.zg); if (zg.length) { n.zg = (n.zg || 0) + 1; continue; }   /* Rückzug: Partien gestrichen, Zahl nicht aussagekräftig */ const falsch = Object.values(Engine.teams).filter(t => t.leagueId === l && t.stats.p !== soll).length; if (falsch) f(`${y} (7) Tiefe ${depth} ${wo}: ${falsch} Vereine der Liga ${l} ohne ${soll} Spiele`); }
-    if (Object.values((Engine.relegation || { d: {} }).d).filter(d => d.winnerId).length !== 3) f(`${y} (7) Tiefe ${depth} ${wo}: Relegation unvollständig`);
+    if (Object.values((Engine.relegation || { d: {} }).d).filter(d => d.winnerId || d.auf).length !== 7) f(`${y} (7) Tiefe ${depth} ${wo}: Relegation unvollständig`);
     Engine.processSeasonTransition();
 }
 L(`${N} Saisons: ${n.rele} Relegationsspiele und ${n.sonder} Sonder-Spiele im Action-Modus, ${n.nv}× n.V., ${n.ie}× i.E., Klicks je Halbzeit-Tag ${JSON.stringify(n.stufen)}, ${n.nur2}× nur 2. BL, ${n.ohne}× nichts gewählt`);

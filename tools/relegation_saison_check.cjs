@@ -1,6 +1,6 @@
 // Relegation als Teil der Saison (Nutzer 15.11.2026): Termine im Kalender, Hin- und Rückspiel, Verlängerung/Elfmeterschießen,
 // Übernahme im Saisonwechsel. Prüft headless über N Saisons:
-//   (1) Kalender v2 hat drei Duelle (bl, zl, rl) mit zwei Terminen NACH dem letzten Spieltag aller beteiligten Ligen
+//   (1) Kalender hat fünf Duelle (bl, zl, rl, seit 28.12.2026 byn/bys = Relegation Bayern) mit zwei Terminen NACH dem letzten Spieltag aller beteiligten Ligen
 //   (2) am Saisonende ist jedes Duell gespielt: Paarung = _relePaarung (gleiche Auswahl wie früher), Hin + Rück, Sieger schlüssig
 //       (mehr Tore gesamt; bei Gleichstand n.V. bzw. i.E.), Heimrecht: bl Hinspiel beim Erstligisten, zl beim Drittligisten
 //   (3) Saisonwechsel übernimmt genau dieses Ergebnis (archive.relegation, Format „Gesamt (Hin, Rück)“) und der Sieger spielt oben
@@ -35,7 +35,7 @@ for (let s = 0; s < N; s++) {
     if (!alt) {
         // (1)
         const ks = (K.rele || []).map(r => r.k).sort().join(',');
-        if (ks !== 'bl,rl,zl') f(`${y}: Relegationstermine ${ks || 'fehlen'}`);
+        if (ks !== 'bl,byn,bys,rl,zl') f(`${y}: Relegationstermine ${ks || 'fehlen'}`);
         (K.rele || []).forEach(r => { const letzter = Math.max(...r.l.map(l => (K.liga[l] || []).slice(-1)[0] || 0));
             if (!(r.t[0] > letzter && r.t[1] > r.t[0])) f(`${y} ${r.k}: Termine ${r.t} nicht nach dem letzten Spieltag ${letzter}`); });
         // (2)
@@ -70,11 +70,11 @@ for (let s = 0; s < N; s++) {
     Engine.processSeasonTransition();
     // (3)/(5)
     const arch = ((Engine.archive.relegation || []).find(x => x.y === y) || {}).results || [];
-    const echte = arch.filter(x => x.hId && x.aId);
-    if (echte.length !== 3) f(`${y}: ${echte.length} Duelle im Archiv statt 3`);
+    const echte = arch.filter(x => x.hId && x.aId), sollD = alt ? 3 : 5;   // Altstand (kalV 1) kennt die Relegation Bayern nicht
+    if (echte.length !== sollD) f(`${y}: ${echte.length} Duelle im Archiv statt ${sollD}`);
     echte.forEach(e => {
         if (!/^\d+:\d+ \(\d+:\d+, \d+:\d+\)/.test(e.result)) f(`${y} ${e.match}: Ergebnis „${e.result}“ ohne Hin/Rück`);
-        if (vorher) { const k = /^1\.BL/.test(e.match) ? 'bl' : /^2\.BL/.test(e.match) ? 'zl' : 'rl', d = vorher.d[k];
+        if (vorher) { const k = /^1\.BL/.test(e.match) ? 'bl' : /^2\.BL/.test(e.match) ? 'zl' : /BYL Nord/.test(e.match) ? 'byn' : /BYL Süd/.test(e.match) ? 'bys' : 'rl', d = vorher.d[k];
             if (d && d.winnerId !== e.winnerId) f(`${y} ${k}: Saisonwechsel nimmt ${e.winnerId} statt des gespielten Siegers ${d.winnerId}`); }
         const zw = new Set(((Engine.archive.strafen || {})[y] || []).filter(x => x.art === 'zwang' || x.art === 'zg').map(x => x.id));
         if (zw.has(e.winnerId) || zw.has(e.winnerId === e.hId ? e.aId : e.hId)) return;   // Zwangsabsteiger: Lizenz verweigert – Ausgang nicht sportlich

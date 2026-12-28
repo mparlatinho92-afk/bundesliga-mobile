@@ -17,7 +17,7 @@ const _log = console.log; console.log = () => {}; console.warn = () => {};
 const zahlen = process.argv.slice(2).filter(a => /^\d+$/.test(a)).map(Number), P = zahlen[0] || 40, SA = zahlen[1] == null ? 2 : zahlen[1];
 const fehler = [], f = s => fehler.push(s);
 Engine.init();
-if (Engine.kalV !== 5) f('neues Spiel läuft ohne Spielausfälle (kalV ' + Engine.kalV + ')');
+const NEU = Engine.kalV; if (NEU < 5) f('neues Spiel läuft ohne Spielausfälle (kalV ' + Engine.kalV + ')');
 if (process.argv.includes('--kaputt')) {
     const o = Engine._ausfaellePlanen;
     Engine._ausfaellePlanen = function () { o.call(this); Object.values(this.schedule).forEach((ms, i) => { const x = ms.findIndex(m => m.nh); if (x >= 0) ms.splice(x, 1); }); };
@@ -30,7 +30,7 @@ const paare = S => { const o = {}; Object.values(S).forEach(ms => ms.forEach(m =
 for (let i = 0; i < P; i++) {
     Engine.seasonSeed = (Math.random() * 0xFFFFFFFF) >>> 0;
     Engine.kalV = 2; Engine.generateSchedule(); const altS = Engine.schedule, altK = Engine.kalender, pa = paare(altS);
-    Engine.kalV = ALT ? 3 : 5; Engine.generateSchedule(); const S = Engine.schedule, K = Engine.kalender, pn = paare(S);
+    Engine.kalV = ALT ? 3 : NEU; Engine.generateSchedule(); const S = Engine.schedule, K = Engine.kalender, pn = paare(S);
     const alt = {}; Object.entries(altS).forEach(([t, ms]) => { alt[K.slots.indexOf(altK.slots[t - 1]) + 1] = ms; });
     const ka = Object.keys(pa), kn = Object.keys(pn);
     if (ka.length !== kn.length || ka.some(k => pa[k] !== pn[k])) f(`Plan ${i}: Paarungen verändert (${ka.length} → ${kn.length})`);

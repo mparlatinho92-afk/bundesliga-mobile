@@ -194,6 +194,13 @@ _AUF_ZIEL_JE_EBENE: { 2: '1', 3: '2', 4: '3' },
 _aufstiegAusgang: function(id, saison, lid) {
     if (typeof AUFSTIEG_SEED === 'undefined' || !id || !saison) return null;
     const lvl = ((typeof Engine !== 'undefined' && Engine.leagues && Engine.leagues[lid]) || (GAME_DATA.leagues || {})[lid] || {}).level;
+    if (lvl === 5) {   // Oberliga: nur gespielte Saisons mit Aufstiegsrunde oder Relegation zur Regionalliga
+        const R = ((Engine.archive || {}).relegation || []).find(r => parseInt(r.y) === parseInt(String(saison)));
+        const e = R && (R.results || []).find(x => x.runde ? x.runde.tab.some(v => v.id === id) : x.hId && (x.hId === id || x.aId === id));
+        if (!e) return null;
+        return (e.runde ? e.runde.auf.includes(id) : e.winnerId === id) ? { txt: e.runde ? '▲ über die Aufstiegsrunde' : '▲ über die Relegation', farbe: '#4caf50' }
+            : { txt: e.runde ? '✖ in der Aufstiegsrunde gescheitert' : '✖ in der Relegation gescheitert', farbe: '#f44336' };
+    }
     const ziel = this._AUF_ZIEL_JE_EBENE[lvl];
     if (!ziel) return null;
     const y = parseInt(String(saison)) || 0;
