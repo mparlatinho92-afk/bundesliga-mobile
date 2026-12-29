@@ -138,7 +138,7 @@ _pyrBaue: function(y, cur, nxt, prv, regel) {
     const wo = all => { const m = {}; Object.keys(all).forEach(l => rowsOf(all[l]).forEach(r => { if (!m[r.id]) m[r.id] = { lid: l, g: all[l].vr ? null : (r.g || null) }; })); return m; };
     const woN = wo(nxt), woP = wo(prv);
     const hatNext = Object.keys(nxt).some(l => rowsOf(nxt[l]).length);
-    const zonen = live && Engine.calcZones ? Engine.calcZones() : null;
+    const zonen = live && Engine.calcZones ? Engine.calcZones() : null, plan = live && Engine.saisonPlan ? Engine.saisonPlan() : null;   // plan: Saison gespielt, Ausgang steht fest
     const staffelName = g => /^[A-Z0-9]$/.test(g) ? ' Staffel ' + g : ' ' + g;
     // Staffeln nach Laendern (Oberliga Nord 1994–2004) im Kaestchen mit Laenderkuerzel, sonst schneidet das Handy ab
     const STAFFEL_KURZ = { 'Hamburg/Schleswig-Holstein': 'HH/SH', 'Niedersachsen/Bremen': 'NI/HB' };
@@ -159,7 +159,10 @@ _pyrBaue: function(y, cur, nxt, prv, regel) {
             const aufZ = z ? Engine.aufstiegsZonen(l, rr, zonen) : {};   // gesperrte Reserven überspringen
             rr.forEach((r, i) => {
                 let zo = '';
-                if (z) {
+                if (z && plan) {
+                    const pl = plan.ziel[r.id] ? Engine.leagues[plan.ziel[r.id]].level : 99;
+                    zo = pl < lv ? 'up' : pl > lv ? 'down' : '';
+                } else if (z) {
                     zo = aufZ[r.id] === 'fix' ? 'up' : aufZ[r.id] === 'var' ? 'rel' : aufZ[r.id] === 'zwang' ? 'down' : i >= n - z.fixDown ? 'down' : i >= n - z.fixDown - z.varDown ? 'reld' : '';
                 } else if (hatNext) {
                     const w = woN[r.id];

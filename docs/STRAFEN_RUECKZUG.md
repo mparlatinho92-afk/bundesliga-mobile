@@ -58,6 +58,13 @@ Unter 3 Fällen ist eine Zahl keine Aussage – dort Nachbarwert bzw. kleiner Re
   Saisons → 3 in 352. Dazu zählt eine ligalose Erste, die über den Amateurpokal zurückkehrt, auf ihrer neuen Ebene (`_pokalLiga`,
   Internationale 1980: gleiche Ebene in der Nachbarstaffel bleibt erlaubt). Rest: Liga-Schutz (≤ 8 Vereine, betrifft alle) und Überhang-Absteiger, beide vorab nicht sicher. Prüfung
   `.claude/skills/run/zwang_pfeil_check.mjs`.
+  Nachmessung 29.12.2026 (785 Saisons): 12 falsche ▲, nie verfiel ein Platz. 1× verlorene Relegation der Ersten (1860 München) → behoben,
+  `_releVerloren`, `tools/rele_verlierer_ebene_check.cjs`. 10×: Zweite gilt als gesperrt und steigt doch auf, weil `calcZones` die Erste als
+  Absteiger sieht. `calcZones` kennt Zwangsabsteiger, Schrumpf-Schutz (4b) und Überschuss-Stopp nicht: am Saisonende auf Ebene 4/5 in 14–17 %
+  der Ligen mindestens ein Absteiger zu viel (142 Saisons). Behoben: nach dem letzten Termin gilt
+  `Engine.saisonPlan` = Probelauf des echten Saisonwechsels auf Kopien (rund 0,1 s, zwischengespeichert). Tabelle (`folgeInfo`/`ausgang` wie im
+  Rückblick), Pyramide und Verlauf lesen daraus; vorher und bei Altständen ohne gespielte Relegation weiter `calcZones`. Neue Zufallszahlen im
+  Wechsel VOR der Rückgabe des Probelaufs machen den Plan ungültig (null). `tools/saisonplan_check.cjs`, `.claude/skills/run/saisonplan_ui_check.mjs`.
 - **Die Erste nie tiefer als die Zweite** (Nutzer 27.12.2026, `_ersteVorZweite`, alle Vereine): auch nach sportlichem Abstieg in den
   Amateurpokal übernimmt die höhere Mannschaft den Platz der höchsten tieferen (I→II, II→III), die wird ligalos (steht
   die höhere in einer tieferen Liga, tauschen beide: Werder II/III); ein Reserveteam kommt

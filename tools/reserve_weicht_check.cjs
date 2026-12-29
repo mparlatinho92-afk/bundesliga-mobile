@@ -2,9 +2,9 @@
 // ihre Größe, der bestplatzierte sportliche Absteiger bleibt drin (Nutzer 26.12.2026, vorher 3. Liga mit 19 Vereinen). Gestellte Lagen:
 //   d3   = Letzter der 2. BL ist die Erste eines Mittelfeldvereins der 3. Liga;  nofv = ebenso Regionalliga Nordost → NOFV-Oberliga
 //   d3b  = die Zweite steht selbst auf einem Abstiegsplatz: kein zusätzlicher Platz, niemand wird verschont
-//   node tools/reserve_weicht_check.cjs [saisons=24] [Projektordner]   gegen den Stand v0.8.246 muss sie durchfallen
+//   node tools/reserve_weicht_check.cjs [höchstens Saisons=45, endet, sobald jede Lage 4 Fälle hat] [Projektordner]   gegen den Stand v0.8.246 muss sie durchfallen
 const fs = require('fs'), path = require('path');
-const N = +process.argv[2] || 24, ROOT = (process.argv[3] || path.join(__dirname, '..')) + '/';
+const N = +process.argv[2] || 45, ROOT = (process.argv[3] || path.join(__dirname, '..')) + '/';
 global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 global.document = { getElementById: () => null };
 global.LZString = { compressToUTF16: s => s, decompressFromUTF16: s => s };
@@ -14,14 +14,18 @@ const _log = console.log; console.log = () => {}; console.warn = () => {};
 Engine.init(); Engine.fastMode = true;
 const fehler = [], n = { d3: 0, d3b: 0, nofv: 0 }, gr = {};
 const in_ = l => Object.values(Engine.teams).filter(t => t.leagueId === l), lvl = t => (Engine.leagues[t.leagueId] || {}).level;
-for (let s = 0; s < N; s++) {
-    const art = ['d3', 'nofv', 'd3b'][s % 3], y = Engine.getFormattedSeason();
+for (let s = 0; s < N && Object.values(n).some(x => x < 4); s++) {
+    const y = Engine.getFormattedSeason();
     Engine.simulateFullSeason();
-    const zwang = Engine._zwangBestimmen(), oben = art === 'nofv' ? '4-3' : '2', T = in_(oben).sort((a, b) => a.rank - b.rank), P = T[T.length - 1];
+    const zwang = Engine._zwangBestimmen();
+    // Lage der Saison: die mit den wenigsten Fällen, die gerade geht (früher stur reihum – oft blieb eine Lage unter 3 Fällen)
+    const lage = art => { const oben = art === 'nofv' ? '4-3' : '2', T = in_(oben).sort((a, b) => a.rank - b.rank), P = T[T.length - 1];
     const lid = art === 'nofv' ? (Engine.findTarget(P, 5, oben) || {}).id : '3', L = in_(lid).sort((a, b) => a.rank - b.rank);
-    const R = L[art === 'd3b' ? L.length - 1 : 8], alt = { r: R && R.isReserve, p: R && R.parentId };
+    const R = art === 'd3b' ? L[L.length - 1] : L.slice(5, 11).find(t => !t.isReserve), alt = { r: R && R.isReserve, p: R && R.parentId };
     const gestoert = [...zwang.values()].some(z => ['2', '3', '4-3', '5-8', '5-9'].includes(z.lid) || (z.ziel && ['3', '5-8', '5-9'].includes(z.ziel.id)));
-    if (lid && R && !alt.r && !P.isReserve && !gestoert) {
+    return { art, lid, P, L, R, alt, geht: !!(lid && R && !alt.r && !P.isReserve && !gestoert) }; };
+    const Lg = ['d3', 'd3b', 'nofv'].map(lage), { art, lid, P, L, R, alt } = Lg.filter(x => x.geht).sort((a, b) => n[a.art] - n[b.art])[0] || {};
+    if (art) {
         R.isReserve = true; R.parentId = P.id; Engine._vereinIdx = null;
         const vor = L.length;
         Engine.processSeasonTransition(); n[art]++;
@@ -33,7 +37,9 @@ for (let s = 0; s < N; s++) {
         const st = ((Engine.archive.strafen || {})[y] || []).filter(x => x.id === R.id && x.art !== 'abzug');
         if (art !== 'd3b' && !(st.length === 1 && st[0].art === 'weicht' && st[0].fuer === P.id)) fehler.push(`${y} ${art}: Hinweis fehlt ${JSON.stringify(st)}`);
         if (lid === '3') {   // sportliche Absteiger: die Letzten, einer weniger als sonst, wenn die Zweite aus dem Mittelfeld geht
-            const runter = L.filter(t => t !== R && lvl(t) === 4).map(t => t.name), erw = (art === 'd3' ? L.slice(-3) : L.slice(-4, -1)).map(t => t.name);
+            // Weicht in derselben Saison noch eine echte Zweite (Waldhof U21, Erste verlor die Relegation), geht sie auf Kosten eines weiteren Platzes
+            const W = new Set(((Engine.archive.strafen || {})[y] || []).filter(x => x.art === 'weicht' && x.lid === '3' && x.id !== R.id).map(x => x.id)), uebrig = L.filter(t => t !== R && !W.has(t.id));
+            const runter = L.filter(t => t !== R && lvl(t) === 4).map(t => t.name).sort(), erw = uebrig.slice(uebrig.length - Math.max(0, 3 - W.size)).concat(L.filter(t => W.has(t.id))).map(t => t.name).sort();
             if (runter.join() !== erw.join()) fehler.push(`${y} ${art}: abgestiegen ${runter} statt ${erw}`);
         }
     } else Engine.processSeasonTransition();

@@ -1,7 +1,7 @@
 // Prüfung Schritt 3 (Nutzer 14.11.2026): „steht fest“-Kennzeichen (Engine.stehtFest) kommen nie zu früh.
 // Je Saison und Liga wird jeder Liga-Spieltag nachgerechnet (stehtFest(lid, md)) und am Ende gegen den echten Ausgang gehalten:
 //   meister → Endplatz 1 · cl/el/ecl → Endplatz ≤ 4/5/6 (Bundesliga, mindestens sicher) · auf → in der Folgesaison höher · rele_up → am Saisonende im
-//   Relegationsplatz (aufstiegsZonen 'var') · rele_down → Endplatz 16 (Liga 1/2) · ab → in der Folgesaison tiefer oder ligalos
+//   Relegationsplatz (aufstiegsZonen 'var') oder direkt auf, wenn davor jemand ausfällt · rele_down → Endplatz 16 (Liga 1/2) · ab → in der Folgesaison tiefer oder ligalos
 //   (Ausnahme: ein Zwangsabsteiger derselben Liga hat ihn gerettet – wie Havelse 2026; gezählt, nicht als Fehler)
 // Dazu: einmal fest bleibt fest (Spieltag für Spieltag), und es gibt genug Fälle (sonst keine Aussage).
 //   node tools/steht_fest_check.cjs [saisons=8]
@@ -29,7 +29,7 @@ if (KAPUTT) {   // Restspiele verstecken: Spielplan nur bis zum angefragten Spie
     };
 }
 const fehler = [], f = s => { if (fehler.length < 30) fehler.push(s); else fehler.length++; };
-const zahl = {}, gerettet = { n: 0 };
+const zahl = {}, gerettet = { n: 0 }, besser = { n: 0 };
 // Laufende Ansicht („jetzt“, bisMd = null) mitten in der Saison gegenrechnen – dort lag der Nutzerbefund 15.11.2026 (Drei-/Vierfachrunden)
 const liveGegen = (y) => {
     const z = Engine.calcZones(), slot = Engine.currentMatchday;
@@ -92,8 +92,8 @@ for (let s = 0; s < N; s++) {
         fest[lid] = merk;
     }
     // Ausgang vor dem Wechsel
-    const lvlVor = {}, rank = {}, size = {}, az = {};
-    Object.values(Engine.teams).forEach(t => { if (t.leagueId) { lvlVor[t.id] = Engine.leagues[t.leagueId].level; rank[t.id] = t.rank; } });
+    const lvlVor = {}, rank = {}, size = {}, az = {}, ligaVor = {};
+    Object.values(Engine.teams).forEach(t => { if (t.leagueId) { lvlVor[t.id] = Engine.leagues[t.leagueId].level; rank[t.id] = t.rank; ligaVor[t.id] = t.leagueId; } });
     Object.keys(Engine.leagues).forEach(lid => { const ts = Object.values(Engine.teams).filter(t => t.leagueId === lid).sort((a, b) => a.rank - b.rank);
         size[lid] = ts.length; Object.assign(az, Engine.aufstiegsZonen(lid, ts, zonen)); });
     LOG.length = 0;
@@ -112,14 +112,18 @@ for (let s = 0; s < N; s++) {
         if (art === 'el' && r > 5) f(tag + ': keine Europa League');
         if (art === 'ecl' && r > 6) f(tag + ': kein Europaplatz');
         if (art === 'auf' && !(nach < vor) && !zwangId.has(id)) f(tag + `: nicht aufgestiegen (Ebene ${vor} → ${nach}) – ${logZu(id)}`);
-        if (art === 'rele_up' && az[id] !== 'var') f(tag + `: am Ende ${az[id] || 'kein'} statt Relegation`);
+        // rele_up heißt „mindestens Relegation“: besser wird es nur, wenn davor jemand nicht aufsteigen darf (Verzicht, gesperrte Reserve, Zwangsabsteiger) –
+        // das muss dann auch so sein. Der eigene spätere Zwangsabstieg zählt nicht, wie bei „auf“ (Nutzer 29.12.2026)
+        if (art === 'rele_up' && az[id] !== 'var' && !zwangId.has(id)) {
+            const davor = Object.keys(rank).filter(x => ligaVor[x] === lid && rank[x] < r), aus = davor.filter(x => ['verzicht', 'gesperrt', 'zwang'].includes(az[x]));
+            if (az[id] === 'fix' && aus.length) besser.n++; else f(tag + `: am Ende ${az[id] || 'kein'} statt Relegation, davor ausgefallen ${aus.length}`); }
         if (art === 'rele_down' && r !== size[lid] - 2) f(tag + ': nicht Platz 16');
         if (art === 'ab' && !(nach > vor)) { if (zwangLiga.has(lid)) gerettet.n++; else f(tag + `: nicht abgestiegen (Ebene ${vor} → ${nach}, jetzt ${(Engine.teams[id] || {}).leagueId}) – ${logZu(id)}`); }
     }));
 }
 console.log = _log;
 console.log(`laufende Ansicht: ${liveN.n} Meister-Ansprüche gegengerechnet`);
-console.log(`${N} Saisons: ${Object.entries(zahl).map(([a, c]) => a + ' ' + c).join(', ')}; durch Zwangsabsteiger gerettet ${gerettet.n}`);
+console.log(`${N} Saisons: ${Object.entries(zahl).map(([a, c]) => a + ' ' + c).join(', ')}; durch Zwangsabsteiger gerettet ${gerettet.n}, statt Relegation direkt auf ${besser.n}`);
 ['auf', 'ab'].forEach(a => { if ((zahl[a] || 0) < 3) fehler.push(`nur ${zahl[a] || 0} × ${a} – keine Aussage`); });
 console.log(fehler.length ? `BEFUND (${fehler.length}):\n  ` + fehler.filter(Boolean).join('\n  ') + (fehler.length > 30 ? `\n  … ${fehler.length - 30} weitere` : '') : 'Bestanden');
 process.exit(fehler.length ? 1 : 0);

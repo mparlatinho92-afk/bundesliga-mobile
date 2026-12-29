@@ -1,4 +1,10 @@
-﻿## v0.8.258 (29.12.2026)
+﻿## v0.8.259 (30.12.2026)
+- NEU: Nach dem letzten Spieltag zeigen Tabelle, Pyramide und Verlauf genau die Auf- und Absteiger, die der Saisonwechsel danach ausführt
+- FIX: Verliert eine erste Mannschaft die Relegation, gilt sie für den Aufstieg ihrer zweiten Mannschaft sofort als Absteiger
+- FIX: Handy – das Kürzel der Zielliga bricht nicht mehr am Bindestrich um und die Ligatabelle ragt nicht mehr über den Rand
+- FIX: Schlagzeile zur sicheren Aufstiegsrelegation genauer formuliert
+
+## v0.8.258 (29.12.2026)
 - NEU: Seitenleiste mit dünner Linie um Geschwisterligen (Ligen mit derselben Liga darüber), schwarz im hellen und grau im dunklen Design
 - FIX: Sieger der Sonder-Relegation steht nicht mehr ohne Liga da – fällt die erste Mannschaft ganz aus den Ligen, tritt ihre Zweite dort nicht an
 
@@ -2400,6 +2406,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

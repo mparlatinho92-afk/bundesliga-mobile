@@ -4266,6 +4266,15 @@ const Engine = {
         return out;
     },
 
+    // Hat der Verein seinen Platz in der Relegation dieser Saison schon verloren (Liga 1/2, Bayern, Verteidiger der _GRP)? Ohne das trug die
+    // Zweite von 1860 München ▲, obwohl die Erste nach verlorener Relegation in ihre Ziel-Ebene abstieg (Nutzer 29.12.2026)
+    _releVerloren: function(id) {
+        const R = this.relegation;
+        if (!R || R.y !== this.getFormattedSeason()) return false;
+        return Object.values(R.d || {}).some(d => { if (!d.winnerId || d.hoch !== id || d.winnerId === id) return false;
+            const g = this._grpVon(d.k); return d.k === 'bl' || d.k === 'zl' || !!this._RELE_BY[d.k] || (!!g && ((R.f || {})[g] || { feld: [] }).feld.some(x => x && x.h && x.id === id)); });
+    },
+
     // Ebene einer (höheren) Mannschaft nach dem Saisonwechsel, geschätzt aus den Zonen nach aktuellem Rang:
     // Abstiegsplatz (fest oder Überhang ▽) -> eine tiefer, fester Aufstiegsplatz (berechtigt) -> eine höher.
     // Nicht gezählt: die Relegationsplätze von Liga 1/2 (extraVarDown in calcZones) – die entscheidet erst das Spiel.
@@ -4273,6 +4282,7 @@ const Engine = {
     _ebeneNaechsteSaison: function(h, zonen, byL) {
         const lvl = this.leagues[h.leagueId]?.level || 0, z = zonen && zonen[h.leagueId], za = this._zwangBekannt().get(h.id);
         if (za) return za.ziel ? za.ziel.level : 0;   // Zwangsabstieg: 2–3 Ebenen tiefer oder ligalos
+        if (this._releVerloren(h.id)) return lvl + 1;
         if (!z || h.rank == null) return lvl;
         const n = byL ? (byL[h.leagueId] || []).length : Object.values(this.teams).filter(x => x.leagueId === h.leagueId).length;
         const runter = (z.fixDown || 0) + Math.max(0, (z.varDown || 0) - (lvl <= 2 ? 1 : z.releDown || 0));
@@ -4515,6 +4525,34 @@ const Engine = {
             zones[lid] = { fixUp, varUp, fixDown, varDown: varDown + extraVarDown + releDown, releDown };
         });
         return zones;
+    },
+
+    // Wer spielt nächste Saison wo? Nach dem letzten Termin steht alles fest: Probelauf des echten Saisonwechsels auf Kopien, danach ist der
+    // Stand unverändert (Nutzer 29.12.2026: calcZones kennt Zwangsabsteiger und Mindestgrößen nicht, auf Ebene 4/5 stand in 15 % der Ligen
+    // ein Absteiger zu viel). Müsste der Wechsel noch etwas auslosen (Altstand ohne gespielte Relegation), ist nichts sicher → null, die
+    // Anzeige rechnet dann weiter mit calcZones. → { ziel: {id: Liga|null}, strafen: [wie archive.strafen],
+    // rele: [wie archive.relegation] }. Prüfung tools/saisonplan_check.cjs
+    saisonPlan: function() {
+        if (this._probe || !this.totalMatchdays || this.currentMatchday < this.totalMatchdays || !this._kalAktiv()) return null;
+        let h = 0; for (const id in this.teams) { const t = this.teams[id]; h = (h * 31 + (t.rank || 0) * 7 + (t.leagueId ? t.leagueId.length + t.leagueId.charCodeAt(t.leagueId.length - 1) : 0)) | 0; }
+        const key = [this.saveId, this.getFormattedSeason(), this.currentMatchday, h, Object.values((this.relegation || {}).d || {}).filter(d => d.winnerId || d.auf).length].join('|'), C = this._planCache;
+        if (C && C.key === key && C.src === this.teams) return C.v;
+        const kopie = x => x == null ? x : JSON.parse(JSON.stringify(x)), alt = Object.assign({}, this), src = this.teams, y = this.getFormattedSeason(), rnd = Math.random;
+        let unsicher = false, v = null;
+        try {
+            Object.assign(this, { _probe: true, teams: kopie(this.teams), relegation: kopie(this.relegation), amateurpokal: kopie(this.amateurpokal), history: (this.history || []).slice(),
+                debugLog: [], archive: Object.assign({}, this.archive, { strafen: Object.assign({}, (this.archive || {}).strafen) }), _zbCache: null, _smCache: {} });
+            Math.random = () => { unsicher = true; return rnd(); };
+            this.processSeasonTransition();
+            if (!unsicher) { v = { ziel: {}, strafen: this.archive.strafen[y] || [], rele: this.relegationResults.slice() }; for (const id in this.teams) v.ziel[id] = this.teams[id].leagueId || null; }
+        } catch (e) { v = null; }
+        finally {
+            Math.random = rnd;
+            for (const k in this) if (!(k in alt)) delete this[k];
+            Object.assign(this, alt);
+        }
+        this._planCache = { key, src, v };
+        return v;
     },
 
     // --- TWO-PASS KASKADE (Vorausberechnung + Ausführung) ---
@@ -5048,6 +5086,7 @@ const Engine = {
         this.balanceDynamicGroups();
         this.rebalanceBerlin();
         this._nachbarStaffelRegel();
+        if (this._probe) return null;   // Probelauf für die Anzeige (saisonPlan): alle Vereine stehen in ihrer neuen Liga, mehr braucht es nicht
         const nNeu = this._ligaGroessen();
         Object.keys(this.leagues).forEach(lid => {
             this.leagueStats[lid].new = nNeu[lid] || 0;

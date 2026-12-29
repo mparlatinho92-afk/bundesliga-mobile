@@ -22,7 +22,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Bundesliga Mobile v0.8.258</title>
+    <title>Bundesliga Mobile v0.8.259</title>
     <!-- Homescreen-Icon / PWA (Android + iOS) -->
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -284,6 +284,7 @@
         /* Auf-/Abstiegs-Info: voller Zielname (Desktop) – Pfeil-Kürzel .iarr nur mobil */
         .ltab .iarr { display: none; font-weight: bold; }
         .ltab .iarr { cursor: pointer; }
+        .ltab .iarr .nb { white-space: nowrap; }
         /* Hover-Ersatz fürs Handy: Antippen des Kürzels zeigt den vollen Ziel-Liganamen als
            schwebendes Fenster. pointer-events:none, damit es den nächsten Tipp nicht abfängt. */
         #inf-tip { position: fixed; z-index: 6000; display: none; max-width: 76vw; pointer-events: none;
@@ -647,8 +648,8 @@
                waagerechte Wischgesten ab (touch-action:none) – ein Fehlgriff zog die Spalte breit. */
             .ltab th .colrz { display: none; }
             .ltab .itxt { display: none; }     /* voller Zielname aus */
-            .ltab .iarr { display: inline; }    /* Pfeil ▲▼ / CL bleibt */
-            .ltab td.inf, .ltab th:nth-child(12) { text-align: center; padding: 6px 2px; }
+            .ltab .iarr { display: inline; font-size: 10.5px; }    /* Pfeil ▲▼ / CL bleibt; 12px machte die Tabelle zu breit, seit „4-3“ nicht mehr umbricht */
+            table.ltab td.inf, table.ltab th:nth-child(12) { text-align: center; padding: 6px 1px; }
             /* Stat-Ansichten mobil: Rangliste/Bilanz unter die Liste stapeln statt schmale Spalten zu quetschen */
             .statcols { display: block; }
             .statcols-side { width: auto; border-left: none; border-top: 1px solid var(--border); }
@@ -1017,7 +1018,7 @@
 <script src="game_engine.js"></script>
 <script src="app/save_worker.js"></script>
 <script>
-    const VERSION = '0.8.258';
+    const VERSION = '0.8.259';
 </script>
 <script src="app/dfb_logo.js"></script>
 <script src="app/core.js"></script>
