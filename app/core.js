@@ -402,7 +402,7 @@ const App = {
             }
             return 0;
         });
-        let prevLevel = null;
+        let prevLevel = null, rahmen = null, rahmenVon = null;
         // Ebene 4 bis Bodenligen zuklappbar (Nutzer 25.12.2026): ganz oben alle auf einmal, je Ebene ein Kopf. Zugeklappt bleibt nur die gewählte Liga stehen
         const zu = this._ebenenZu(), klapp = [...new Set(sorted.map(l => l.level))].filter(v => v >= this._SB_KLAPP_AB), alleZu = klapp.every(v => zu.has(v));
         const kopf = (cls, offen, text, zahl, onclick) => {
@@ -434,7 +434,11 @@ const App = {
             div.dataset.lid = l.id;
             div.innerHTML = `<span class="league-level" style="background:${c}">${l.id}</span>${logoHtml} <span class="league-name" data-full="${l.name}" data-mid="${this._nameMittel(l.id)}" data-short="${this._nameKurz(l.id)}">${l.name}</span>`;
             div.onclick = () => this.loadLeague(l.id);
-            list.appendChild(div);
+            // Geschwisterligen (dieselbe Liga darüber, UP_MAP) mit dünner schwarzer Linie umrandet (Nutzer 29.12.2026); Einzelne und zugeklappte Ebenen ohne
+            const eltern = Engine.UP_MAP[l.id], von = eltern && !zu.has(l.level) && sorted.some(x => x !== l && x.level === l.level && Engine.UP_MAP[x.id] === eltern) ? eltern : null;
+            if (von && von !== rahmenVon) { rahmen = document.createElement('div'); rahmen.className = 'sb-gesch'; list.appendChild(rahmen); }
+            rahmenVon = von;
+            (von ? rahmen : list).appendChild(div);
         });
         // Historische Ligen (nur Archiv, kein Live-Betrieb): EINE aufklappbare Gruppe, darin Epochen → Ebene → Region
         if (typeof HIST_ARCHIVE_LEAGUES !== 'undefined' && Object.keys(HIST_ARCHIVE_LEAGUES).length) {

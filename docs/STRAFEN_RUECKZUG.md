@@ -62,6 +62,8 @@ Unter 3 Fällen ist eine Zahl keine Aussage – dort Nachbarwert bzw. kleiner Re
   Amateurpokal übernimmt die höhere Mannschaft den Platz der höchsten tieferen (I→II, II→III), die wird ligalos (steht
   die höhere in einer tieferen Liga, tauschen beide: Werder II/III); ein Reserveteam kommt
   nicht vor ihr zurück. Gleiche Ebene in der Bodenliga bleibt möglich. Prüfung `tools/nachbarstaffel_test.cjs`, `reserve_rueckhalt_check.cjs`.
+  Auch in der Sonder-Relegation (29.12.2026): fällt die Erste ins Ligalose, tritt ihre Zweite dort nicht an – sonst nahm ihr der Tausch den
+  gewonnenen Platz wieder ab. Prüfung `tools/sonder_zweite_check.cjs`.
 - **Platztausch sichtbar** (Nutzer 27.12.2026): beide Seiten in `archive.strafen` – `platz` (gibt ab, `fuer`, `nach`) und `erste` (übernimmt,
   `tausch`, `nach`; bei Zwangsabstieg/Rückzug stattdessen `tausch`/`nach` am vorhandenen Eintrag). Zeile über der Ligatabelle der Saison
   (`_tauschZeilen`, beide Ligen, beide Archivansichten), Zeichen am Namen, Saisonhistorie, Saisonwechsel-Bericht. Prüfung `platztausch_check.mjs`.

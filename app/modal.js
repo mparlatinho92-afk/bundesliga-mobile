@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.257 (aktuell) - 29.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.258 (aktuell) - 29.12.2026</div>
+                    <div>&#8226; NEU: Seitenleiste mit dünner Linie um Geschwisterligen (Ligen mit derselben Liga darüber), schwarz im hellen und grau im dunklen Design</div>
+                    <div>&#8226; FIX: Sieger der Sonder-Relegation steht nicht mehr ohne Liga da – fällt die erste Mannschaft ganz aus den Ligen, tritt ihre Zweite dort nicht an</div>
+                    <div class="font-bold text-slate-400">v0.8.257 - 29.12.2026</div>
                     <div>&#8226; NEU: Zehn weitere Aufstiegsrunden und Relegationen nach echtem Vorbild: Oberliga Baden-Württemberg, Hessenliga, Oberliga Rheinland-Pfalz/Saar, Bayernligen, Schleswig-Holstein, Hamburg, Abstiegsduell der NOFV-Oberligen, Rheinlandliga, Saarlandliga, Verbandsliga Südwest (ab der nächsten Saison)</div>
                     <div>&#8226; NEU: Aufstiegsrunden markieren nach jedem Spieltag die Aufstiegsplätze, nach dem letzten tragen die Aufsteiger ein ▲</div>
                     <div>&#8226; NEU: Aufstiegsrunden und Relegation vergangener Saisons beim Zurückblättern über der Abschlusstabelle, ein- und ausklappbar wie die Spieltage</div>

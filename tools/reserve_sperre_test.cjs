@@ -104,10 +104,18 @@ for (const [iiiId, iiId] of [['svwerderbremeniii_460', null], ['hamburgersviii_5
     const tab = tabelle(iii.leagueId), az = Engine.aufstiegsZonen(iii.leagueId, tab, Engine.calcZones());
     pruefe(az[iii.id] === 'gesperrt', 'Anzeige: III gesperrt, weil die II in ihre Ziel-Ebene absteigt');
     const zweiter = tab[1], zLvl = lv(zweiter);
-    pruefe(az[zweiter.id] === 'fix', 'Anzeige: Platz 2 rueckt nach');
+    // Seit v0.8.256 steigt der Meister der Bremen-Liga nicht direkt auf, sondern spielt die Aufstiegsrunde Nord (zwei von vier): der
+    // Nachruecker bekommt ihren Platz IN DER RUNDE, nicht den Aufstieg. Kennt die Liga keine Runde, gilt weiter der direkte Aufstieg.
+    const quelle = iii.leagueId, m = Engine._aufModus ? Engine._aufModus(quelle) : null, runde = m && m.direkt === 0 && !m.grp ? m.k : null;
+    pruefe(az[zweiter.id] === (runde ? 'var' : 'fix'), `Anzeige: Platz 2 rueckt nach (${runde ? 'Aufstiegsrunde' : 'direkt'}, ist ${az[zweiter.id]})`);
     nachUmstellung();
     pruefe(lv(T()[ii.id]) < lv(T()[iii.id]), `Simulation: nach dem Abstieg der II steht die III tiefer (II ${lv(T()[ii.id])}, III ${lv(T()[iii.id])})`);
-    pruefe(lv(T()[zweiter.id]) === zLvl - 1, `Simulation: ${zweiter.name} (Platz 2) steigt auf`);
+    if (runde) {
+        const letzte = Engine.archive.relegation[Engine.archive.relegation.length - 1], e = letzte.results.find(x => x.runde && x.runde.k === runde);
+        const dabei = e && e.runde.tab.map(x => x.id || x[0]), auf = e && e.runde.auf.map(x => x.id || x);
+        pruefe(!!e && dabei.includes(zweiter.id) && !dabei.includes(iii.id), `Simulation: ${zweiter.name} (Platz 2) spielt die Aufstiegsrunde, die III nicht`);
+        pruefe(!!e && auf.length > 0 && (lv(T()[zweiter.id]) === zLvl - 1) === auf.includes(zweiter.id), `Simulation: ${zweiter.name} steigt genau dann auf, wenn die Runde es hergibt (${auf && auf.includes(zweiter.id) ? 'geschafft' : 'gescheitert'})`);
+    } else pruefe(lv(T()[zweiter.id]) === zLvl - 1, `Simulation: ${zweiter.name} (Platz 2) steigt auf`);
     zuruecksetzen();
 }
 

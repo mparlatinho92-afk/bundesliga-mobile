@@ -1849,7 +1849,9 @@ const Engine = {
         try {
             const zonen = this.calcZones();
             // Ebene der höheren Mannschaften in der NÄCHSTEN Saison (Reserve-Sperre) – der Saisonwechsel ist hier noch nicht gerechnet
-            const ebeneVon = h => zwang.has(h.id) ? ((zwang.get(h.id).ziel || {}).level || 0) : this._ebeneNaechsteSaison(h, zonen);
+            // Fällt die Erste zwangsweise ins Ligalose (99), kommt die Zweite nicht vor ihr zurück – sonst tauschten beide nach dem Finale und der
+            // Sieger stand ohne Liga da (Eintracht Norderstedt II, Berliner SC II; Nutzer 29.12.2026)
+            const ebeneVon = h => zwang.has(h.id) ? ((zwang.get(h.id).ziel || {}).level || 99) : this._ebeneNaechsteSaison(h, zonen);
             const darf = (t, lvl) => this._darfAufsteigen(t, lvl, ebeneVon)
                 && !(t.isReserve && ziel[t.parentId] && this.leagues[ziel[t.parentId]].level >= lvl);   // Erste steigt selbst aus dem Pokal auf
             for (const lid in wer) {
@@ -1866,7 +1868,7 @@ const Engine = {
     },
     // Teilnehmer und erste Paarungen. darf(t, Ebene) optional: Reserve-Sperre mit Ebenen der nächsten Saison (_sonderPlanen).
     _sonderFeld: function(lid, k, A, ausgenommen, darf) {
-        darf = darf || ((t, l) => this._darfAufsteigen(t, l));
+        darf = darf || ((t, l) => this._darfAufsteigen(t, l) && !this._hoehereMannschaften(t, true).some(h => !h.leagueId));   // nachgespielt: ligalose Erste sperrt ebenso
         const RUNDEN = (A && A.rounds) || [];
         const raus = new Set((ausgenommen || []).map(t => t.id)), zl = this._zwangLigalos || new Set();
         const lvl = (this.leagues[lid] || {}).level || 99;   // Reserve-Sperre wie überall: nie neben/über die Erste (_darfAufsteigen)

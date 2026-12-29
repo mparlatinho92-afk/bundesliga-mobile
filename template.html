@@ -22,7 +22,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Bundesliga Mobile v0.8.257</title>
+    <title>Bundesliga Mobile v0.8.258</title>
     <!-- Homescreen-Icon / PWA (Android + iOS) -->
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -43,7 +43,7 @@
             --bg-el: rgba(255, 165, 0, 0.2); --c-el: #ffca28;
             --bg-ecl: rgba(0, 128, 0, 0.2); --c-ecl: #66bb6a;
             --bracket-bg: #202020; --bracket-bd: #444; --bracket-bd-empty: #2a2a2a; --c-win: #4caf50; --muted: #9a9a9a;
-            --panel-2: #1a1a1a; --panel-3: #111; --c-link: #66aaff; --c-gold: #ffd700;
+            --sb-linie: #6a6a6a; --panel-2: #1a1a1a; --panel-3: #111; --c-link: #66aaff; --c-gold: #ffd700;
             --win-box-bg: #2a1a00; --chip-bg: #252540; --row-cur-bg: #1a2a1a; --hover-bg: #1e2a3a;
         }
         body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
@@ -62,6 +62,7 @@
         .sbhd-btn:hover { opacity: 1; }
         #league-list { flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: thin; }   /* schmaler Balken: mehr Platz für die Namen */
         .league-item { padding: 10px 4px 10px 12px; cursor: pointer; border-bottom: 1px solid #222; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sb-gesch { border: 1px solid var(--sb-linie); margin: 3px 2px; } .sb-gesch > .league-item:last-child { border-bottom: none; }   /* Geschwisterligen */
         .league-item.active { background: #2a2a2a; color: #fff; border-left: 4px solid var(--c-fix-up); }
         /* Fusioniertes Liga-Badge: Farbe = Level, Text = volle Liga-ID; eng um den Text (max. Platz für Namen) */
         /* Seitenleiste: Gruppe "Historische Ligen" (app/core.js _renderHistSidebar) */
@@ -674,7 +675,7 @@
         }
         /* ── Light Mode ── */
         body.light {
-            --bg: #f0f0f0; --panel: #ffffff; --sidebar: #e8e8e8; --text: #1a1a1a; --border: #cccccc;
+            --sb-linie: #000; --bg: #f0f0f0; --panel: #ffffff; --sidebar: #e8e8e8; --text: #1a1a1a; --border: #cccccc;
             --bg-fix-up: rgba(0,100,0,0.12); --bg-var-up: rgba(50,205,50,0.1);
             --bg-fix-down: rgba(139,0,0,0.1); --bg-var-down: rgba(255,140,0,0.12);
             --bg-cl: rgba(0,0,255,0.08); --c-cl: #1565c0;
@@ -1016,7 +1017,7 @@
 <script src="game_engine.js"></script>
 <script src="app/save_worker.js"></script>
 <script>
-    const VERSION = '0.8.257';
+    const VERSION = '0.8.258';
 </script>
 <script src="app/dfb_logo.js"></script>
 <script src="app/core.js"></script>
