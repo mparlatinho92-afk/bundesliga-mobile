@@ -51,7 +51,7 @@ for (const [name, opt] of [['Desktop', { viewport: { width: 1300, height: 900 } 
             const x = [...document.querySelectorAll(`#kal-panel tr[data-l="${l}"] td.kal-cup span`)].map(e => e.innerText).join(','); return x; };
         const o = { bl: z('1'), zl: z('2'), boden: lid && z(lid), ol: z('5-10') }; App._kalOffen = false; App.activeLeague = '1'; App.kalToggle({ stopPropagation() {} });
         const box = document.getElementById('kal-box'); box.scrollLeft = box.scrollWidth; return o; }, so);
-    ok(`${name} Kalender`, kal.bl === 'H,R' && kal.zl === 'H,H,R,R' && /^HF/.test(kal.boden || '') && kal.ol === '', JSON.stringify(kal)); await bild('kalender');
+    ok(`${name} Kalender`, kal.bl === 'H,R' && kal.zl === 'H,H,R,R' && /(^|,)HF/.test(kal.boden || '') && kal.ol === '', JSON.stringify(kal)); await bild('kalender');
     const breit = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     const titel = await page.evaluate(() => { App._kalOffen && App.kalToggle({ stopPropagation() {} }); App.showAmateurpokal(); const e = document.querySelector('#league-title .lt-name'); return e.clientWidth; });
     ok(`${name} Titel in der Kopfzeile`, titel >= 80, `${titel} px`);

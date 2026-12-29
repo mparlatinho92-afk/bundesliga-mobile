@@ -24,7 +24,7 @@ for (const w of [1300, 412]) { await p.setViewportSize({ width: w, height: 900 }
     const r = await p.evaluate(() => { const S = App._sbHist, o = S.rows.map(x => [parseInt(x.year) || 0, x.badges.join(' '), x.rele]); document.getElementById('sb-hist-list').innerHTML = S.rows.map(x => App._sbHistRowHtml(x)).join(''); App._sbHistFit();
         return { o, br: [...document.querySelectorAll('#sb-hist-list>div')].filter(z => { const s = z.lastElementChild, k = s.getBoundingClientRect(); return s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().height > 20 || k.right > z.getBoundingClientRect().right + 1; }).map(z => z.textContent) }; });
     breit.push(...r.br.map(t => w + ' ' + t));
-    r.o.filter(x => x[0] >= 2025).forEach(([y, t, e]) => { const s = soll[id][y], hat = /R[+-]/.exec(t); if (!!s !== !!hat) { hf.push(`${id} ${y} ${t} erwartet ${!!s}`); return; } if (!s) return; hz++;
+    r.o.filter(x => x[0] >= 2025).forEach(([y, t, e]) => { const s = soll[id][y], hat = /R[+-]/.exec(t); if (!s && hat && /Aufstiegsrunde/.test(e)) return; /* Gruppenrunde statt Duell */ if (!!s !== !!hat) { hf.push(`${id} ${y} ${t} erwartet ${!!s}`); return; } if (!s) return; hz++;
         const [a, d, str] = s, au = e.split(': ').pop(), win = hat[0] === 'R+'; if (win && d > a && !str || !win && d < a || (d < a) !== /N/.test(t) || (d > a) !== /A/.test(t)) hf.push(`${id} ${y} ${a}→${d} ${t} ${au}`); }); } }
 ok(hz === 2 * n && !hf.length, `Saison-Historie: ${hz} von ${2 * n} Duellen (Desktop + Handy), falsch ${hf.length} ${hf.slice(0, 5).join(' | ')}`);
 ok(!breit.length, `Saison-Historie: ${breit.length} Zeilen zu breit ${breit.slice(0, 5).join(' | ')}`);

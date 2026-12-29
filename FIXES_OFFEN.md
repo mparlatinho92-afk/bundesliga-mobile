@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.256, Prüfdatum **2026-12-28** (vorher 2026-12-28 @ v0.8.255).
+**Abgeglichen gegen:** v0.8.257, Prüfdatum **2026-12-29** (vorher 2026-12-28 @ v0.8.256).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -28,7 +28,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 ## ◐ Teilweise
 
 ### Spielbetrieb
-- ◐ später im Spiel selbst, aber erst mal wir beim Coden: alle Ligen durchgehen, ob es noch weitere Relegationen und Aufstiegsrunden gibt. – Alle Ligen durchgesehen, 13 fehlten. Eingebaut (v0.8.256, 28.12.2026, docs/AUFSTIEGSRUNDEN.md): Aufstiegsrunden Regionalliga Nord und Südwest, Relegation Regionalliga Bayern. Offen, zehn Runden: Oberliga Baden-Württemberg, Hessenliga, Oberliga Rheinland-Pfalz/Saar, Bayernligen, Schleswig-Holstein, Hamburg, Abstiegsduell der NOFV-Oberligen, Rheinlandliga, Saarlandliga, Verbandsliga Südwest. Ungeklärt: Landesliga Berlin, Bezirksligen Südwest. Dazu: Oberliga Westfalen und Landesliga Bremen schicken in echt zwei Aufsteiger. Regionalliga Südwest liegt seither bei Ø 19 statt 18 Vereinen.
+- ◐ später im Spiel selbst, aber erst mal wir beim Coden: alle Ligen durchgehen, ob es noch weitere Relegationen und Aufstiegsrunden gibt. – Alle Ligen durchgesehen, 13 fehlten. Eingebaut (v0.8.256, 28.12.2026, docs/AUFSTIEGSRUNDEN.md): Aufstiegsrunden Regionalliga Nord und Südwest, Relegation Regionalliga Bayern. v0.8.257 (29.12.2026): die zehn Runden zu Oberliga und Ebene 6, Regionalliga Südwest wieder Ø 18. Ungeklärt: Landesliga Berlin, Bezirksligen Südwest. Dazu: Oberliga Westfalen und Landesliga Bremen schicken in echt zwei Aufsteiger.
 - ◐ Spielabbrüche, verlegte Spiele, Neuansetzung: alles realitisch, auch Häufigkeit messen – Ausfälle, Verlegungen und Neuansetzungen fertig (v0.8.254, 28.12.2026, docs/SPIELAUSFALL.md). Offen, Nutzer: „erst später“: Spielabbrüche und Wertungen am Grünen Tisch. Wetterwellen nachgebessert (v0.8.254.1): Mitte November bis Mitte Dezember rund 23 % der Region-Termine (echt 33, vor v0.8.254.1 13). Pokale und Ausfälle je Ebene fertig (v0.8.255)
 
 ### Historische Vereine
@@ -114,6 +114,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Aufstiegsrunden: Aufstiegsplätze je Spieltag und Aufstiegssymbole am Ende, vergangene Saisons beim Zurückblättern einsehbar und einklappbar (Nutzer 29.12.2026) | v0.8.257, 29.12.2026: Plätze während der Runde hellgrün, ▲ nach dem letzten Spieltag; Block über der Abschlusstabelle gespielter Saisons, anfangs zu (_releArchFeed, _releKlapp) |
+| Absteiger blieb zu Unrecht oben, Meister kleiner Staffeln unten (Befund 29.12.2026) | v0.8.257, 29.12.2026: Überschuss-Stopp und Liga-Schutz rechnen Zwangsabsteiger, kommende Zugänge und den Schnitt der Geschwisterstaffeln ein; absteiger_check 8 × 60 Saisons ohne Befund |
 | Relegation am Saisonende kaum zu sehen: Wappen fehlen im Spielfeed, Spieltag-Auswahl und Datumsfeld nennen sie nicht, Tabelle zeigt den Ausgang nicht (Nutzer 28.12.2026) | v0.8.256, 28.12.2026: Wappen im Feed, Relegationstermine in der Auswahl, Datumsfeld nennt das nächste Spiel, Tabelle zeigt den Ausgang. Prüfung relegation_ansicht_check.mjs, am simulierten Handy, nicht am echten |
 | Meister der Regionalliga Nordost stand in Jahren mit Direktaufstieg als „(Relegation)“ (Befund 28.12.2026) | v0.8.256, 28.12.2026: Namensvergleich genau statt als Textstück („Regionalliga Nord“ steckt in „Regionalliga Nordost“). Nur Anzeige, der Saisonwechsel rechnete richtig |
 | Spielausfälle im DFB-Pokal und in den Amateurpokalen, Ausweichstadien, Ausfälle in den Ligen je Ebene (Auftrag 28.12.2026) | v0.8.255, 28.12.2026: Absagen und Nachholspiele in beiden Pokalen; Außenseiter ziehen im DFB-Pokal in ein Stadion ab 10.000 Plätzen in der Nähe (Ebene 6 im Spiel 81 %, echt 10 von 12); Liga-Faktoren je Ebene ab der nächsten Saison. pokal_ausfall_check.cjs, pokal_ausfall_ui_check.mjs, docs/SPIELAUSFALL.md |
