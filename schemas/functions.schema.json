@@ -240,7 +240,7 @@
         "showChangelog":    { "file": "app/modal.js",  "line": 2,   "desc": "Changelog-Modal öffnen" },
         "exportSeasonReport":{ "file": "app/modal.js", "line": 1891, "desc": "Saisonbericht als JSON herunterladen: Saison y, ohne y die zuletzt abgeschlossene; Daten immer aus _swExport" },
         "showRules":        { "file": "app/modal.js",  "line": 1903, "desc": "Regelwerk-Modal öffnen" },
-        "_releBericht": { "file": "app/modal.js", "line": 1924, "desc": "Reiter Relegation im Saisonabschlussbericht: Duelle als Heim | Ergebnis | Gast (.rele-k/.rele-p), Sieger fett, Folge darunter, Direktaufsteiger gesammelt" },
+        "_releBericht": { "file": "app/modal.js", "line": 1935, "desc": "Reiter Relegation im Saisonabschlussbericht: Duelle als Heim | Ergebnis | Gast (.rele-k/.rele-p), Sieger fett, Folge darunter, Direktaufsteiger gesammelt" },
         "_sonderBericht": { "file": "app/modal.js", "line": 1958, "desc": "Karten der Sonder-Relegation (A = Amateurpokal der Saison) unter den Relegationsduellen: Abschlussbericht und Saisonwechsel → Relegation" },
         "showSeasonEnd":    { "file": "app/modal.js",  "line": 1982, "desc": "Saisonabschluss-Modal mit Auf-/Abstiegsergebnissen + Wappen" },
         "switchTab":        { "file": "app/modal.js",  "line": 2009, "desc": "Tab im Modal wechseln (Relegation/Transfers/Ligagrößen)" },

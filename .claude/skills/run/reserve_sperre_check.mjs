@@ -74,14 +74,14 @@ for (const [art, opt] of [['handy', { viewport: { width: 393, height: 851 }, isM
         // II ins Mittelfeld (Platz 8): sie bleibt auf ihrer Ebene, also darf die III nicht hoch
         const t2 = Object.values(Engine.teams).filter(x => x.leagueId === ii.leagueId && x !== ii).sort((a, b) => (a.rank || 99) - (b.rank || 99));
         t2.splice(7, 0, ii); t2.forEach((x, i) => x.rank = i + 1);
-        return { ii: lv(ii), iii: lv(iii) };
+        return { ii: lv(ii), iii: lv(iii), runde: (Engine._aufModus(iii.leagueId) || {}).direkt === 0 };   // Bremen-Liga seit v0.8.256: Meister in die Aufstiegsrunde statt direkt hoch
     });
     await lage('SV Werder Bremen III'); await p.waitForTimeout(500);
     const zb = await zeilen();
     console.log(`${art} B (II Ebene ${b3.ii}, III Ebene ${b3.iii}):`, zb.slice(0, 3).map(r => `${r.name} → ${r.info || '–'}`).join(' | '));
     if (zb[0].name !== 'SV Werder Bremen III') bef.push(`${art} B: Werder III nicht auf Platz 1`);
     if (/▲|⇄/.test(zb[0].info)) bef.push(`${art} B: Werder III zeigt „${zb[0].info}“`);
-    if (!/^▲/.test(zb[1].info)) bef.push(`${art} B: Platz 2 rueckt nicht nach (${zb[1].info || 'leer'})`);
+    if (!(b3.runde ? /^⇄.*Aufstiegsrunde/ : /^▲/).test(zb[1].info)) bef.push(`${art} B: Platz 2 rueckt nicht nach (${zb[1].info || 'leer'})`);
     await p.screenshot({ path: `docs/reserve-sperre/werder3-${art}${SELBST ? '-selbsttest' : ''}.png` });
     // B2: steht die II auf dem Aufstiegsplatz, darf die III nachziehen (Vorausschau auf die naechste Saison)
     const b2 = await p.evaluate(() => {
@@ -94,7 +94,7 @@ for (const [art, opt] of [['handy', { viewport: { width: 393, height: 851 }, isM
         const tab = Object.values(Engine.teams).filter(x => x.leagueId === iii.leagueId).sort((a, b) => a.rank - b.rank);
         return { iiFix: z[ii.leagueId].fixUp, iii: Engine.aufstiegsZonen(iii.leagueId, tab, z)[iii.id] || '' };
     });
-    if (b2.iiFix > 0 && b2.iii !== 'fix') bef.push(`${art} B2: II auf dem Aufstiegsplatz, III trotzdem „${b2.iii}“ statt ▲`);
+    if (b2.iiFix > 0 && b2.iii !== (b3.runde ? 'var' : 'fix')) bef.push(`${art} B2: II auf dem Aufstiegsplatz, III trotzdem „${b2.iii}“ statt ${b3.runde ? 'Aufstiegsrunde' : '▲'}`);
     console.log(`${art} B2: II Platz 1 (fixUp ${b2.iiFix}) -> III ${b2.iii || '–'}`);
     // Mobil: Pkt-Spalte nicht abgeschnitten
     if (art === 'handy') {

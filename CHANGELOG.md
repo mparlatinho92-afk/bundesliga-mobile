@@ -2,6 +2,7 @@
 - FIX: Ligatabellen funktionierten in v0.8.259 nicht – beim Zusammenbauen der Datei war der Tabellencode beschädigt worden
 
 ## v0.8.259 (30.12.2026)
+- HINWEIS: Diese Version ist kaputt (Ligatabellen funktionieren nicht) und wird übersprungen. Alle Punkte hier sind in v0.8.259.1 enthalten
 - NEU: Nach dem letzten Spieltag zeigen Tabelle, Pyramide und Verlauf genau die Auf- und Absteiger, die der Saisonwechsel danach ausführt
 - FIX: Verliert eine erste Mannschaft die Relegation, gilt sie für den Aufstieg ihrer zweiten Mannschaft sofort als Absteiger
 - FIX: Handy – das Kürzel der Zielliga bricht nicht mehr am Bindestrich um und die Ligatabelle ragt nicht mehr über den Rand
