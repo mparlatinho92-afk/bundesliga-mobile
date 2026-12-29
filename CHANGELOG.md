@@ -1,4 +1,7 @@
-﻿## v0.8.259 (30.12.2026)
+﻿## v0.8.259.1 (30.12.2026)
+- FIX: Ligatabellen funktionierten in v0.8.259 nicht – beim Zusammenbauen der Datei war der Tabellencode beschädigt worden
+
+## v0.8.259 (30.12.2026)
 - NEU: Nach dem letzten Spieltag zeigen Tabelle, Pyramide und Verlauf genau die Auf- und Absteiger, die der Saisonwechsel danach ausführt
 - FIX: Verliert eine erste Mannschaft die Relegation, gilt sie für den Aufstieg ihrer zweiten Mannschaft sofort als Absteiger
 - FIX: Handy – das Kürzel der Zielliga bricht nicht mehr am Bindestrich um und die Ligatabelle ragt nicht mehr über den Rand
@@ -2406,6 +2409,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

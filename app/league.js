@@ -626,7 +626,7 @@ loadLeague: function(lid) {
                 return (infoZiel
                     ? `<span class="itxt" onclick="${spr}" style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px" title="${this._attr(infoTip || infoText)}">${infoText}</span>`
                     : `<span class="itxt"${infoTip ? ` title="${this._attr(infoTip)}"` : ''}>${infoText}</span>`)
-                  + `<span class="iarr" style="${stil}" onclick="${infoZiel ? spr : 'App._toggleInfo(this,event)'}" title="${this._attr(infoTip || infoText)}" data-c="${infoCompact}" data-f="${infoText}">${infoCompact.replace(/\S+-\S+/, '<span class="nb">$&</span>')}</span>`;   // .nb: „4-3“ bricht am Handy nicht am Bindestrich um (Nutzer 30.12.2026)
+                  + `<span class="iarr" style="${stil}" onclick="${infoZiel ? spr : 'App._toggleInfo(this,event)'}" title="${this._attr(infoTip || infoText)}" data-c="${infoCompact}" data-f="${infoText}">${infoCompact.replace(/\S+-\S+/, k => `<span class="nb">${k}</span>`)}</span>`;   // .nb: „4-3“ bricht am Handy nicht am Bindestrich um (Nutzer 30.12.2026)
               })() : ''}</td>
         </tr>`;
     });
@@ -2762,7 +2762,7 @@ _renderArchivedSeason: function(lid, y, extraBar) {
                     return (info.ziel
                         ? `<span class="itxt" onclick="${spr}" style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px${info.cls === 'row-quali' ? ';color:var(--c-gold)' : ''}" title="${tip}">${info.full}${sup}</span>`
                         : `<span class="itxt" title="${tip}">${info.full}${sup}</span>`)
-                      + `<span class="iarr" style="${stil}" onclick="${info.ziel ? spr : 'App._toggleInfo(this,event)'}" title="${tip}" data-c="${info.compact}" data-f="${info.full}">${info.compact.replace(/\S+-\S+/, '<span class="nb">$&</span>')}${sup}</span>` + mk;
+                      + `<span class="iarr" style="${stil}" onclick="${info.ziel ? spr : 'App._toggleInfo(this,event)'}" title="${tip}" data-c="${info.compact}" data-f="${info.full}">${info.compact.replace(/\S+-\S+/, k => `<span class="nb">${k}</span>`)}${sup}</span>` + mk;
                   })()
                 : '';
             return `<tr class="${info ? info.cls : ''}" style="border-bottom:1px solid var(--border);border-left:3px solid ${champ ? '#f0c040' : 'transparent'};">

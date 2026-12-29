@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.258, Prüfdatum **2026-12-29** (vorher 2026-12-29 @ v0.8.257).
+**Abgeglichen gegen:** v0.8.259, Prüfdatum **2026-12-29** (vorher 2026-12-29 @ v0.8.258).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -66,6 +66,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - Spiel des Tages Problem: Wiedersehen nach so und so viel Jahren auch bei irrelevanten Begegnungen, das sollten schon Derbys sein. Das Konzept Derby ist je nach Liga unterschiedlich. Ich denke reine Mathematik der Luftlinie, DFB-Pokal + Verbandspokal (falls vorhanden) bekommen jetzt identisches Spiel des Tages-Konzept, selbe Mechanik, wann ,welches Thema angesprochen wird, welche Begegnungen bevorzugt werden, Derby etc. nur mit dem notwendigen Unterschied dass Pokale anders funktionieren. Also bis auf das, beide Pakete immer synchron halten. (aus dem Sheet)
 
 ### Spielbetrieb
+- v0.8.259 ist live defekt: Ligatabellen gehen nicht (Befund 30.12.2026). `manage-v` deutete `$&` in `app/league.js` beim Einfügen als Platzhalter. Korrektur in `app/league.js` und `manage-v.ps1` liegt bereit und ist am Probebau geprüft, wartet auf die Freigabe von v0.8.259.1. Damit kommen auch die Auf-/Absteiger nach dem letzten Spieltag und das Handy-Kürzel der Zielliga erst richtig an.
 - Winterpause entspricht nicht der Realität (Nutzer 28.12.2026: wohl zu lang). Gemessen, FuPa 2022/23–2025/26, spielfreie Wochen im Mittel echt/Spiel: Ebene 4 9/8, Ebene 5 9/10, Ebene 6 11/12, Ebene 7 12/12, Ebene 8 12/12 – zu lang also nur auf Ebene 5 und 6, um eine Woche. Größerer Unterschied: im Spiel pausieren alle Ligen einer Ebene gleich lang, in echt schwankt es je Liga (Ebene 7: 11 bis 15 Wochen)
 - realistische Testspielergebnisse, mit echten Ergebnissen abgleichen. Dort schauen, in welcher Liga der Gegner sonst in der Liga spielt (aus dem Sheet)
 - Amateurpokal vergangener Saison (Archiv): Kopfzeile zeigt „Tag ?/44 (Archiv)“ statt des Spieltags (Randbefund 14.11.2026)

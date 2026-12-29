@@ -58,7 +58,7 @@ $JsFiles = @("app/lzstring.min.js", "app/idb_store.js", "game_data.js", "app/his
 foreach ($js in $JsFiles) {
     if (Test-Path $js) {
         $JsContent = Get-Content $js -Raw -Encoding UTF8
-        $Content = $Content -replace "<script src=`"$js`"></script>", "<script>`n$JsContent`n</script>"
+        $Content = $Content.Replace("<script src=`"$js`"></script>", "<script>`n$JsContent`n</script>")   # woertlich: -replace deutet Dollar-Zeichen im JS als Platzhalter (v0.8.259 kaputt)
         Write-Host "Inliniert: $js" -ForegroundColor DarkCyan
     }
 }
