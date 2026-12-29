@@ -25,7 +25,7 @@ for (let s = 0; s < N; s++) {
     if (Math.max(...alleT) >= K.sonder[0]) f(`${y}: Relegation überlappt die Sonder-Relegation`);
     if (K.slots[K.slots.length - 1].slice(5) > '07-10') f(`${y}: Saison endet erst ${K.slots[K.slots.length - 1]}`);
     if (K.slots[K.slots.length - 1].slice(5) > z.meist) z.meist = K.slots[K.slots.length - 1].slice(5);
-    if (K.runden.length !== 2 || K.rele.length !== 5) f(`${y}: ${K.runden.length} Runden, ${K.rele.length} Duelle`);
+    if (K.runden.length !== 4 || K.rele.filter(r => !Engine._grpVon(r.k)).length !== 5) f(`${y}: ${K.runden.length} Runden, ${K.rele.length} Duelle`);
     // (2)
     for (const k in Engine._RUNDEN) {
         const D = Engine._RUNDEN[k], d = R.d[k];

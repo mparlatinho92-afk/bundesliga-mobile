@@ -41,7 +41,7 @@ for (let s = 0; s < N; s++) {
     if (alt) delete Engine.kalender.sonder;
     else {
         if (T[0] !== ges - 1 || T[1] !== ges) f(`${y}: Termine ${T} statt ${ges - 1},${ges}`);
-        T.forEach(t => { const d = new Date(sl[t - 1] + 'T12:00:00'); if (d.getDay() !== 6 || sl[t - 1].slice(5) >= '07-01') f(`${y}: Termin ${sl[t - 1]} kein Samstag vor dem 1. Juli`); });
+        T.forEach((t, i) => { const d = new Date(sl[t - 1] + 'T12:00:00'), wo = new Date(d); wo.setDate(d.getDate() + 3); if (!(d.getDay() === 6 || (i && d.getDay() === 3 && wo.getMonth() === 6)) || sl[t - 1].slice(5) >= '07-01') f(`${y}: Termin ${sl[t - 1]} kein Samstag (Finale: Mittwoch, wenn der Samstag im Juli läge) vor dem 1. Juli`); });
     }
     while (Engine.currentMatchday < ges - 2) termin(action);
     const A = Engine.amateurpokal;
@@ -70,7 +70,7 @@ for (let s = 0; s < N; s++) {
         fertig();
         const alle = (A.sonder || []).flatMap(x => x.kand.map(c => c.id));
         if (new Set(alle).size !== alle.length) f(`${y}: ein Verein steht in zwei Feldern`);
-        if (action) { n.action++; const R = Engine.relegation; if (!R || R.y !== y || Object.values(R.d).filter(d => d.winnerId || d.auf).length !== 7) f(`${y}: Action-Modus ohne Relegationsduelle`); }
+        if (action) { n.action++; const R = Engine.relegation; if (!R || R.y !== y || Object.values(R.d).filter(d => d.winnerId || d.auf).length !== (R.d.no1 ? 24 : 23)) f(`${y}: Action-Modus ohne Relegationsduelle`); }
         // (4)
         Engine.rollbackAmateurToMatchday(T[1] - 1); halb();
         if ((A.sonder || []).some(x => x.frei === 1 && x.spiele.length && x.auf.length)) f(`${y}: Rückgängig lässt Aufsteiger stehen`);
@@ -86,7 +86,7 @@ for (let s = 0; s < N; s++) {
     else { if (kern(SR) !== vorher) f(`${y}: Saisonwechsel weicht ab (${SR.length} Sonder-Relegationen)`); else n.plan++; }
     if (!SR.length) n.leer++;
     SR.forEach(x => { n.sr++; n.auf += x.auf.length; x.spiele.forEach(m => m.r === 'Finale' ? n.fin++ : n.hf++);
-        x.auf.forEach(id => { if (!Engine.teams[id].leagueId) f(`${y} ${x.lid}: Aufsteiger ${Engine.teams[id].name} ohne Liga`);
+        x.auf.forEach(id => { if (!Engine.teams[id].leagueId) return f(`${y} ${x.lid}: Aufsteiger ${Engine.teams[id].name} ohne Liga`);
             const t = Engine.teams[id], p = t.isReserve && Engine.teams[t.parentId]; if (p && p.leagueId && !t.nachbarStaffel && Engine.leagues[t.leagueId].level <= Engine.leagues[p.leagueId].level) f(`${y} ${x.lid}: Reserve ${t.name} neben/über der Ersten`); }); });
 }
 console.log = _log;

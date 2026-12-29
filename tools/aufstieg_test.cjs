@@ -100,7 +100,8 @@ if (SELBST) {
     const duelle = (erg.relegation || []).filter(r => r.hId && r.aId).length;
     pruefe(duelle >= 2, 'Simulation spielt Relegation/Aufstiegsduelle: ' + duelle);
     const inRunden = (erg.relegation || []).filter(r => r.runde).reduce((a, r) => a + r.runde.tab.length, 0);   // Aufstiegsrunden zur Regionalliga (28.12.2026)
-    pruefe(inRunden === 7 && nachT === vorT + duelle * 2 + inRunden, 'gespielte Saison in der Sparte: ' + vorT + ' -> ' + nachT + ' (erwartet +' + (duelle * 2 + inRunden) + ')');
+    const weiter = (erg.relegation || []).filter(r => r.zw === 2).length;   // eine Runde weiter (Hessen, BaWü): der Verein zählt erst im nächsten Duell, 29.12.2026
+    pruefe(inRunden === 13 && weiter === 3 && nachT === vorT + duelle * 2 - weiter + inRunden, 'gespielte Saison in der Sparte: ' + vorT + ' -> ' + nachT + ' (erwartet +' + (duelle * 2 - weiter + inRunden) + ', ' + inRunden + ' in Runden)');
     pruefe((A.relegation || []).length === vorRel + 1, 'Chronik um die gespielte Saison gewachsen');
 
     // Undo derselben Saison

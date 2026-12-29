@@ -159,7 +159,45 @@ Regeln wie in echt (de.wikipedia, Regionalliga-/Oberliga-Artikel je Saison 2022/
 - Falle: Der Sieger der Bayern-Relegation stieg anfangs in jedem 70. Duell doch ab (Reserve, deren Erste herunterkommt; Zahl der Absteiger nach dem
   Aufstiegsspiel). Behoben in `calcZones` und `_releBayern`.
 Prüfung `node tools/regionalliga_runden_check.cjs 40` (`--kaputt`), Browser `.claude/skills/run/regionalliga_runden_ui_check.mjs` (`--selbsttest`).
-Offen: zehn weitere Runden (Oberliga BW, Hessen, RPS, Bayernligen, Schleswig-Holstein, Hamburg, NOFV-Abstiegsduell; Rheinlandliga, Saarlandliga, Verbandsliga Südwest).
+Die zehn weiteren Runden darunter: nächster Abschnitt.
+
+## Aufstieg in Oberliga und Ebene 6 (29.12.2026, `kalV` 7)
+
+Maßstab: Saisonartikel der deutschen Wikipedia je Liga. Meister steigen direkt auf, dazu:
+
+| Ziel | Kürzel | Regel im Spiel |
+|---|---|---|
+| Oberliga Baden-Württemberg | bw1, bw2 | Zweiter Baden – Südbaden, Sieger gegen Zweiten Württemberg, je Hin/Rück, 1 Platz |
+| Hessenliga | he1–he3 | drei Zweite + Hessenligist über dem Strich, Halbfinale Hin/Rück, Endspiel neutral, 1 Platz |
+| Oberliga Rheinland-Pfalz/Saar | rps | Dreierrunde der Zweiten, 1 Platz (`_RUNDEN`) |
+| Bayernligen | bn1–2, bs1–3 | fünf Landesliga-Zweite gegen fünf Bayernligisten über dem Strich, Hin/Rück |
+| Oberliga Schleswig-Holstein | sh1 | zwei Zweite, Sieger steigt auf, Verlierer rückt bei freiem Platz nach |
+| Oberliga Hamburg | hh1 | zwei Zweite, Sieger rückt nur bei freiem Platz nach |
+| NOFV-Oberligen | no1 | nur bei ungerader Zahl RL-Nordost-Absteiger (≥ 3): beide über dem Strich, Verlierer steigt ab |
+| Rheinlandliga | rhl | Dreierrunde der Zweiten, 1 Platz (`_RUNDEN`) |
+| Saarlandliga | sl1 | ein Spiel der beiden Zweiten |
+| Verbandsliga Südwest | vs1 | Zweiter Ost – West, Hin/Rück |
+
+- Bauplan `Engine._GRP`: `feld` = [Liga, Platz] oder [Liga, 'h'] = Verteidiger, `baum` = wer gegen wen (Kürzel = Sieger daraus), `nach` = worauf
+  gewartet wird. Feld ab dem ersten Duell in `relegation.f[g]` gespeichert; Rückgängig löscht es mit.
+- Archiv je Duell: `k`, `folge` (fertiger Text), `zw` 2 = nur eine Runde weiter, 1 = gewonnen ohne freien Platz, `auch` = Verlierer rückte nach.
+  Wer Duelle zählt, muss `zw` 2 überspringen (der Verein zählt im nächsten Duell).
+- Bayern: kein Stärkezuschlag, echte Quote 2024–2026 Landesligist : Bayernligist etwa 8 : 8.
+- **Landesligen Bayern Nord bluteten dadurch aus** (Schnitt 9,0 → 7,7 nach 60 Saisons), weil Absteiger der Bayernliga Nord nach Mitte gehören.
+  `_bayernGrenze` verschiebt Grenzvereine zwischen 6-33 und 6-32, etwa alle vier Saisons einen; danach 9,4–9,7.
+- Liga-Schutz zählt kommende Zugänge und den Schnitt der Geschwisterstaffeln; sonst blieben Meister kleiner Staffeln unten.
+- Der Überschuss-Stopp rechnet ausscheidende Zwangsabsteiger der Zielliga und den Schnitt ihrer Geschwisterstaffeln ein; vorher blieb etwa alle
+  80 Saisons ein Absteiger zu Unrecht oben. NOFV-Oberligen: im Jahr des Abstiegsduells gilt ein fester Absteiger weniger als sicher.
+- Das Spieljahr endet am 30.06.: läge das Finale der Sonder-Relegation im Juli, wird es am Mittwoch gespielt.
+- Bänder: `4-1` max 19 → 18 (Schnitt 19,0 → 18,0), `6-1` max 17 → 16 (15,9). Gemessen 4 × 60 Saisons, 999 Vereine unverändert.
+  Oberliga Baden-Württemberg liegt in 24 % der Saisons außerhalb des Bands (vorher 15 %), Schnitt 18,2 bei 17–18.
+- Archiv wächst je Saison um 115.000 statt 106.000 Zeichen (unkomprimiert).
+- Altstände spielen die laufende Saison nach alter Regel zu Ende.
+
+Anzeige: Rundentabellen markieren während der Runde die Aufstiegsplätze (`rd-platz`), nach dem letzten Spieltag tragen die Aufsteiger ▲.
+Vergangene gespielte Saisons zeigen Runden und Duelle über der Abschlusstabelle (`_releArchFeed`, Fenster und Archiv).
+
+Prüfen: `node tools/oberliga_runden_check.cjs 24` (`--kaputt` muss durchfallen), `node .claude/skills/run/oberliga_runden_ui_check.mjs`.
 
 ## Relegation in der Liga-Ansicht sichtbar (28.12.2026)
 

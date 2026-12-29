@@ -1,4 +1,13 @@
-﻿## v0.8.256 (28.12.2026)
+﻿## v0.8.257 (29.12.2026)
+- NEU: Zehn weitere Aufstiegsrunden und Relegationen nach echtem Vorbild: Oberliga Baden-Württemberg, Hessenliga, Oberliga Rheinland-Pfalz/Saar, Bayernligen, Schleswig-Holstein, Hamburg, Abstiegsduell der NOFV-Oberligen, Rheinlandliga, Saarlandliga, Verbandsliga Südwest (ab der nächsten Saison)
+- NEU: Aufstiegsrunden markieren nach jedem Spieltag die Aufstiegsplätze, nach dem letzten tragen die Aufsteiger ein ▲
+- NEU: Aufstiegsrunden und Relegation vergangener Saisons beim Zurückblättern über der Abschlusstabelle, ein- und ausklappbar wie die Spieltage
+- FIX: Regionalliga Südwest wieder mit rund 18 statt 19 Vereinen
+- FIX: Absteiger bleiben nicht mehr oben, wenn die Liga darunter nur scheinbar voll ist
+- FIX: Meister kleiner Staffeln steigen zuverlässig auf
+- FIX: Endspiel der Sonder-Relegation immer vor dem 1. Juli
+
+## v0.8.256 (28.12.2026)
 - NEU: Aufstiegsrunden zur Regionalliga Nord und Südwest mit Tabelle und drei Spieltagen (ab der nächsten Saison)
 - NEU: Relegation Regionalliga Bayern gegen die Zweiten der Bayernligen mit Hin- und Rückspiel (ab der nächsten Saison)
 - NEU: Relegationstermine in der Spieltag-Auswahl, das Datumsfeld nennt das nächste Relegationsspiel
@@ -2387,6 +2396,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

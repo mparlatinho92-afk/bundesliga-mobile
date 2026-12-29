@@ -312,7 +312,7 @@ _renderAmateurSonder: function(A) {
         const hf = sr.spiele.filter(m => m.r === 'Halbfinale'), fi = sr.spiele.filter(m => m.r === 'Finale');
         const fOffen = sr.frei === 1 && hf.length && !fi.length;   // Paarung erst nach den Halbfinals
         const fText = '<div style="font-size:12px;color:var(--muted)">' + (hf.length === 1 ? 'Sieger des Halbfinals gegen den Ersten des Felds (Freilos)' : 'Sieger der beiden Halbfinals') + '</div>';
-        const wann = i => ST ? ` · ${tag(i)}, ${Engine.KO_ANSTOSS.sonder[i]} Uhr` : '';
+        const wann = i => ST ? ` · ${tag(i)}, ${Engine._koZeit('sonder', i, ST[i])} Uhr` : '';
         const direkt = sr.auf.filter(id => !sr.spiele.some(m => m.hId === id || m.aId === id));
         const zeilen = ms => `<div class="pokal-matches">${ms.map((m, i) => {
             const lx = AL && !m.winnerId && AL.live.find(x => x.art === 'sonder' && x.lid === sr.lid && x.i === sr.spiele.indexOf(m)), lp = lx && lx.parts[Math.min(AL.stage, lx.parts.length) - 1];

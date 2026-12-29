@@ -34,7 +34,8 @@ for (let s = 0; s < N; s++) {
     const lv = id => (Engine.leagues[(Engine.teams[id] || {}).leagueId] || {}).level;
     if (!alt) {
         // (1)
-        const ks = (K.rele || []).map(r => r.k).sort().join(',');
+        K.rele = (K.rele || []).filter(r => !Engine._grpVon(r.k));   // Oberliga und Ebene 6 prüft tools/oberliga_runden_check.cjs
+        const ks = K.rele.map(r => r.k).sort().join(',');
         if (ks !== 'bl,byn,bys,rl,zl') f(`${y}: Relegationstermine ${ks || 'fehlen'}`);
         (K.rele || []).forEach(r => { const letzter = Math.max(...r.l.map(l => (K.liga[l] || []).slice(-1)[0] || 0));
             if (!(r.t[0] > letzter && r.t[1] > r.t[0])) f(`${y} ${r.k}: Termine ${r.t} nicht nach dem letzten Spieltag ${letzter}`); });
@@ -55,6 +56,7 @@ for (let s = 0; s < N; s++) {
         });
         // (4) Rückgängig + Nachspielen: erst vor die Rückspiele, dann vor alle Hinspiele, danach jeden Relegationstermin nachspielen
         if (R && R.y === y && (K.rele || []).length) {
+            Object.keys(R.d).forEach(k => { if (Engine._grpVon(k)) delete R.d[k]; });   // nur die alten Duelle prüfen, die neuen hat tools/oberliga_runden_check.cjs
             const kopie = JSON.parse(JSON.stringify(R.d)), T = [...new Set(K.rele.flatMap(r => r.t))].sort((a, b) => a - b);
             const vorRueck = Math.min(...K.rele.map(r => r.t[1])) - 1, vorHin = Math.min(...K.rele.map(r => r.t[0])) - 1;
             Engine.rollbackReleToMatchday(vorRueck);
@@ -70,7 +72,7 @@ for (let s = 0; s < N; s++) {
     Engine.processSeasonTransition();
     // (3)/(5)
     const arch = ((Engine.archive.relegation || []).find(x => x.y === y) || {}).results || [];
-    const echte = arch.filter(x => x.hId && x.aId), sollD = alt ? 3 : 5;   // Altstand (kalV 1) kennt die Relegation Bayern nicht
+    const echte = arch.filter(x => x.hId && x.aId && !x.k), sollD = alt ? 3 : 5;   // Altstand (kalV 1) kennt die Relegation Bayern nicht
     if (echte.length !== sollD) f(`${y}: ${echte.length} Duelle im Archiv statt ${sollD}`);
     echte.forEach(e => {
         if (!/^\d+:\d+ \(\d+:\d+, \d+:\d+\)/.test(e.result)) f(`${y} ${e.match}: Ergebnis „${e.result}“ ohne Hin/Rück`);

@@ -20,7 +20,8 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar / Entscheidung 
 
 Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
 
-- ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/
+- ✚ Seitenleiste . für übersichtlichkeit , dünne schwarze Linien um Geschwisterligen
+- ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/. https://claude.ai/code/artifact/2397fbb1-f6eb-4f01-8856-64b70915c8b1. ist das Werk von cmaidev besser oder hat unsere Vorarbeit in unserem Artefakt selbst Vorteile ?
 
 ---
 
@@ -75,6 +76,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 ### Ligagrößen
 - Drift der Bodenligen (neu gemessen 01.11.2026, node tools/sim_headless.cjs drift 60 4, Anteil der Zeit außerhalb des Bandes): Verbandsliga Hessen Süd 62 % zu groß (August 38 %), Bezirksliga Rheinhessen 58 % zu klein (34 %), Landesliga Lüneburg 57 % zu groß (51 %), Verbandsliga Sachsen-Anhalt 50 % zu klein (neu), Landesliga Bremen 42 % zu klein (neu), Landesliga Bayern Nordost 41 % zu klein (38 %); Bayern Mitte (August 40 %) jetzt unter 5 %. Vor jeder Band-Änderung Trend über ≥ 100 Saisons (CLAUDE.md)
+
+- Nebenwirkung der zehn Aufstiegsrunden (29.12.2026, 4 × 60 Saisons): Oberliga Baden-Württemberg liegt in 24 % der Saisons außerhalb ihres Bands 17–18 (vorher 15 %), Schnitt 18,2. Das Saison-Archiv wächst je Saison um rund 9 % stärker (115.000 statt 106.000 Zeichen, unkomprimiert)
 
 ### Spielstärke
 - Vereinsgröße ohne Stadion: der Nutzer will das Stadion als Maß später ganz ablösen

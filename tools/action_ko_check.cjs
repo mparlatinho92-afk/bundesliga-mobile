@@ -1,6 +1,6 @@
 // Action-Modus: Relegation, Aufstiegsspiele und Sonder-Relegation als eigene Tage (Nutzer 26.12.2026). Je Saison eine Tiefe (1 Tag, 2 Uhrzeit,
 // 3 Halbzeit, 4 Live), nach JEDEM Schritt Speichern/Laden nachgestellt (JSON). Prüft:
-//   (1) gewählte Ligen: alle zehn Relegationsspiele und neun Spiele der Aufstiegsrunden zur Regionalliga kommen als Tag mit richtigem Wochentag und Anstoß, keins läuft nebenbei (_releSpiel)
+//   (1) gewählte Ligen: alle Relegationsspiele und die 15 Spiele der vier Aufstiegsrunden (Ebene 1–7) kommen als Tag mit richtigem Wochentag und Anstoß, keins läuft nebenbei (_releSpiel)
 //   (2) Tiefe 3: mind. 2 Stufen, vor der letzten Stufe ist nichts eingetragen; letzte Stufe = eingetragenes Ergebnis
 //   (3) Tiefe 4: Tor-Ereignisse der Konferenz = Endstand
 //   (4) Duell schlüssig (Sieger aus Gesamtstand/n.V./i.E.), Saisonwechsel übernimmt es; Sonder-Relegation vollständig und übernommen
@@ -27,7 +27,7 @@ for (let s = 0; s < N; s++) {
     const K = Engine.kalender, ab = Math.min(...K.rele.map(r => r.t[0]));
     while (Engine.currentMatchday < ab - 1) Engine.playNextMatchday();
     const cfg = { on: true, depth, pokal: false, ama: art === 'alle', leagues: {} };
-    if (art === 'alle') Object.values(Engine.leagues).forEach(l => { if (l.level <= 4) cfg.leagues[l.id] = true; });
+    if (art === 'alle') Object.values(Engine.leagues).forEach(l => { if (l.level <= 7) cfg.leagues[l.id] = true; });
     if (art === 'nur2') cfg.leagues['2'] = true;
     const gesehen = []; neben = 0;
     while (Engine.startActionMatchday(cfg)) {
@@ -54,18 +54,21 @@ for (let s = 0; s < N; s++) {
         }
     }
     const rel = gesehen.filter(e => e.art === 'rele').map(e => e.k + e.leg).sort().join(','), son = gesehen.filter(e => e.art === 'sonder').length;
-    const soll = art === 'alle' ? 'blhin,blrueck,bynhin,bynrueck,byshin,bysrueck,rlhin,rlrueck,zlhin,zlrueck' : art === 'nur2' ? 'blhin,blrueck,zlhin,zlrueck' : '';
+    // Oberliga und Ebene 6 (29.12.2026): 14 Duelle, Hessen-Endspiel und Saarlandliga ein Spiel, NOFV-Duell nur bei ungerader Absteigerzahl
+    const no = !!Engine.relegation.d.no1, tage = k => k === 'he3' || k === 'sl1' ? [k + 'rueck'] : [k + 'hin', k + 'rueck'];
+    const ALLE = ['bl', 'zl', 'rl', 'byn', 'bys', 'bw1', 'bw2', 'he1', 'he2', 'he3', 'bn1', 'bn2', 'bs1', 'bs2', 'bs3', 'sh1', 'hh1', 'vs1', 'sl1'].concat(no ? ['no1'] : []).flatMap(tage).sort(), anz = ALLE.length + 15;
+    const soll = art === 'alle' ? ALLE.join(',') : art === 'nur2' ? 'blhin,blrueck,zlhin,zlrueck' : '';
     if (rel !== soll) f(`${y} (${art}): Relegationstage ${rel || 'keine'}, erwartet ${soll || 'keine'}`);
-    if (neben !== (art === 'alle' ? 0 : art === 'nur2' ? 15 : 19)) f(`${y} (${art}): ${neben} Spiele nebenbei`);
-    const rd = gesehen.filter(e => e.art === 'runde').length; if (rd !== (art === 'alle' ? 9 : 0)) f(`${y} (${art}): ${rd} Spiele der Aufstiegsrunden als Tag`);
+    if (neben !== (art === 'alle' ? 0 : art === 'nur2' ? anz - 4 : anz)) f(`${y} (${art}): ${neben} Spiele nebenbei`);
+    const rd = gesehen.filter(e => e.art === 'runde').length; if (rd !== (art === 'alle' ? 15 : 0)) f(`${y} (${art}): ${rd} Spiele der Aufstiegsrunden als Tag`);
     const sr = Engine.amateurpokal.sonder || [], spiele = sr.reduce((a, x) => a + x.spiele.length, 0);
     if (son !== (art === 'alle' ? spiele : 0)) f(`${y} (${art}): ${son} von ${spiele} Sonder-Spielen als Tag`);
     sr.forEach(x => { if (x.spiele.some(m => !m.winnerId) || x.auf.length !== Math.min(x.frei, x.kand.length) || new Set(x.auf).size !== x.auf.length) f(`${y}: Sonder-Relegation ${x.lid} unvollständig`); });
     const alleD = Object.values((Engine.relegation || { d: {} }).d), D = alleD.filter(d => !d.feld), G = alleD.filter(d => d.feld);
-    if (D.length !== 5) f(`${y}: ${D.length} Duelle`);
-    if (G.length !== 2 || G.some(d => !d.auf)) f(`${y}: Aufstiegsrunden unvollständig`);
+    if (D.length !== (no ? 20 : 19)) f(`${y}: ${D.length} Duelle`);
+    if (G.length !== 4 || G.some(d => !d.auf)) f(`${y}: Aufstiegsrunden unvollständig`);
     const rAuf = JSON.stringify(G.map(d => [d.k, d.auf]).sort());
-    D.forEach(d => { if (!d.hin || !d.rueck) return f(`${y} ${d.k}: unvollständig`); const a = d.hin.s1 + d.rueck.s1, b = d.hin.s2 + d.rueck.s2, p = d.rueck.pen;
+    D.forEach(d => { if ((!d.hin && tage(d.k).length === 2) || !d.rueck) return f(`${y} ${d.k}: unvollständig`); const v = d.hin || { s1: 0, s2: 0 }, a = v.s1 + d.rueck.s1, b = v.s2 + d.rueck.s2, p = d.rueck.pen;
         if (d.winnerId !== (a > b ? d.hoch : b > a ? d.tief : p && (p[0] > p[1] ? d.hoch : d.tief))) f(`${y} ${d.k}: Sieger passt nicht zu ${a}:${b}`);
         if (d.rueck.nv) n.nv++; if (p) n.ie++; });
     n.rele += rel ? rel.split(',').length : 0; n.sonder += son; if (art !== 'alle') n[art]++;
@@ -86,7 +89,7 @@ for (const depth of [1, 2, 3, 4]) for (const wo of ['liga', 'rele']) {
     neuLaden(); Engine.simulateFullSeason();
     if (Engine.actionState) f(`${y} (7) Tiefe ${depth} ${wo}: Spieltag noch offen`);
     for (const [l, soll] of [['1', 34], ['2', 34], ['3', 38]]) { const zg = Object.values(Engine.teams).filter(t => t.leagueId === l && t.zg); if (zg.length) { n.zg = (n.zg || 0) + 1; continue; }   /* Rückzug: Partien gestrichen, Zahl nicht aussagekräftig */ const falsch = Object.values(Engine.teams).filter(t => t.leagueId === l && t.stats.p !== soll).length; if (falsch) f(`${y} (7) Tiefe ${depth} ${wo}: ${falsch} Vereine der Liga ${l} ohne ${soll} Spiele`); }
-    if (Object.values((Engine.relegation || { d: {} }).d).filter(d => d.winnerId || d.auf).length !== 7) f(`${y} (7) Tiefe ${depth} ${wo}: Relegation unvollständig`);
+    if (Object.values((Engine.relegation || { d: {} }).d).filter(d => d.winnerId || d.auf).length !== (Engine.relegation.d.no1 ? 24 : 23)) f(`${y} (7) Tiefe ${depth} ${wo}: Relegation unvollständig`);
     Engine.processSeasonTransition();
 }
 L(`${N} Saisons: ${n.rele} Relegationsspiele und ${n.sonder} Sonder-Spiele im Action-Modus, ${n.nv}× n.V., ${n.ie}× i.E., Klicks je Halbzeit-Tag ${JSON.stringify(n.stufen)}, ${n.nur2}× nur 2. BL, ${n.ohne}× nichts gewählt`);

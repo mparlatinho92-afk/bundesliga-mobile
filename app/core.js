@@ -787,6 +787,7 @@ const App = {
     // Relegationstermin aus der Auswahl: aktuelle Ansicht (die Tabelle ändert sich danach nicht mehr), zum Spiel im Feed springen
     _selectKo: function(t) {
         this._selectMatchday(null);
+        const zu = document.querySelector('#md-feed .rele-schalter'); if (zu && !this._releAuf.neu) this._releUm(zu, 'neu', true);   // eingeklappt: erst öffnen
         const z = [...document.querySelectorAll(`#md-feed [data-ko="${t}"]`)];
         if (z[0]) z[0].scrollIntoView({ block: 'center' });
         z.forEach(e => e.classList.add('res-new'));

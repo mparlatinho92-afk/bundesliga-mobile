@@ -50,7 +50,7 @@ for (let i = 0; i < N; i++) {
     });
     // Verzicht-Soll: je Liga mit Aufstieg der Anteil (Inhaber des ersten Aufstiegsplatzes)
     const zonen = Engine.calcZones();
-    for (const lid in Engine.leagues) { const z = zonen[lid]; if (z && (z.fixUp || 0) > 0 && Engine.leagues[lid].level > 1) soll.verzicht += pSoll(TAB.v, lid); }
+    for (const lid in Engine.leagues) { const z = zonen[lid]; if (z && (z.fixUp || 0) > 0 && Engine.leagues[lid].level > 1) { const p = pSoll(TAB.v, lid), k = z.fixUp + (z.varUp || 0); soll.verzicht += k * p / (1 - p); } }   // k Plätze (Meister, Zweite in Relegation/Runde): vor jedem Aufrücker kann einer verzichten
     Engine.processSeasonTransition();
     const st = (Engine.archive.strafen || {})[y] || [];
     st.forEach(s => { ist[s.art]++; if (s.art === 'zwang' && !s.nach) ist.zwangLigalos++; });

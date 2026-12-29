@@ -3,7 +3,15 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.256 (aktuell) - 28.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.257 (aktuell) - 29.12.2026</div>
+                    <div>&#8226; NEU: Zehn weitere Aufstiegsrunden und Relegationen nach echtem Vorbild: Oberliga Baden-Württemberg, Hessenliga, Oberliga Rheinland-Pfalz/Saar, Bayernligen, Schleswig-Holstein, Hamburg, Abstiegsduell der NOFV-Oberligen, Rheinlandliga, Saarlandliga, Verbandsliga Südwest (ab der nächsten Saison)</div>
+                    <div>&#8226; NEU: Aufstiegsrunden markieren nach jedem Spieltag die Aufstiegsplätze, nach dem letzten tragen die Aufsteiger ein ▲</div>
+                    <div>&#8226; NEU: Aufstiegsrunden und Relegation vergangener Saisons beim Zurückblättern über der Abschlusstabelle, ein- und ausklappbar wie die Spieltage</div>
+                    <div>&#8226; FIX: Regionalliga Südwest wieder mit rund 18 statt 19 Vereinen</div>
+                    <div>&#8226; FIX: Absteiger bleiben nicht mehr oben, wenn die Liga darunter nur scheinbar voll ist</div>
+                    <div>&#8226; FIX: Meister kleiner Staffeln steigen zuverlässig auf</div>
+                    <div>&#8226; FIX: Endspiel der Sonder-Relegation immer vor dem 1. Juli</div>
+                    <div class="font-bold text-slate-400">v0.8.256 - 28.12.2026</div>
                     <div>&#8226; NEU: Aufstiegsrunden zur Regionalliga Nord und Südwest mit Tabelle und drei Spieltagen (ab der nächsten Saison)</div>
                     <div>&#8226; NEU: Relegation Regionalliga Bayern gegen die Zweiten der Bayernligen mit Hin- und Rückspiel (ab der nächsten Saison)</div>
                     <div>&#8226; NEU: Relegationstermine in der Spieltag-Auswahl, das Datumsfeld nennt das nächste Relegationsspiel</div>
@@ -1898,13 +1906,22 @@ showRules: function() {
         <p><b>Nord:</b> Meister Niedersachsen direkt. Meister Bremen, Hamburg, Schleswig-Holstein und Zweiter Niedersachsen spielen um zwei Plätze.</p>
         <p><b>Südwest:</b> drei Meister direkt, die drei Zweiten spielen um einen Platz.</p>
         <p><b>Bayern:</b> zwei Meister direkt, die beiden Zweiten in der Relegation gegen die zwei Regionalligisten über den Abstiegsplätzen.</p>
-        <p><b>Nordost, West:</b> nur die Meister.</p>`;
+        <p><b>Nordost, West:</b> nur die Meister.</p>
+        <h3>Aufstieg in Oberliga und Ebene 6${Engine._grpAn() ? '' : ' (ab der nächsten Saison)'}</h3>
+        <p>Die Meister steigen direkt auf. Dazu spielen die Zweiten:</p>
+        <p><b>Baden-Württemberg:</b> Baden gegen Südbaden, der Sieger gegen Württemberg, ein Platz.</p>
+        <p><b>Hessenliga:</b> die drei Zweiten und der Hessenligist über den Abstiegsplätzen, Halbfinale und Endspiel, ein Platz.</p>
+        <p><b>Rheinland-Pfalz/Saar, Rheinlandliga:</b> Dreierrunde der Zweiten, ein Platz.</p>
+        <p><b>Bayernligen:</b> die fünf Zweiten der Landesligen gegen die fünf Bayernligisten über den Abstiegsplätzen.</p>
+        <p><b>Schleswig-Holstein, Verbandsliga Südwest, Saarlandliga:</b> die beiden Zweiten um einen Platz; in Schleswig-Holstein rückt auch der Verlierer nach, wenn noch ein Platz frei ist.</p>
+        <p><b>Hamburg:</b> die beiden Zweiten; der Sieger steigt nur auf, wenn ein Platz frei ist.</p>
+        <p><b>NOFV-Oberligen:</b> Bei ungerader Zahl von Absteigern spielen die beiden Vereine über den Abstiegsplätzen gegeneinander, der Verlierer steigt ab.</p>`;
     this.openModal("Regelwerk", html, false);
 },
 
 // Reiter „Relegation“ im Saisonabschlussbericht: je Duell Heim | Ergebnis | Gast in festen Spalten, Sieger fett, darunter die Folge;
 // Direktaufsteiger gesammelt in einer Karte, in denselben Spalten (Verein | ▲ | Liga)
-_releBericht: function(liste) {
+_releBericht: function(liste, flach) {   // flach = ohne zugeklappten Block (Liga-Ansicht vergangener Saisons)
     const T = id => Engine.teams[id] || GAME_DATA.teams[id] || {}, esc = s => String(s).replace(/</g, '&lt;');
     const wp = id => T(id).thumb ? `<img src="${T(id).thumb}" class="wp" loading="lazy">` : '';
     const ART = { '1.BL/2.BL': ['Relegation Bundesliga', 'bleibt in der Bundesliga', 'steigt in die Bundesliga auf'],
@@ -1912,19 +1929,26 @@ _releBericht: function(liste) {
                   'Aufstieg 3.L': ['Aufstiegsspiele zur 3. Liga', 'steigt in die 3. Liga auf', 'steigt in die 3. Liga auf'],
                   'RL Bayern/BYL Nord': ['Relegation Regionalliga Bayern · Bayernliga Nord', 'bleibt in der Regionalliga', 'steigt in die Regionalliga auf'],
                   'RL Bayern/BYL Süd': ['Relegation Regionalliga Bayern · Bayernliga Süd', 'bleibt in der Regionalliga', 'steigt in die Regionalliga auf'] };
-    const duelle = liste.filter(r => r.hId && r.aId).map(r => {
-        const k = String(r.match).split(':')[0], a = ART[k] || [k, '', ''], m = /^(\d+:\d+) \(([^,]+), ([^)]+)\)(.*)$/.exec(r.result || '');
-        const seite = (id, c) => `<span class="rele-t ${c}${r.winnerId === id ? ' rele-w' : ''}" onclick="App.showSteckbrief('${id}')">${c === 'rele-h' ? '' : wp(id)}<span class="rele-n">${esc(T(id).name || id)}</span>${c === 'rele-h' ? wp(id) : ''}</span>`;
-        const folge = r.winnerId === r.hId ? a[1] : a[2];
+    const unten = r => !flach && (!!r.k || (r.runde && !!(Engine._RUNDEN[r.runde.k] || {}).ab));   // Oberliga und Ebene 6: eigener, zugeklappter Block
+    const duell = r => {
+        const k = String(r.match).split(':')[0], a = ART[k] || [r.k ? Engine._RELE[r.k].name : k, '', ''], m = /^(\d+:\d+) \(([^,]+), ([^)]+)\)(.*)$/.exec(r.result || '');
+        const seite = (id, c) => `<span class="rele-t ${c}${r.winnerId === id ? ' rele-w' : ''}" onclick="App.showSteckbrief('${id}')">${c === 'rele-h' ? '' : wp(id)}<span class="rele-n${App._langWort(esc(T(id).name || id))}">${esc(T(id).name || id)}</span>${c === 'rele-h' ? wp(id) : ''}</span>`;
+        const folge = r.folge || (r.winnerId === r.hId ? a[1] : a[2]), ein = !m && /^(\d+:\d+)\s*(.*)$/.exec(r.result || '');   // ein Spiel auf neutralem Platz
         return `<div class="rele-k" style="border-left-color:${r.color || 'gold'}"><div class="rele-kopf">${esc(a[0])}</div>
-            <div class="rele-p">${seite(r.hId, 'rele-h')}<b class="rele-e">${m ? m[1] : esc(r.result || '')}</b>${seite(r.aId, 'rele-a')}</div>
-            <div class="rele-fuss">${m ? `${m[2]} · ${m[3]}${m[4]}` : ''}${folge ? `${m ? ' – ' : ''}${esc(T(r.winnerId).name || r.winner)} ${folge}` : ''}</div></div>`;
-    }).join('');
+            <div class="rele-p">${seite(r.hId, 'rele-h')}<b class="rele-e">${m ? m[1] : ein ? ein[1] : esc(r.result || '')}</b>${seite(r.aId, 'rele-a')}</div>
+            <div class="rele-fuss">${m ? `${m[2]} · ${m[3]}${m[4]}` : ein && ein[2] ? esc(ein[2]) : ''}${folge ? `${m || (ein && ein[2]) ? ' – ' : ''}${esc(T(r.winnerId).name || r.winner)} ${folge}` : ''}</div></div>`;
+    };
+    const duelle = liste.filter(r => r.hId && r.aId && !unten(r)).map(duell).join('');
     const direkt = liste.filter(r => !(r.hId && r.aId) && !r.runde);
-    const runden = liste.filter(r => r.runde).map(r => `<div class="rele-k" style="border-left-color:${r.color}"><div class="rele-kopf">${esc(r.match)}</div>${this._rundeArchHtml(r.runde)}</div>`).join('');
+    const runde = r => `<div class="rele-k" style="border-left-color:${r.color}"><div class="rele-kopf">${esc(r.match)}</div>${this._rundeArchHtml(r.runde)}</div>`;
+    const runden = liste.filter(r => r.runde && !unten(r)).map(runde).join(''), U = liste.filter(unten);
+    const tiefer = U.length ? `<details class="rele-unten"><summary>Oberliga und Ebene 6 (${U.length})</summary>${U.map(r => r.runde ? runde(r) : duell(r)).join('')}</details>` : '';
     return duelle + runden + (direkt.length ? `<div class="rele-k" style="border-left-color:var(--c-fix-up)"><div class="rele-kopf">Direkt in die 3. Liga</div>`
-        + direkt.map(r => `<div class="rele-d"><span class="rele-t rele-h rele-w" onclick="App.showSteckbrief('${r.winnerId}')"><span class="rele-n">${esc(r.winner)}</span>${wp(r.winnerId)}</span><span class="rele-auf">▲</span><span class="rele-l">${esc(r.match)}</span></div>`).join('') + '</div>' : '');
+        + direkt.map(r => `<div class="rele-d"><span class="rele-t rele-h rele-w" onclick="App.showSteckbrief('${r.winnerId}')"><span class="rele-n${App._langWort(esc(r.winner))}">${esc(r.winner)}</span>${wp(r.winnerId)}</span><span class="rele-auf">▲</span><span class="rele-l">${esc(r.match)}</span></div>`).join('') + '</div>' : '') + tiefer;
 },
+
+// Vereinsname mit sehr langem Wort (Großschwarzenlohe): am Handy kleiner, sonst bricht er im Relegationsbericht mitten im Wort um
+_langWort: function(n) { return /[^\s\/-]{16,}/.test(n) ? ' rele-lang' : ''; },
 
 // Sonder-Relegation im Abschlussbericht und unter Saisonwechsel → Relegation (Fix-Liste „im Off-Season-Fenster erwähnt“, 26.12.2026):
 // je Bodenliga eine Karte wie bei den Duellen – entscheidendes Spiel, unter jedem Verein sein Weg dorthin (Amateurpokal, Halbfinale), Folge. A = Amateurpokal der Saison.
@@ -1935,7 +1959,7 @@ _sonderBericht: function(A) {
     const nm = id => esc(T(id).name || id), ln = l => esc((Engine.leagues[l] || {}).name || l);
     const wp = id => T(id).thumb ? `<img src="${T(id).thumb}" class="wp" loading="lazy">` : '';
     const zus = m => m.penalties ? ' i.E.' : m.nv ? ' n.V.' : '';
-    const spiel = m => { const s = (id, c) => `<span class="rele-t ${c}${m.winnerId === id ? ' rele-w' : ''}" onclick="App.showSteckbrief('${id}')">${c === 'rele-h' ? '' : wp(id)}<span class="rele-n">${nm(id)}</span>${c === 'rele-h' ? wp(id) : ''}</span>`;
+    const spiel = m => { const s = (id, c) => `<span class="rele-t ${c}${m.winnerId === id ? ' rele-w' : ''}" onclick="App.showSteckbrief('${id}')">${c === 'rele-h' ? '' : wp(id)}<span class="rele-n${App._langWort(nm(id))}">${nm(id)}</span>${c === 'rele-h' ? wp(id) : ''}</span>`;
         return `<div class="rele-p">${s(m.hId, 'rele-h')}<b class="rele-e">${m.hGoals}:${m.aGoals}</b>${s(m.aId, 'rele-a')}</div>`; };
     return `<div class="rele-sonder">Sonder-Relegation – freie Plätze nach Zwangsabstieg oder Rückzug</div>` + SR.map(sr => {
         const gespielt = sr.spiele.filter(m => m.winnerId), ent = gespielt.filter(m => sr.frei > 1 || m.r === 'Finale'), hf = gespielt.filter(m => !ent.includes(m));
@@ -3035,8 +3059,9 @@ _sbReleAus: function(ids, rows) {
         if (!e.hId || !e.aId) return;
         [[e.hId, e.lH, e.lA], [e.aId, e.lA, e.lH]].forEach(([id, l, lg]) => {
             if (!out[id]) return;
+            if (e.zw === 2 && e.winnerId === id) return;   // eine Runde weiter: das nächste Duell zählt
             if (out[id][y] && out[id][y].gr) return;   // Duell vor/nach einer Aufstiegsrunde: die Runde zählt (Saarbrücken 1965 gewann nur die Qualifikation)
-            out[id][y] = { sieg: e.winnerId === id, auf: e.aufstieg && l !== e.lW ? 1 : null, eig: lv(l), geg: lv(lg), sim: y >= Engine.startYear, naht: y === Engine.startYear - 1,
+            out[id][y] = { sieg: (e.winnerId === id && !e.zw) || e.auch === id, auf: e.aufstieg && l !== e.lW ? 1 : null, eig: lv(l), geg: lv(lg) + (e.k === 'no1' ? 1 : 0), sim: y >= Engine.startYear, naht: y === Engine.startYear - 1,
                 txt: `Relegation ${nm(e.hId, y)} – ${nm(e.aId, y)} ${String(e.result || '').replace(/<[^>]*>/g, ' ')}`.trim() };
         });
     }));
