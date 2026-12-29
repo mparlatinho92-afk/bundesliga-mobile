@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.257, Prüfdatum **2026-12-29** (vorher 2026-12-28 @ v0.8.256).
+**Abgeglichen gegen:** v0.8.258, Prüfdatum **2026-12-29** (vorher 2026-12-29 @ v0.8.257).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -20,7 +20,6 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar / Entscheidung 
 
 Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
 
-- ✚ Seitenleiste . für übersichtlichkeit , dünne schwarze Linien um Geschwisterligen
 - ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/. https://claude.ai/code/artifact/2397fbb1-f6eb-4f01-8856-64b70915c8b1. ist das Werk von cmaidev besser oder hat unsere Vorarbeit in unserem Artefakt selbst Vorteile ?
 
 ---
@@ -114,6 +113,8 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Seitenleiste . für übersichtlichkeit , dünne schwarze Linien um Geschwisterligen (aus dem Sheet) | v0.8.258, 29.12.2026: Rahmen um Ligen mit derselben Liga darüber, 25 Blöcke; hell schwarz, dunkel grau (Schwarz war dort zu schwach) |
+| Sieger der Sonder-Relegation stand danach ohne Liga da (Befund 29.12.2026, Eintracht Norderstedt II) | v0.8.258, 29.12.2026: Fällt die Erste zwangsweise ins Ligalose, tritt ihre Zweite dort nicht mehr an; vorher nahm ihr der Platztausch den Aufstieg wieder ab. tools/sonder_zweite_check.cjs |
 | Aufstiegsrunden: Aufstiegsplätze je Spieltag und Aufstiegssymbole am Ende, vergangene Saisons beim Zurückblättern einsehbar und einklappbar (Nutzer 29.12.2026) | v0.8.257, 29.12.2026: Plätze während der Runde hellgrün, ▲ nach dem letzten Spieltag; Block über der Abschlusstabelle gespielter Saisons, anfangs zu (_releArchFeed, _releKlapp) |
 | Absteiger blieb zu Unrecht oben, Meister kleiner Staffeln unten (Befund 29.12.2026) | v0.8.257, 29.12.2026: Überschuss-Stopp und Liga-Schutz rechnen Zwangsabsteiger, kommende Zugänge und den Schnitt der Geschwisterstaffeln ein; absteiger_check 8 × 60 Saisons ohne Befund |
 | Relegation am Saisonende kaum zu sehen: Wappen fehlen im Spielfeed, Spieltag-Auswahl und Datumsfeld nennen sie nicht, Tabelle zeigt den Ausgang nicht (Nutzer 28.12.2026) | v0.8.256, 28.12.2026: Wappen im Feed, Relegationstermine in der Auswahl, Datumsfeld nennt das nächste Spiel, Tabelle zeigt den Ausgang. Prüfung relegation_ansicht_check.mjs, am simulierten Handy, nicht am echten |
