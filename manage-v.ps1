@@ -138,6 +138,18 @@ function Write-FileRobust($Path, $Text) {
     $fs = New-Object System.IO.FileStream($Path, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)
     $fs.Write($bytes, 0, $bytes.Length); $fs.Flush(); $fs.Close()
 }
+# Sperre: erst pruefen, dann schreiben. v0.8.259 ging mit kaputtem Skript live, weil erst nach dem Push geprueft wurde.
+$PruefDatei = [System.IO.Path]::GetTempFileName()
+$PruefOk = $false
+try {
+    Write-FileRobust $PruefDatei $Content
+    node tools/build_check.cjs $PruefDatei
+    $PruefOk = $? -and ($LASTEXITCODE -eq 0)
+} catch { Write-Host $_ -ForegroundColor Red } finally { Remove-Item $PruefDatei -Force -ErrorAction SilentlyContinue }
+if (-not $PruefOk) {
+    Write-Host "ABBRUCH: nichts gebaut, nichts committet, Versionsnummer bleibt frei." -ForegroundColor Red
+    exit 1
+}
 if (-not $BuildOnly) { Write-FileRobust $NewFileName $Content }
 Write-FileRobust index.html $Content
 if ($BuildOnly) {

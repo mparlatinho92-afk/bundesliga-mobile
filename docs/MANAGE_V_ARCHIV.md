@@ -25,3 +25,14 @@ Drei Stände ≈ 130 MB, gegen 7 GB beim alten Archiv.
 git log --oneline --diff-filter=A -- "bundesliga-v0.8.42.html"   # Commit finden
 git show <commit>:bundesliga-v0.8.42.html > /tmp/alt.html        # herausschreiben
 ```
+
+## Sperre gegen kaputte Skripte (30.12.2026)
+
+v0.8.259 ging mit unlesbarem `app/league.js` live: PowerShells `-replace` deutete `$&` im JS als Platzhalter und schrieb ein
+`<script>`-Tag hinein. `template.html` war heil, deshalb fiel es erst bei der Prüfung nach dem Push auf.
+- Quelldateien werden mit `.Replace()` wörtlich eingefügt.
+- Vor dem ersten Schreiben prüft `tools/build_check.cjs` die fertige Datei: jeder Skriptblock lesbar, keiner leer, gleich viele Blöcke
+  wie in `template.html`, keine lokale Datei ohne Einbettung (fehlt in `$JsFiles`). Sonst Abbruch mit Exit 1 – nichts geschrieben, nichts
+  committet, Versionsnummer bleibt frei. Gilt auch für `-BuildOnly`.
+- Gegenprobe: `node tools/build_check.cjs <Datei von v0.8.259>` muss durchfallen (`git show 379b3bc:index.html > datei`).
+- Die Sperre findet nur unlesbare oder fehlende Skripte, keine Logikfehler – Browserprüfung am Bau bleibt nötig.
