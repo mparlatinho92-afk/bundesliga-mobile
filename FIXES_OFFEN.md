@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.259.1, Prüfdatum **2026-12-29** (vorher 2026-12-29 @ v0.8.259).
+**Abgeglichen gegen:** v0.8.260, Prüfdatum **2026-12-30** (vorher 2026-12-29 @ v0.8.259.1).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -21,6 +21,7 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar / Entscheidung 
 Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
 
 - ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/. https://claude.ai/code/artifact/2397fbb1-f6eb-4f01-8856-64b70915c8b1. ist das Werk von cmaidev besser oder hat unsere Vorarbeit in unserem Artefakt selbst Vorteile ?
+- ✚ unabhängig von Rückzügen oder Lizenzentzügen. Wie kommt gibt es sportliche Doppel- oder Mehrfachabstiege? Grob zwei Typen. Kometenhafte Aufsteiger, die sich nicht lange halten können, z. B. 4 Jahre lang, dann wieder Fall oder ein (einst) großer Verein hat eine Krise und fällt auseinander. Weniger der Meister oder Top-Verein, eher ein Verein, der eh schon eine Zeit lang nur noch Durchschnitt ist
 
 ---
 
@@ -66,7 +67,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - Spiel des Tages Problem: Wiedersehen nach so und so viel Jahren auch bei irrelevanten Begegnungen, das sollten schon Derbys sein. Das Konzept Derby ist je nach Liga unterschiedlich. Ich denke reine Mathematik der Luftlinie, DFB-Pokal + Verbandspokal (falls vorhanden) bekommen jetzt identisches Spiel des Tages-Konzept, selbe Mechanik, wann ,welches Thema angesprochen wird, welche Begegnungen bevorzugt werden, Derby etc. nur mit dem notwendigen Unterschied dass Pokale anders funktionieren. Also bis auf das, beide Pakete immer synchron halten. (aus dem Sheet)
 
 ### Spielbetrieb
-- Winterpause entspricht nicht der Realität (Nutzer 28.12.2026: wohl zu lang). Gemessen, FuPa 2022/23–2025/26, spielfreie Wochen im Mittel echt/Spiel: Ebene 4 9/8, Ebene 5 9/10, Ebene 6 11/12, Ebene 7 12/12, Ebene 8 12/12 – zu lang also nur auf Ebene 5 und 6, um eine Woche. Größerer Unterschied: im Spiel pausieren alle Ligen einer Ebene gleich lang, in echt schwankt es je Liga (Ebene 7: 11 bis 15 Wochen)
+- Winterpause entspricht nicht der Realität (Nutzer 28.12.2026: wohl zu lang). Gemessen, FuPa 2022/23–2025/26, spielfreie Wochen im Mittel echt/Spiel: Ebene 4 9/8 (seit v0.8.260 je Staffel angeglichen: Südwest, Nord und Bayern pausieren länger), Ebene 5 9/10, Ebene 6 11/12, Ebene 7 12/12, Ebene 8 12/12 – zu lang also nur auf Ebene 5 und 6, um eine Woche. Größerer Unterschied: im Spiel pausieren alle Ligen einer Ebene gleich lang, in echt schwankt es je Liga (Ebene 7: 11 bis 15 Wochen)
 - realistische Testspielergebnisse, mit echten Ergebnissen abgleichen. Dort schauen, in welcher Liga der Gegner sonst in der Liga spielt (aus dem Sheet)
 - Amateurpokal vergangener Saison (Archiv): Kopfzeile zeigt „Tag ?/44 (Archiv)“ statt des Spieltags (Randbefund 14.11.2026)
 
@@ -79,6 +80,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - Nebenwirkung der zehn Aufstiegsrunden (29.12.2026, 4 × 60 Saisons): Oberliga Baden-Württemberg liegt in 24 % der Saisons außerhalb ihres Bands 17–18 (vorher 15 %), Schnitt 18,2. Das Saison-Archiv wächst je Saison um rund 9 % stärker (115.000 statt 106.000 Zeichen, unkomprimiert)
 
 ### Spielstärke
+- Ebene 7: etwas zu wenige 0:0 (30.12.2026): im Spiel 2,2–2,3 %, in echt 2,6 %. `tools/tor_pruefung.cjs 14` meldet das deshalb in etwa 4 von 18 Läufen, auch beim Stand vor v0.8.260 – also kein neuer Fehler. Bewusst nicht korrigiert, weil das Tormodell für alle Ebenen gemeinsam geeicht ist
 - Vereinsgröße ohne Stadion: der Nutzer will das Stadion als Maß später ganz ablösen
   - Tempo und Muster der Vereinswege an den fussball.de-Saisons und den historischen Saisons kalibrieren
   - nach ~40 Saisons ist die echte Historie vergessen, dann bleibt nur das Stadion als dauerhafter Unterschied
@@ -97,10 +99,10 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - Historische Tabellen ohne Zahlen, obwohl gespielt (07.11.2026): Bezirksliga Rheinland West 2001/02 (16 Vereine) – fussball.de hat nur den Spielplan, alle 240 Ergebnisse „-“; 2. Amateurliga Rheinhessen 1966/67 (16 Vereine) – f-archiv nur die Reihenfolge, kein Wikipedia-Artikel. Keine Quelle mit Zahlen gefunden; seit v0.8.228.75 zählen sie als Jahr ohne Spiele. Offen: weitere Quelle (Vereinschroniken, Verbandsarchiv) oder so lassen. Die erste Messung hielt „-“ für Ergebnisse – korrigiert (tools/nullzeilen_fbde.cjs zählt nur Zahlen); Dresdner SC 2005/06, Wismut Gera II 1977/78, Harburger TB 2000/01, Traktor Mirow 1964/65 sind Rückzüge während der Saison, die Null ist dort die amtliche Wertung. Liste docs/ligazugehoerigkeit/null_zeilen.txt
 - Amateurpokal als Zufluss für die Bodenligen – Nutzer zögert („tiefer Einschnitt, ich weiß nicht, ob ich es überhaupt will"), als Feature entscheiden
 - 2020/21 (annulliert) ist probeweise übernommen (`ANNULLIERT_UEBERNEHMEN = true` in `tools/fbde_ebene58.mjs`, Nutzer: „schwierige Frage")
-- Saisonkalender: Sammelzeilen zu oder offen starten? Brauchen Ebene 5–8 Länderspielpausen?
+- Saisonkalender: Sammelzeilen zu oder offen starten?
 - Build in der Cloud: zurückgestellt am 04.10.2026 („es eilt nicht"), Abwägung in `docs/BUILD_IN_DER_CLOUD.md`
 - Spielstand-Isolation Stufe 2 (Stempellauf über ~43.000 IndexedDB-Zeilen) nur bei Befund: doppelte `champions`-Einträge je Liga und Saison
-- Browser-Handouts P3: Stadien für 7 Vereine – Stand 01.11.2026: 6 haben weiterhin kein Stadion in game_data (venues leer: Sportfreunde Hamborn 07, HEBC Hamburg, ETSV Hamburg, SVGO Bremen, CFC Hertha 06, SV Wermelskirchen; „HNT“ nicht eindeutig zugeordnet) – ohne Stadion fehlt ihnen die Vereinsgröße aus der Kapazität. Dazu 4 Entscheidungen (Stand unklar)
+- Stadien, die noch fehlen (30.12.2026): in den Ligen SV Vesalia Oberwesel, SC Gresaubach, SG Perl-Besch, SV 1930 Rot-Weiss Seebach (europlan: Sportplatz Im Meisterwasental, 2.000) und SV Nanzdietschweiler, dazu ligalos 1. FCK-Portugiese, SV Eintracht Irsch/Saar und Hausbruch-Neugrabener TS (kein sicherer Beleg) sowie weitere ligalose Vereine
 - Mehr Ligen als Erweiterung (nur Konzept, Nutzer 27.12.2026)
   - Was möglich wäre (Hochrechnung nach v0.8.252, neue Wappen als WebP): Spieldatei heute 24,1 MB, Download 13,6 MB. Wieder so groß wie vor WebP (50,8 MB, Download rund 34 MB) = 2.550–2.850 neue Vereine in rund 190–210 Ligen: Ebene 7 komplett, Ebene 8 etwa zur Hälfte. Variante 90 MB (Download rund 64 MB) = 6.300–7.000 Vereine in rund 455–505 Ligen: Ebene 7 und 8 komplett, Ebene 9 etwa zu einem Drittel
   - Vorschlag, falls es dazu kommt: zuerst nur Ebene 7 komplett – 85 neue Ligen, gut 900 neue Vereine, Spieldatei etwa 33 MB, Download etwa 20 MB
@@ -113,6 +115,9 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 | Punkt | Beleg |
 |---|---|
+| Brauchen Ebene 5–8 Länderspielpausen? (Saisonkalender) | v0.8.260, 30.12.2026: nein, gemessen an 14 Pausen 2022–2026 (83–90 % der Ligen spielen durch). Dafür die Regionalliga angeglichen: Südwest, Nord, Bayern spielen, West gelegentlich, Nordost pausiert. docs/LIGABETRIEB.md, tools/kalender_test.cjs |
+| Browser-Handouts P3: Stadien für 7 Vereine | v0.8.260, 30.12.2026: Hamborn 07, HEBC, ETSV, SVGO, CFC Hertha 06, SV Wermelskirchen, RSV Eintracht und 18 weitere Vereine ohne Kapazität eingetragen. docs/STANDORT_STAERKE.md |
+| Gleichnamige Stadien an verschiedenen Orten galten als eines (Nutzer 30.12.2026) | v0.8.260, 30.12.2026: Koordinate zählt mit, acht Vereine haben ihre Größe zurück. tools/stadion_geteilt_check.cjs |
 | Ligatabellen gingen in v0.8.259 live nicht (Befund 30.12.2026) | v0.8.259.1, 30.12.2026: manage-v deutete `$&` in app/league.js beim Einfügen als Platzhalter; fügt die Quelldateien jetzt wörtlich ein |
 | Handy: „▲ 4-3“ brach auf mehrere Zeilen um, Ligatabelle ragte über den Rand (Nutzer 30.12.2026) | v0.8.259.1, 30.12.2026: Kürzel bleibt zusammen, die Namensspalte gibt den fehlenden Platz ab. .claude/skills/run/handy_infospalte_check.mjs |
 | Nach dem letzten Spieltag zeigte die Tabelle teils andere Auf-/Absteiger als der Saisonwechsel (Nutzer 29.12.2026) | v0.8.259.1, 30.12.2026: Engine.saisonPlan = Probelauf des Saisonwechsels; Tabelle, Pyramide und Verlauf lesen daraus. tools/saisonplan_check.cjs |
