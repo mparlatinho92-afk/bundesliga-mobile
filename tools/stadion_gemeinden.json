@@ -4735,8 +4735,8 @@
   },
   "esvludwigshafen_387": {
    "0": {
-    "stadName": "Ludwigshafen-Mundenheim",
-    "ort": null,
+    "stadName": "Eisenbahner-Sportplatz",
+    "ort": "Ludwigshafen",
     "gem": "Ludwigshafen am Rhein",
     "bez": "Stadt",
     "ags": "07314000",
@@ -5560,8 +5560,8 @@
   },
   "ksvvatansport_451": {
    "0": {
-    "stadName": "Bremen-Gröpelingen",
-    "ort": null,
+    "stadName": "Bezirkssportanlage Gröpelingen",
+    "ort": "Bremen-Gröpelingen",
     "gem": "Bremen",
     "bez": "Stadt",
     "ags": "04011000",
@@ -5596,8 +5596,8 @@
   },
   "lehertsbremerhaven_454": {
    "0": {
-    "stadName": "Bremerhaven-Lehe",
-    "ort": null,
+    "stadName": "Bezirkssportanlage Speckenbüttel Platz 2",
+    "ort": "Bremerhaven-Speckenbüttel",
     "gem": "Bremerhaven",
     "bez": "Stadt",
     "ags": "04012000",
@@ -5822,10 +5822,22 @@
     "land": "Bremen"
    }
   },
+  "svgobremen_473": {
+   "0": {
+    "stadName": "Bezirkssportanlage Sperberstraße",
+    "ort": "Bremen-Oslebshausen",
+    "gem": "Bremen",
+    "bez": "Stadt",
+    "ags": "04011000",
+    "ew": 586271,
+    "kreis": "Bremen (Kreisfreie Stadt)",
+    "land": "Bremen"
+   }
+  },
   "sflbremerhaven_474": {
    "0": {
-    "stadName": "Bremerhaven-Geestemünde",
-    "ort": null,
+    "stadName": "Sportanlage Mecklenburger Weg",
+    "ort": "Bremerhaven-Leherheide",
     "gem": "Bremerhaven",
     "bez": "Stadt",
     "ags": "04012000",
@@ -6012,8 +6024,20 @@
   },
   "wandsbekertsvconcordiahamburg_488": {
    "0": {
-    "stadName": "Wandsbek, Hamburg",
-    "ort": null,
+    "stadName": "Sportplatz Jenfeld 2",
+    "ort": "Hamburg-Jenfeld",
+    "gem": "Hamburg",
+    "bez": "Stadt",
+    "ags": "02000000",
+    "ew": 1862565,
+    "kreis": "Hamburg (Kreisfreie Stadt)",
+    "land": "Hamburg"
+   }
+  },
+  "hebchamburg_489": {
+   "0": {
+    "stadName": "Professor-Reinmüller-Platz",
+    "ort": "Hamburg-Eimsbüttel",
     "gem": "Hamburg",
     "bez": "Stadt",
     "ags": "02000000",
@@ -6123,6 +6147,18 @@
     "kreis": "Pinneberg",
     "land": "Schleswig-Holstein",
     "ortskorrektur": 1
+   }
+  },
+  "etsvhamburg_496": {
+   "0": {
+    "stadName": "Stadion Sander Tannen",
+    "ort": "Hamburg-Bergedorf",
+    "gem": "Hamburg",
+    "bez": "Stadt",
+    "ags": "02000000",
+    "ew": 1862565,
+    "kreis": "Hamburg (Kreisfreie Stadt)",
+    "land": "Hamburg"
    }
   },
   "fcalsterbrueder_497": {
@@ -7603,8 +7639,8 @@
   },
   "eintrachtbraunschweigii_618": {
    "0": {
-    "stadName": "Eintracht-Stadion (II)",
-    "ort": null,
+    "stadName": "Eintracht-Stadion B-Platz",
+    "ort": "Braunschweig",
     "gem": "Braunschweig",
     "bez": "Stadt",
     "ags": "03101000",
@@ -8654,7 +8690,7 @@
   "fcviktoria1889berlin_703": {
    "0": {
     "stadName": "Stadion Lichterfelde",
-    "ort": null,
+    "ort": "Berlin-Lichterfelde",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -8761,6 +8797,30 @@
    "1": {
     "stadName": "Ernst-Reuter-Sportfeld 2",
     "ort": "Berlin-Zehlendorf",
+    "gem": "Berlin",
+    "bez": "Stadt",
+    "ags": "11000000",
+    "ew": 3685265,
+    "kreis": "Berlin (Kreisfreie Stadt)",
+    "land": "Berlin"
+   }
+  },
+  "rsveintracht1949_712": {
+   "0": {
+    "stadName": "Sportanlage Heinrich-Zille-Straße",
+    "ort": "Stahnsdorf",
+    "gem": "Stahnsdorf",
+    "bez": "Gemeinde",
+    "ags": "12069604",
+    "ew": 16087,
+    "kreis": "Potsdam-Mittelmark",
+    "land": "Brandenburg"
+   }
+  },
+  "cfchertha06_713": {
+   "0": {
+    "stadName": "Sportplatz Sömmeringstraße",
+    "ort": "Berlin-Charlottenburg",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9297,8 +9357,8 @@
   },
   "blauweiss90berlin_757": {
    "0": {
-    "stadName": "Berlin-Lankwitz",
-    "ort": null,
+    "stadName": "Sportplatz Rathausstraße",
+    "ort": "Berlin-Mariendorf",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9453,8 +9513,8 @@
   },
   "bfcpreussen_770": {
    "0": {
-    "stadName": "Preußenpark, Lankwitz, Berlin",
-    "ort": null,
+    "stadName": "Preussenstadion Malteserstraße",
+    "ort": "Berlin-Lankwitz",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9465,8 +9525,8 @@
   },
   "tsvmariendorf1897_771": {
    "0": {
-    "stadName": "Mariendorf, Berlin",
-    "ort": null,
+    "stadName": "Volksparkstadion",
+    "ort": "Berlin-Mariendorf",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9477,8 +9537,8 @@
   },
   "sscteutonia99_772": {
    "0": {
-    "stadName": "Haselhorst, Berlin",
-    "ort": null,
+    "stadName": "Sportstadion Hakenfelde",
+    "ort": "Berlin-Hakenfelde",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9609,8 +9669,8 @@
   },
   "sportfreundejohannistal_783": {
    "0": {
-    "stadName": "Johannisthal, Berlin",
-    "ort": null,
+    "stadName": "Sportplatz Segelfliegerdamm",
+    "ort": "Berlin-Johannisthal",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9693,8 +9753,8 @@
   },
   "tuerkiyemsporberlin_790": {
    "0": {
-    "stadName": "Berlin-Kreuzberg",
-    "ort": null,
+    "stadName": "Willy-Kressmann-Stadion",
+    "ort": "Berlin-Kreuzberg",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9717,8 +9777,8 @@
   },
   "fcinternationale1980ii_792": {
    "0": {
-    "stadName": "Berlin-Neukölln",
-    "ort": null,
+    "stadName": "Sportplatz Campus Teske Schule",
+    "ort": "Berlin-Schöneberg",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9871,8 +9931,8 @@
   },
   "concordiawittenau_804": {
    "0": {
-    "stadName": "Wittenau, Berlin",
-    "ort": null,
+    "stadName": "Stadion Wittenau Nebenplatz 2",
+    "ort": "Berlin-Wittenau",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9883,8 +9943,8 @@
   },
   "bfcmeteor06_805": {
    "0": {
-    "stadName": "Berlin-Pankow",
-    "ort": null,
+    "stadName": "Heinz-Boock-Sportanlage",
+    "ort": "Berlin-Wedding",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -9895,8 +9955,8 @@
   },
   "fcinternationale1980_806": {
    "0": {
-    "stadName": "Werner-Seelenbinder-Sportpark, Neukölln, Berlin",
-    "ort": null,
+    "stadName": "Sportplatz Campus Teske Schule",
+    "ort": "Berlin-Schöneberg",
     "gem": "Berlin",
     "bez": "Stadt",
     "ags": "11000000",
@@ -13593,8 +13653,8 @@
   },
   "sportfreundedueren_1111": {
    "0": {
-    "stadName": "Düren-Birkesdorf",
-    "ort": null,
+    "stadName": "Oststadion Nebenplatz",
+    "ort": "Düren",
     "gem": "Düren",
     "bez": "Stadt",
     "ags": "05358008",
@@ -13997,6 +14057,18 @@
     "land": "Nordrhein-Westfalen"
    }
   },
+  "sportfreundehamborn07_1144": {
+   "0": {
+    "stadName": "Containerbau MIRO Sportarena",
+    "ort": "Duisburg-Hamborn",
+    "gem": "Duisburg",
+    "bez": "Stadt",
+    "ags": "05112000",
+    "ew": 502270,
+    "kreis": "Duisburg (Kreisfreie Stadt)",
+    "land": "Nordrhein-Westfalen"
+   }
+  },
   "scunionnettetal_1145": {
    "0": {
     "stadName": "Christian-Rötzel-Kampfbahn",
@@ -14246,6 +14318,18 @@
     "ags": "05166032",
     "ew": 78373,
     "kreis": "Viersen",
+    "land": "Nordrhein-Westfalen"
+   }
+  },
+  "svwermelskirchen_1166": {
+   "0": {
+    "stadName": "DÖNGES Eifgen-Stadion",
+    "ort": "Wermelskirchen",
+    "gem": "Wermelskirchen",
+    "bez": "Stadt",
+    "ags": "05378032",
+    "ew": 34375,
+    "kreis": "Rheinisch-Bergischer Kreis",
     "land": "Nordrhein-Westfalen"
    }
   },

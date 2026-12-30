@@ -1,4 +1,9 @@
-﻿## v0.8.259.1 (30.12.2026)
+﻿## v0.8.260 (30.12.2026)
+- NEU: Regionalligen Bayern, Nord und Südwest spielen an Länderspiel-Wochenenden durch, West gelegentlich, dafür längere Winterpause wie in echt (ab der nächsten Saison)
+- NEU: 25 Vereine haben jetzt ein Stadion mit Platzzahl, darunter Hamborn 07, HEBC, Viktoria 1889 Berlin und Blau-Weiß 90
+- FIX: Gleichnamige Stadien an verschiedenen Orten wurden für dasselbe gehalten, acht Vereine wie Dinklage und Nordhorn haben ihre Vereinsgröße zurück
+
+## v0.8.259.1 (30.12.2026)
 - FIX: Ligatabellen funktionierten in v0.8.259 nicht – beim Zusammenbauen der Datei war der Tabellencode beschädigt worden
 
 ## v0.8.259 (30.12.2026)
@@ -2410,6 +2415,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

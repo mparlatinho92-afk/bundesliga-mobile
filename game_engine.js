@@ -320,7 +320,7 @@ const Engine = {
 
     resetSeason: function() {
         this.currentMatchday = 0;
-        this.kalV = 7;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026), 3 = mit Spielausfällen (27.12.2026), 4 = Wellen wie gemessen (28.12.2026), 5 = Januar-Mittwoche für Pokal-Nachholspiele, Ausfälle je Ebene, 6 = Aufstiegsrunden zur Regionalliga (28.12.2026)
+        this.kalV = 8;   // ab hier echte Termine je Liga (docs/kalender-konzept/); 2 = mit Relegationsterminen (Nutzer 15.11.2026), 3 = mit Spielausfällen (27.12.2026), 4 = Wellen wie gemessen (28.12.2026), 5 = Januar-Mittwoche für Pokal-Nachholspiele, Ausfälle je Ebene, 6 = Aufstiegsrunden zur Regionalliga (28.12.2026), 8 = Regionalligen spielen an Länderspiel-Wochenenden (30.12.2026)
         this.relegation = null;
         this._assignStartRanks(); // Saisonstart-Reihenfolge nach Vorsaison (Aufsteiger ans Ende)
         this.relegationResults = [];
@@ -2392,7 +2392,8 @@ const Engine = {
             const v = (t.venues || []).filter(x => x && x.kapazitaet > 0)
                                       .sort((a, b) => b.kapazitaet - a.kapazitaet)[0];
             if (!v || t.isReserve) return;
-            const k = (v.stadName || '') + '|' + v.kapazitaet;
+            // Koordinate gehört dazu: acht Paare hießen nur gleich („Jahnstadion“ in Dinklage und Schwalbach), 18 bis 444 km entfernt
+            const k = [v.stadName || '', v.kapazitaet, v.lat, v.lon].join('|');
             const lvl = startLvl(t);
             if (lvl == null) return;
             if (!proStadion[k] || lvl < proStadion[k].lvl) proStadion[k] = { id: t.id, lvl: lvl };
@@ -2793,9 +2794,18 @@ const Engine = {
     kalenderPlan: function(lid, n, y, level) {
         const seed = (typeof KALENDER_SEED !== 'undefined' && KALENDER_SEED[y] && KALENDER_SEED[y][lid]) || null;
         if (seed && seed.length === n) return seed.slice();
-        return this._kalenderRegel(n, y, level);
+        return this._kalenderRegel(n, y, level, lid);
     },
-    _kalenderRegel: function(n, y, level) {
+    // Regionalligen an Länderspiel-Wochenenden (Nutzer 30.12.2026), gemessen an 14 Pausen 2022–2026 (FuPa): Südwest, Nord und Bayern spielen
+    // immer, Nordost nie, West 5 von 14 – je Pause fest aus Jahr und Nummer. Ab kalV 8, laufende Saisons behalten ihren Plan.
+    _LSP_SPIELT: { '4-1': 1, '4-2': 1, '4-3': 0, '4-4': 5 / 14, '4-5': 1 },
+    // Wer durchspielt, pausiert dafür im Winter länger (ebenda gemessen): Saisonstart ab, Winterpause von, bis [Monat, Tag]
+    _RL_RAHMEN: { '4-1': [[7, 24], [12, 11], [2, 20]], '4-2': [[7, 24], [12, 4], [2, 20]], '4-5': [[7, 18], [12, 4], [2, 23]] },
+    _lspSpielt: function(lid, y, i) {
+        const p = this.kalV >= 8 ? this._LSP_SPIELT[lid] || 0 : 0;
+        return p > 0 && (p >= 1 || this._mulberry32((y * 31 + i) * 2654435761)() < p);
+    },
+    _kalenderRegel: function(n, y, level, lid) {
         const Y = y + 1, I = d => this._kIso(d), S = (yy, m, d) => this._kAb(yy, m, d, 6);
         const pk = this.pokalTermine(y);
         const pokalSa = pk[0], pokalMi = new Set(pk.slice(1, 5));
@@ -2819,7 +2829,9 @@ const Engine = {
         } else if (level === 4) {
             start = S(y, 7, 24); ende = this._kProfiEnde(y);
             winterAb = this._kd(y, 12, 14); winterBis = this._kd(Y, 2, 7);
-            ls.forEach(x => frei.add(x));
+            const ra = this.kalV >= 8 && this._RL_RAHMEN[lid];
+            if (ra) { start = S(y, ...ra[0]); winterAb = this._kd(y, ...ra[1]); winterBis = this._kd(Y, ...ra[2]); }
+            ls.forEach((x, i) => { if (!this._lspSpielt(lid, y, i)) frei.add(x); });
             mwPref = [this._kPlus(this._kd(y, 10, 3), 0), wPlus(S(y, 8, 17), 4), wPlus(S(Y, 3, 7), 4), wPlus(S(y, 10, 18), 4), wPlus(S(y, 9, 6), 4), wPlus(S(Y, 3, 28), 4)];
         } else {
             start = level === 5 ? S(y, 7, 31) : level === 6 ? S(y, 8, 7) : S(y, 8, 14);

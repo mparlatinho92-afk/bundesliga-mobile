@@ -37,7 +37,9 @@ const zeile = (name, plan, echt, min) => {
     if (schlecht) befund++;
     console.log(`${schlecht ? '✗' : '✓'} ${name.padEnd(26)} exakt ${(qe * 100).toFixed(0).padStart(3)} %   ±1 W ${(qw * 100).toFixed(0).padStart(3)} %   (${echt.length} ST)`);
 };
-const LV = { '1': 1, '2': 2, '3': 3 };
+const LV = { '1': 1, '2': 2, '3': 3 }, RL = { 'rl-suedwest': '4-1', 'rl-nord': '4-2', 'rl-nordost': '4-3', 'rl-west': '4-4', 'rl-bayern': '4-5' };
+{ const l = console.log; console.log = () => {}; Engine.init(); console.log = l; }   // setzt kalV wie ein neues Spiel
+if (process.argv.includes('--altepause')) Engine.kalV = 7;   // Gegenprobe Pausen: alter Stand, alle fuenf Regionalligen pausieren -> muss durchfallen
 for (const [saison, ligen] of Object.entries(real)) {
     const y = +saison.slice(0, 4);
     if (y === 2022) continue;   // WM-Winter Katar: kein Muster
@@ -52,8 +54,20 @@ for (const [saison, ligen] of Object.entries(real)) {
         }
         const level = LV[lid] || 4;
         // ohne Seed: die Regel muss es allein schaffen
-        zeile(`${saison} ${lid}`, Engine._kalenderRegel(echt.length, y, level), echt, level === 4 ? MIN.rl : MIN.profi);
+        zeile(`${saison} ${lid}`, Engine._kalenderRegel(echt.length, y, level, RL[lid]), echt, level === 4 ? MIN.rl : MIN.profi);
     }
+}
+// Regionalligen an Laenderspiel-Wochenenden: Soll gemessen (FuPa 2022/23-2025/26, 14 Pausen); Ostern darf einzelne Termine kosten
+const SOLL = { '4-1': [0.85, 1], '4-2': [0.85, 1], '4-3': [0, 0], '4-4': [0.25, 0.5], '4-5': [0.85, 1] };
+for (const lid in SOLL) for (const n of [34, 38]) {
+    let g = 0, N = 0, krumm = 0;
+    for (let y = 2027; y < 2127; y++) {
+        const p = Engine.kalenderPlan(lid, n, y, 4), S = (Y, m, d) => Engine._kAb(Y, m, d, 6), s = S(y, 9, 22);
+        [s, Engine._kPlus(s, 7), S(y, 11, 12), S(y + 1, 3, 22)].forEach(d => { N++; if (p.includes(Engine._kIso(d))) g++; });
+        if (p.length !== n || new Set(p).size !== n) krumm++;
+    }
+    const q = g / N, ok = q >= SOLL[lid][0] && q <= SOLL[lid][1] && !krumm; if (!ok) befund++;
+    console.log(`${ok ? '✓' : '✗'} ${lid} mit ${n} Spieltagen spielt an ${(q * 100).toFixed(0)} % der Laenderspiel-Wochenenden${krumm ? `, ${krumm} Plaene fehlerhaft` : ''}`);
 }
 // Struktur fuer alle Ebenen, Groessen und viele Jahre
 let strukt = 0;

@@ -142,3 +142,10 @@ Alte Stände: `_chronikHeilen` läuft nach dem Laden und gleicht history/archive
 Aufstiegszähler doppelter Saisons, Pokal nachgetragener Saisons sowie Saisons, die in keinem Speicher mehr stehen (`archive.verloren`, Debug-Log).
 Wer in einer Prüfung nach einem Saisonwechsel localStorage liest: vorher `Engine.saveAbschluss()`.
 Prüfung: `node .claude/skills/run/chronik_wege_check.mjs [weg …]`, Selbsttest `--selbsttest heilArchiv heilDatenbank heilDoppelt autoSaveAlt`.
+
+## Länderspielpausen je Ebene (30.12.2026, FuPa 2022/23–2025/26, 14 Pausen-Wochenenden)
+
+Anteil der Ligen mit normalem Spieltag an der Pause: Ebene 1/2 0 %, 3 14 %, 4 67 %, 5–8 83–90 % (Nachbar-Wochenenden 87–94 %). **Ebene 5–8 braucht keine Pause.**
+Regionalliga je Staffel (`_LSP_SPIELT`, ab `kalV` 8): Südwest, Nord, Bayern 14/14, West 5/14, Nordost 0/14. Wer durchspielt, pausiert im Winter länger und
+startet teils früher (`_RL_RAHMEN`) – nur die Pause zu streichen machte Bayern schlechter (exakt 35 → 12 %). Mit Rahmen, vier Saisons, exakter Termin: Bayern 28 → 39 %,
+Nord 44 → 59 %, Südwest 33 → 35 %. Laufende Saisons (`kalV` ≤ 7) behalten ihren Plan. Prüfung: `node tools/kalender_test.cjs`, Gegenprobe `--altepause`.

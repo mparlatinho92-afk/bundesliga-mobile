@@ -3,7 +3,11 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.259.1 (aktuell) - 30.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.260 (aktuell) - 30.12.2026</div>
+                    <div>&#8226; NEU: Regionalligen Bayern, Nord und Südwest spielen an Länderspiel-Wochenenden durch, West gelegentlich, dafür längere Winterpause wie in echt (ab der nächsten Saison)</div>
+                    <div>&#8226; NEU: 25 Vereine haben jetzt ein Stadion mit Platzzahl, darunter Hamborn 07, HEBC, Viktoria 1889 Berlin und Blau-Weiß 90</div>
+                    <div>&#8226; FIX: Gleichnamige Stadien an verschiedenen Orten wurden für dasselbe gehalten, acht Vereine wie Dinklage und Nordhorn haben ihre Vereinsgröße zurück</div>
+                    <div class="font-bold text-slate-400">v0.8.259.1 - 30.12.2026</div>
                     <div>&#8226; FIX: Ligatabellen funktionierten in v0.8.259 nicht – beim Zusammenbauen der Datei war der Tabellencode beschädigt worden</div>
                     <div class="font-bold text-slate-400">v0.8.259 - 30.12.2026</div>
                     <div>&#8226; HINWEIS: Diese Version ist kaputt (Ligatabellen funktionieren nicht) und wird übersprungen. Alle Punkte hier sind in v0.8.259.1 enthalten</div>

@@ -93,3 +93,16 @@ gar nicht (Nutzer: „prüfe jede echte liga“).
 Inhalts. Anlass: zwei Exporte am selben Tag hießen gleich; der zweite („(1)“) enthielt ein frisch angelegtes Spiel
 (saveId-Zeitstempel 18:52:37, 0 Saisons) – der Export schreibt, was in `ba_save_v66` steht, nicht was ein anderer Tab zeigt.
 Browserprüfung `.claude/skills/run/export_check.mjs` (mit `--selbsttest`).
+
+## Nachgetragene Stadien (30.12.2026)
+
+25 Vereine ohne Kapazität haben jetzt ein Stadion. Fast alle standen schon in `tools/europlan_stadiums.json`, nur unter amtlichem Namen
+(HEBC = „Eimsbütteler BC 1911“, SFL Bremerhaven = „Sport-Freizeit Leherheide 1975“); die Zuordnung steht fest in `tools/stadium_zuordnung.json`.
+`match_stadiums.cjs --write` nie voll laufen lassen, es überschreibt Handergänzungen – nur die betroffenen `venues` setzen, dann die Gemeinde-Kette.
+
+- Nicht aus europlan: Viktoria 1889 Berlin (Stadion Lichterfelde 4.300, Wikipedia); CFC Hertha 06 (Sömmeringstraße 3.000, Fußball-Woche, unsicher: Wikipedia nennt die Brahestraße).
+- RSV Eintracht 1949: eigene Anlage Heinrich-Zille-Straße (3.000), nicht das Ausweichstadion Malteserstraße in Berlin.
+- Bewusst leer: 1. FCK-Portugiese (Identität unsicher), SV Eintracht Irsch/Saar („SV Irsch 1948“ liegt bei Trier, anderer Ort), HNT (kein Beleg mit Kapazität).
+- Geteilt heißt gleicher Name, gleiche Kapazität UND gleiche Koordinate (bis 30.12.2026 ohne Koordinate: acht Vereine ohne Größe wegen eines
+  Namensvetters bis 444 km entfernt). Prüfung: `node tools/stadion_geteilt_check.cjs`, Gegenprobe `--kaputt`.
+- KSV Vatan Sport und TuRa Bremen teilen sich die Bezirkssportanlage Gröpelingen: Größe zählt nur für den höher spielenden, TuRa ist seither neutral.
