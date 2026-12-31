@@ -5,13 +5,13 @@
 //   - Ewige Tabelle: alle Spalten sichtbar (auch Handy), Reihenfolge wie die Ligen
 //   - historische DFB-Pokal-Saison (1985/86): dieselben Reiter, unter „Saison“ die Runden von damals
 //   node .claude/skills/run/pokal_reiter_check.mjs [port]
-//   node .claude/skills/run/pokal_reiter_check.mjs --selbsttest    pokal.js/amateurpokal.js/template.html aus git HEAD – muss durchfallen
+//   node .claude/skills/run/pokal_reiter_check.mjs --selbsttest    pokal.js/amateurpokal.js/template.html aus 8d5d969 (vor dem Umbau der Reiter) – muss durchfallen
 import { chromium } from 'playwright';
 import { execSync } from 'node:child_process';
 const SELBST = process.argv.includes('--selbsttest');
 const PORT = process.argv.slice(2).find(a => /^\d+$/.test(a)) || 3334, OUT = 'docs/pokal-reiter/';
-const git = f => execSync(`git show HEAD:${f}`, { encoding: 'utf8', maxBuffer: 64 << 20 });
-const KOPF = { dfb: 'Pl.|||Mannschaft|Jahre|Titel|Sp.|G.|U.|V.|Pkt.|Pkt/Sp|Zuletzt', ama: 'Pl.||Mannschaft|Jahre|Titel|Sp.|G.|U.|V.|Pkt.|Pkt/Sp' };
+const git = f => execSync(`git show 8d5d969:${f}`, { encoding: 'utf8', maxBuffer: 64 << 20 });
+const KOPF = { dfb: 'Pl.|||Mannschaft|Jahre|Titel|Sp.|G.|U.|V.|Pkt.|Pkt/Sp|Zuletzt', ama: 'Pl.||Mannschaft|Jahre|Titel|Aufstiege|Sp.|G.|U.|V.|Pkt.|Pkt/Sp' };
 const OBEN = { dfb: 'Saison|Ewige Tabelle|🏆 Sieger|Rekorde', ama: 'Saison|Ewige Tabelle|🏆 Sieger|Rekorde|Aufsteiger' };
 const befund = [], soll = (ok, t) => { if (!ok) befund.push(t); };
 const browser = await chromium.launch();
@@ -49,7 +49,7 @@ for (const [geraet, opt] of [['handy', { viewport: { width: 412, height: 915 }, 
                 ganz: !!ar && ar.left >= lr.left - 1 && ar.right <= lr.right + 1, scroll: l.scrollLeft, max: l.scrollWidth - l.clientWidth };
         });
         if (!r) { befund.push(`${tag}: nach „Saison“ keine Runden-Leiste`); continue; }
-        soll(r.aktiv === 'Finale' && r.letzte === 'Finale', `${tag}: gewählt „${r.aktiv}“, letzte „${r.letzte}“ statt Finale`);
+        soll(r.aktiv === 'Finale' && r.letzte === (pk === 'ama' ? 'Sonder-Relegation' : 'Finale'), `${tag}: gewählt „${r.aktiv}“, letzte „${r.letzte}“ statt Finale${pk === 'ama' ? ' / Sonder-Relegation' : ''}`);
         soll(r.ganz, `${tag}: gewählte Runde nicht ganz im Bild (scroll ${r.scroll}/${r.max})`);
         if (!SELBST) await page.screenshot({ path: `${OUT}${geraet}-${pk}-saison.png` });
         if (geraet === 'desktop' && r.max > 0) {
