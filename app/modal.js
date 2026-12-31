@@ -3,7 +3,10 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.260 (aktuell) - 30.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.261 (aktuell) - 31.12.2026</div>
+                    <div>&#8226; NEU: Vereine können in mehrjährige Krisen geraten, Doppelabstiege kommen häufiger vor</div>
+                    <div>&#8226; FIX: Aufsteiger in Ebene 6 und 7 steigen seltener sofort wieder ab</div>
+                    <div class="font-bold text-slate-400">v0.8.260 - 30.12.2026</div>
                     <div>&#8226; NEU: Regionalligen Bayern, Nord und Südwest spielen an Länderspiel-Wochenenden durch, West gelegentlich, dafür längere Winterpause wie in echt (ab der nächsten Saison)</div>
                     <div>&#8226; NEU: 25 Vereine haben jetzt ein Stadion mit Platzzahl, darunter Hamborn 07, HEBC, Viktoria 1889 Berlin und Blau-Weiß 90</div>
                     <div>&#8226; FIX: Gleichnamige Stadien an verschiedenen Orten wurden für dasselbe gehalten, acht Vereine wie Dinklage und Nordhorn haben ihre Vereinsgröße zurück</div>

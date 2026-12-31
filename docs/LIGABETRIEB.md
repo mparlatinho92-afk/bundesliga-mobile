@@ -129,6 +129,35 @@ k Saisons bleiben; Größe der Neulinge; Durchmarsch = direkt weiter aufgestiege
   14 %). Struktur, nicht Stärke: Eine Bodenliga verliert nur ihren Letzten und nur, wenn ein Amateurpokal-Sieger nachrückt
   (16 je Saison auf ~50 Bodenligen ≈ 0,3 Absteiger je Liga), echt steigen 2–3 je Landesliga ab.
 
+## Doppelabstiege und Aufsteiger ab Ebene 6 (Nutzer 30.12.2026)
+
+Frage: Wie kommt es sportlich (ohne Rückzug/Lizenz) zu Doppel- und Mehrfachabstiegen – Komet oder großer Verein in der Krise? Echt: Ebene 1–4
+Tabellen 1981–2024, ab Ebene 5 fussball.de 2012–2025, ohne Reserven, Corona- und Reformjahre. Spiel 6 × 60 Saisons, alter Stand.
+
+| Absteiger steigt gleich wieder ab, Abstieg aus | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9 |
+|---|---|---|---|---|---|---|---|---|---|
+| echt | 7 % (5) | 11 % (10) | 5 % (6) | 5 % (10) | 17 % (30) | 14 % (59) | 12 % (42) | 9 % (33) | 3 % (12) |
+| Spiel | 0,6 % | 11 % | 0,7 % | 4 % | **0,5 %** | **0,4 %** | 0,3 % | – | – |
+
+- **„Je tiefer, desto wilder“ gilt bis Ebene 5/6**, danach ruhiger: weniger Abstiegsplätze (E6 2,8 je Liga, E9 1,5).
+- **Typen** (60 echte Fälle ab Ebene 5): 7 Kometen, 19 Etablierte, 34 Mischtypen. Von 16 Etablierten mit bekanntem Vorlauf standen 14 schon zwei
+  Jahre vorher in der unteren Hälfte – die Krise trifft Durchschnittsvereine, nicht Spitzenteams.
+- **Behoben: Aufsteiger** (`STR_AUF_6`/`STR_AUF_7` 8 → −3, wie Ebene 5). Sofort wieder ab, nur Ligen mit eigener Liga darunter (Südwest, Rheinland,
+  Saarland, Berlin): E6 53 → 26 % (echt 29), E7 52 → 23 % (echt 21, nur 48 Fälle). Verworfen: 0 (37/34 %), −6 (17/16 %, Durchmarsch 12 %).
+- **Falle:** `aufsteiger_verweildauer.cjs` mittelt über Ligen mit und ohne Unterbau. Die untersten Ligen haben im Spiel nur 0,2–0,4 Absteiger je
+  Saison, das verdeckte den Fehler (Schnitt 30 %, echt 24 %). Deshalb getrennt messen: `mehrfachabstieg_unterbau.cjs`.
+- **Krise (`Engine._krisen`, `KRISE_*`, zustandslos aus Historie + saveId):** beginnt je nach Lage (gerade abgestiegen 30 %, zwei Jahre untere Hälfte
+  8 %, Mitte 3 %, oberes Drittel 1 %; Komet ×2) mal `KRISE_EBENE`, kostet 2–4 Jahre lang je 10 Punkte, auch über den Abstieg hinweg; der Rest der
+  Ebene gleicht aus. Dazu `STR_AB_6/7` 6 → 0. Gleich weiter ab (3 × 40 Saisons, nur Ligen mit Unterbau), Abstieg in E2/E3/E4/E5/E6/E7:
+  3/13/3/8/10/15 %, vorher 1/13/2/5/5/1, echt 7/11/5/5–10/13–17/12–14. Typen E5–6: Komet 14, Misch 44, Etabliert 41 % (echt 12/57/32).
+- **Verworfen:** ohne `KRISE_BODEN` oder mit 19 fällt `tor_pruefung` durch (Ebene 7, Spiele mit 10+ Toren 0,59 % statt 0,37). `KRISE_EBENE[2]` 0,4:
+  17–31 Vereine von Ebene 4–6 erreichen in 214 Saisons die Bundesliga (ohne Krise 0–3, jetzt 4 und 7) – **2. Liga nie hochdrehen**. Ein Faktor für
+  alle Ebenen: 28–49 % der Absteiger in E5 fielen weiter.
+- **Grenze:** In den untersten Ligen fehlen die Abstiegsplätze (0,2–0,4 je Saison), dort fällt weiter kaum jemand durch.
+- Meister je 62 Saisons: Rekordmeister 33 Titel, 10,9 verschiedene (8 Läufe; ohne Krise 30–32 und 10–11 aus 26 Läufen, echt 33 und 13). Einzelne
+  Läufe streuen von 17 bis 50 – unter 8 Läufen je Stand keine Aussage. Prüfung: `node tools/krise_check.cjs` (`--aus`, `--kaputt` fallen durch).
+- Messen: `python tools/mehrfachabstieg_daten.py`, `mehrfachabstieg_sim.cjs` (mehrere Läufe), `mehrfachabstieg_messung.cjs`.
+
 ## Jede Saison genau einmal: Speichern und Chronik-Abgleich (Nutzer 24.12.2026)
 
 Befund „2025/26 fehlt, 2026/27 zählt doppelt“ in Relegation und Siegerliste. Reproduziert wurden zwei Ursachen:

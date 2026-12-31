@@ -1170,14 +1170,23 @@ const Engine = {
     STR_IDENT_MIN: 0,      // ... bleibt aber nie ganz aus
     STR_BL_PLUS: 5,        // zusätzliche Grundstärke der Bundesliga gegenüber 109 − 10 × Ebene
     // Stärke beim Ligawechsel: STR_AUF_L = Abschlag beim Aufstieg IN Ebene L, STR_AB_L = Zuschlag beim Abstieg AUS Ebene L.
-    // Fehlt eine Ebene, gilt −8/+6 (Altbestand). Ebene 2–5: tools/aufsteiger_verweildauer.cjs (Verweildauer gegen echt).
+    // Fehlt eine Ebene, gilt −8/+6 (Altbestand). Ebene 2–7: tools/aufsteiger_verweildauer.cjs (Verweildauer gegen echt).
     STR_AUF_1: 2,          // Bundesliga (tools/ligaabstand_messung.cjs)
     STR_AB_1: 0,
     STR_AUF_2: 0, STR_AB_2: 0,
     STR_AUF_3: -8, STR_AB_3: 0,  // negativ = Bonus: Regionalliga-Meister kommen in der 3. Liga sonst kaum an (echt bleiben 78 % im 1. Jahr)
     STR_AUF_4: 0, STR_AB_4: 0,
     STR_AUF_5: -3, STR_AB_5: 0,
-    STR_AUF_6: 8, STR_AUF_7: 8, STR_AUF_8: 8,   // = Altbestand, nur zum Messen benannt
+    STR_AUF_6: -3, STR_AUF_7: -3,   // Bonus wie Ebene 5 (Nutzer 30.12.2026, docs/LIGABETRIEB.md): mit 8 stiegen dort 53 % sofort wieder ab, echt 29 / 21 %
+    STR_AB_6: 0, STR_AB_7: 0,       // Absteiger kamen mit +6 als Favorit an (30.12.2026)
+    STR_AUF_8: 8,                   // wirkungslos: unter Ebene 8 kommt nur der Amateurpokal
+    // KRISE (Nutzer 30.12.2026, s. _krisen): Wahrscheinlichkeit je Saison, dass eine beginnt, nach der Lage am Saisonende
+    KRISE_TIEFE: 10,       // Staerkepunkte, die jedes Krisenjahr kostet (0 = aus)
+    KRISE_P: { ab: 0.3, unten: 0.08, mitte: 0.03, oben: 0.01 },   // gerade abgestiegen / zwei Jahre untere Haelfte / dazwischen / zwei Jahre oberes Drittel
+    KRISE_EBENE: { 1: 0.3, 2: 0.03, 3: 0.05, 4: 0.08, 5: 0.13, 6: 0.45, 7: 0.9, 8: 1 },   // Faktor je Ebene, geeicht am Anteil der Absteiger, die gleich weiter fallen. 2. Liga fast null: mit 0,4 kamen 17-31 statt 0-3 Vereine von Ebene 4-6 in die Bundesliga
+    KRISE_KOMET: 2,        // Faktor, wenn der Verein in den letzten fuenf Saisons mindestens zwei Ebenen geklettert ist
+    KRISE_DAUER: [2, 4],   // Saisons
+    KRISE_BODEN: 14,       // tiefer als so viele Punkte unter das Niveau der eigenen Ebene drueckt keine Krise (sonst zu viele Kantersiege)
     STR_CAP: 122,          // Obergrenze der Staerke (vorher 99)
     // RÜCKHALT DER RESERVEN (Nutzer 27.12.2026, s. _reserveRueckhalt): Punkte je Ebene, die eine Zweite/Dritte unter ihrer üblichen
     // Ebene spielt. Üblich = gemessen an den echten Tabellen 2012–2024, je Ebene der nächsthöheren Mannschaft des Vereins.
@@ -2471,6 +2480,38 @@ const Engine = {
         return (a + (b - a) * w) * 2 - 1;
     },
 
+    // KRISE: ein Verein verliert mehrere Jahre lang Substanz, auch ueber einen Abstieg hinweg (Doppel- und Mehrfachabstiege, docs/LIGABETRIEB.md).
+    // Vorher kam jeder Absteiger als Favorit in die Liga darunter (10 Punkte je Ebene) und fiel fast nie weiter. Wen es trifft, haengt an der
+    // eigenen Tabellenlage; ob er absteigt, entscheiden die Spiele. ZUSTANDSLOS aus Engine.history und _aeraHash wie _aera. Reserven haben ihren
+    // eigenen Rueckhalt. -> {id: Punkte}, die calculateStrengths fuer die neue Saison abzieht, je Ebene auf Summe 0 (Ligniveau bleibt).
+    _krisen: function() {
+        const out = {};
+        if (!this.KRISE_TIEFE) return out;
+        const jetzt = this.startYear + (this.currentSeasonOffset || 0), [d0, d1] = this.KRISE_DAUER, H = {}, n = {};
+        (this.history || []).forEach(e => { const y = parseInt(e.year, 10); if (e.teams && y < jetzt && y >= jetzt - d1 - 6) { H[y] = e.teams; n[y] = {}; Object.values(e.teams).forEach(r => { n[y][r.leagueId] = (n[y][r.leagueId] || 0) + 1; }); } });
+        const ebene = (id, y) => { const r = y === jetzt ? this.teams[id] : H[y] && H[y][id], L = r && this.leagues[r.leagueId]; return L ? L.level : y === jetzt || H[y] ? 9 : null; };
+        const platz = (id, y) => { const r = H[y] && H[y][id]; return r && r.rank ? r.rank / n[y][r.leagueId] : null; };
+        const beginn = (id, y) => {   // Krise ab Saison y? Lage aus den Saisons davor
+            const L = ebene(id, y), v = ebene(id, y - 1), a = platz(id, y - 1), b = platz(id, y - 2), P = this.KRISE_P;
+            if (a == null || L > 8) return false;
+            let p = L > v ? P.ab : b == null ? P.mitte : a > 0.5 && b > 0.5 ? P.unten : a <= 0.34 && b <= 0.34 ? P.oben : P.mitte;
+            for (let k = 2; k <= 5; k++) if ((ebene(id, y - k) || 0) >= Math.min(L, v) + 2) { p *= this.KRISE_KOMET; break; }
+            return this._aeraHash(id, 5000 + y) < p * (this.KRISE_EBENE[L] || 0);
+        };
+        const je = {};
+        for (const id in this.teams) {
+            const t = this.teams[id], lg = this.leagues[t.leagueId];
+            if (!lg) continue;
+            (je[lg.level] = je[lg.level] || []).push(id);
+            if (t.isReserve) continue;
+            for (let k = 0; k < d1; k++) if (k < d0 + Math.floor(this._aeraHash(id, 9000 + jetzt - k) * (d1 - d0 + 1)) && beginn(id, jetzt - k)) {
+                const niv = 109 - lg.level * 10;
+                out[id] = Math.min(this.KRISE_TIEFE, Math.max(0, (t.strength || niv) * 0.7 + niv * 0.3 - niv + this.KRISE_BODEN)); break; }
+        }
+        for (const lv in je) { const m = je[lv].reduce((s, id) => s + (out[id] || 0), 0) / je[lv].length; je[lv].forEach(id => { out[id] = (out[id] || 0) - m; }); }
+        return out;
+    },
+
     // KADERSTAERKE (Entwurf 24.12.2026): ab der 3. Liga waren alle Vereine einer Liga fast gleich stark – Regionalliga-Meister 65 statt
     // 75 Punkte, Letzter 30 statt 22 (tools/liga_spreizung.cjs). Symmetrische Schwankung ueber STR_KADER_LEN Saisons, je Liga auf
     // Mittelwert 0 zentriert, zustandslos wie _aera: kein Verein hat sie dauerhaft, deshalb kein Foerderband.
@@ -2658,7 +2699,7 @@ const Engine = {
             }
         }
         const resOf = this._reserveRueckhalt(jeEbene);
-        const kad = this._kader();
+        const kad = this._kader(), krise = this._krisen();
         Object.values(this.teams).forEach(t => {
             if (!t.leagueId || !this.leagues[t.leagueId]) {
                 // Erstvergabe streut um die Basis; danach normale Drift dorthin. Ein frisch abgestiegener
@@ -2698,7 +2739,7 @@ const Engine = {
             // STR_BL_PLUS: zusätzlicher Abstand der Bundesliga zur 2. Liga (Nutzer 15.11.2026, Pokal BL gegen 2. BL echt 71 %, tools/ligaabstand_messung.cjs)
             let base = Math.min(this.STR_CAP, 109 - (lvl * 10) + (lvl === 1 ? this.STR_BL_PLUS : 0) + (identOf[t.id] || 0) * wirk + (ortOf[t.id] || 0) + (resOf[t.id] || 0) + (kad[t.id] || 0));
             if (!t.strength) t.strength = base;
-            t.strength = Math.min(this.STR_CAP, Math.round((t.strength * 0.7) + (base * 0.3)));
+            t.strength = Math.max(1, Math.min(this.STR_CAP, Math.round((t.strength * 0.7) + (base * 0.3) - (krise[t.id] || 0))));
         });
     },
 
