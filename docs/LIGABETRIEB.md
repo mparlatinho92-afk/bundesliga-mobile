@@ -158,10 +158,16 @@ Tabellen 1981–2024, ab Ebene 5 fussball.de 2012–2025, ohne Reserven, Corona-
   weiter (echt 11); in Ebene 6 fiel `tor_pruefung` 2 von 3 mal durch (Ebene 7, 10+ Tore).
 - **Messen mit `node tools/krise_eichung.cjs <Saisons> <Läufe> <parallel> '{"name":{…}}'`** (alles aus denselben Saisons, `ENGINE=` für einen anderen Stand).
   Unter 4 × 214 Saisons streut Ebene 2 um ±2 Punkte.
-- **Saisonwechsel-Bericht, Reiter „Krisen“** (31.12.2026): je Ebene wer in der Krise in die neue Saison geht (neu / n. Saison), darunter „Überstanden“. Jährlich reicht, weil sich
+- **Anzeige heißt „Talfahrt“, nicht „Krise“** (31.12.2026, `Engine._talfahrt`, `TALFAHRT_AB` 8): Abzug läuft UND mindestens 8 Punkte unter dem Schnitt der zehn Saisons davor UND 5 unter dem der jetzigen Liga (`TALFAHRT_LIGA`, ohne Reserven; sonst zählt jeder normale Absteiger: 399 → 170 einjährige). Rückfall auf das
+  alte Niveau (Neukirchen b. Hl. Blut) zählt nicht. Aus Merker + Stärke abgeleitet, gilt also auch rückwirkend; `KRISE_*` und die Eichung bleiben unberührt. „Krise“ meint im Spiel nur die Form weniger Spiele.
+- **Saisonwechsel-Bericht, Reiter „Talfahrt“** (31.12.2026): je Ebene wer in der Krise in die neue Saison geht (neu / n. Saison), darunter „Beendet“ (Knopf ↓ springt hin). Jährlich reicht, weil sich
   Krisen nur beim Saisonwechsel ändern. Erste Saison eines Spielstands immer 0 (Vorjahre fehlen), danach 27–80 Vereine, fast alle Ebene 6–8. Prüfung `saisonwechsel_krise_check.mjs`.
+  Beide Berichte (`showSaisonwechsel`, `showSaisonabschluss`) stehen im ‹ ›-Verlauf mit Saison, Reiter, Scrollstelle; `showSeasonEnd` nie dort aufnehmen, es schließt die Saison ab. `saisonwechsel_zurueck_check.mjs`.
 - **Steckbrief:** Merker `t.krise` (nur eine Zeile bei der Liga, nichts im Stärkeverlauf: „das Diagramm sagt es schon selbst“), je Saison gespeichert (Spielstand Feld 8, Datenbank `kr`), nicht nachgerechnet –
   sonst schriebe jede Änderung an `KRISE_*` die Vergangenheit um. Prüfung `.claude/skills/run/krise_ui_check.mjs` (`--selbsttest`).
+- **Frühere Krisen + Amateurpokal-Stärken** (31.12.2026, v0.8.262.1): unter der Liga steht gedämpft „Frühere Talfahrt: …“ (aus den Merkern, letzte drei). Stärken der Ligalosen
+  liegen je Saison in `amateurpokal.st` (Archiv-Form `t`) und in der Datenbank unter `y|__amateur__` – **keine Tabelle**, nie an Ligaauswertungen geben. Ältere Saisons sind nicht
+  nachrechenbar (Zufallsschritt), dort bleibt die Lücke mit Hinweis. Prüfung `ligalos_staerke_check.mjs`.
 - **Grenze:** In den untersten Ligen fehlen die Abstiegsplätze (0,2–0,4 je Saison), dort fällt weiter kaum jemand durch.
 - Meister je 62 Saisons: Rekordmeister 33 Titel, 10,9 verschiedene (8 Läufe; ohne Krise 30–32 und 10–11 aus 26 Läufen, echt 33 und 13). Einzelne
   Läufe streuen von 17 bis 50 – unter 8 Läufen je Stand keine Aussage. Prüfung: `node tools/krise_check.cjs` (`--aus`, `--kaputt` fallen durch).

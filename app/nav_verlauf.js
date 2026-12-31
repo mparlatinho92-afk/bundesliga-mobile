@@ -50,8 +50,11 @@ Object.assign(App, {
     },
 
     _navGleich: function(a, b) {
-        return !!a && !!b && a.main === b.main && (a.saison || null) === (b.saison || null) && JSON.stringify(a.layer) === JSON.stringify(b.layer);
+        return !!a && !!b && a.main === b.main && (a.saison || null) === (b.saison || null) && this._navLayerKey(a.layer) === this._navLayerKey(b.layer);
     },
+
+    // Vergleich nur über Aufruf und Argumente: Scrollstelle und aufgeklappte Ligen (scroll, offen) machen kein neues Fenster
+    _navLayerKey: function(l) { return l && l.fn ? JSON.stringify([l.fn, l.args]) : String(l); },
 
     // Nach jeder Navigation (gebündelt) den Stand mit dem Verlauf abgleichen
     _navMerken: function() {
@@ -61,9 +64,9 @@ Object.assign(App, {
             if (this._navReplay || !this.activeLeague) return;
             const s = this._navIst(), st = this._navStack;
             if (!this._navAktiv || !st.length) { this._navStack = [s]; this._navIdx = 0; this._navKnoepfe(); return; }
-            if (this._navGleich(s, st[this._navIdx])) return;
+            if (this._navGleich(s, st[this._navIdx])) { st[this._navIdx] = s; return; }
             // Schließen = zurück zur Station davor: Vorwärts bleibt erhalten, statt einen Doppelgänger anzuhängen
-            if (this._navIdx > 0 && this._navGleich(s, st[this._navIdx - 1])) { this._navIdx--; this._navKnoepfe(); return; }
+            if (this._navIdx > 0 && this._navGleich(s, st[this._navIdx - 1])) { this._navIdx--; st[this._navIdx] = s; this._navKnoepfe(); return; }
             st.length = this._navIdx + 1;          // neuer Weg nach einem Zurück verwirft das Vorwärts
             st.push(s);
             if (st.length > 100) st.shift();
@@ -99,7 +102,16 @@ Object.assign(App, {
                 if (!mapOffen) this.showMap();
             } else {
                 if (mapOffen) this.closeMap();
-                if (s.layer && typeof this[s.layer.fn] === 'function') this[s.layer.fn].apply(this, s.layer.args);
+                if (s.layer && typeof this[s.layer.fn] === 'function') {
+                    const { scroll, offen } = s.layer;
+                    this[s.layer.fn].apply(this, s.layer.args);
+                    this._navModal = s.layer;   // dieselbe Station weiterführen, nicht die Kopie aus dem Aufruf
+                    if (/^showSaison/.test(s.layer.fn)) {
+                        const mb = document.getElementById('modal-body'), gr = mb.querySelectorAll('.sw-gr');
+                        (offen || []).forEach(i => { if (gr[i]) gr[i].classList.add('offen'); });
+                        mb.scrollTop = scroll || 0;
+                    }
+                }
                 else document.getElementById('modal').style.display = 'none';
             }
         } catch (e) { console.warn('Verlauf: Station nicht wiederherstellbar', s, e); }
@@ -139,9 +151,9 @@ Object.assign(App, {
     });
     // Modal-Fenster, die sich per Aufruf wiederherstellen lassen
     const FENSTER = ['showSteckbrief', 'showTeamRecords', 'showRegionClubs', 'showChangelog', 'showRules',
-        'showLeagueSizes', 'showGeoCheck', 'showTagCheck', 'showDebugLog', 'showSpeicherDiagnose'];
-    // Dialoge und Berichte, die man nicht erneut aufrufen will (Einstellungen, Saisonende, Reset)
-    const BLIND = ['showSeasonEnd', 'openResetCenter', 'openActionSettings'];
+        'showLeagueSizes', 'showGeoCheck', 'showTagCheck', 'showDebugLog', 'showSpeicherDiagnose', 'showSaisonwechsel', 'showSaisonabschluss'];
+    // Dialoge und Berichte, die man nicht erneut aufrufen will (Einstellungen, Reset). showSeasonEnd fehlt hier: es schließt die Saison ab und öffnet dann showSaisonabschluss
+    const BLIND = ['openResetCenter', 'openActionSettings'];
     FENSTER.concat(BLIND).forEach(fn => {
         const orig = App[fn];
         if (typeof orig !== 'function') return;
@@ -166,6 +178,12 @@ Object.assign(App, {
             const e = document.getElementById(id);
             if (e) beob.observe(e, { attributes: true, attributeFilter: ['style'] });
         });
+        // Stelle im Bericht merken (Scrollen, aufgeklappte Ligen), damit ‹ › genau dorthin zurückführt
+        const mb = document.getElementById('modal-body');
+        if (mb) {
+            mb.addEventListener('scroll', () => { if (App._navModal && !App._navReplay && mb.offsetParent !== null) App._navModal.scroll = mb.scrollTop; });
+            mb.addEventListener('click', () => { if (App._navModal && mb.querySelector('.sw-gr')) App._navModal.offen = [...mb.querySelectorAll('.sw-gr')].flatMap((e, i) => e.classList.contains('offen') ? [i] : []); });
+        }
         // Ab der ersten echten Eingabe zählt jeder Wechsel als Schritt; der Puffereintrag entsteht
         // ebenfalls erst dann, weil Chrome Einträge ohne Nutzeraktivierung bei „Zurück“ überspringt.
         const start = () => {

@@ -14,7 +14,7 @@ showPokal: function() {
     document.getElementById('league-title').innerHTML = `<img src="${pokalLogo(this.pokalHistY)}"><span class="lt-name">DFB-Pokal</span>`;
     // Reiter wie bei den Ligen (Nutzer 31.10.2026): oben Saison | Ewige Tabelle | Sieger | Rekorde, die Runden nur unter „Saison“
     const OBEN = [[-2, 'Ewige Tabelle'], [-3, '🏆 Sieger'], [-5, 'Rekorde']];
-    const reiter = runden => this._cupReiter('App.switchPokalTab', this.pokalTab, OBEN, runden);
+    const reiter = runden => this._cupReiter('App.switchPokalTab', this.pokalTab, OBEN, runden, this._swNavBtn(this._viewedSeason()));
     const rundenAkt = p => p ? [[-1, 'Teilnehmerfeld'], [-4, 'Lostöpfe'], [-6, 'Stand']].concat(p.rounds.map((r, i) => [i, r.name, !r.played && !r.matches.length])) : [];
     // Historische Saison (app/pokal_hist.js): dieselben Reiter, unter „Saison“ die Runden von damals, nur lesend
     const hs = this.pokalHistY && this._pokalHistSaison(this.pokalHistY);
@@ -219,13 +219,13 @@ switchPokalTab: function(i) { this.pokalTab = i; this.pokalMatchesOpen = true; t
 // Ewige Tabelle | Meister der Ligen, „Saison“ davor. Zeile 2 nur unter „Saison“: Teilnehmerfeld … Finale, wischbar (Handy) bzw.
 // mit ‹ › und dünnem Scrollbalken (Desktop – im kleinen Fenster waren die letzten Runden sonst unerreichbar).
 // fn = 'App.switchPokalTab' | 'App.switchAmateurTab', oben = [[idx, Text]], runden = [[idx, Text, gesperrt]]
-_cupReiter: function(fn, aktiv, oben, runden) {
+_cupReiter: function(fn, aktiv, oben, runden, extra) {   // extra: Knopf rechts außen (🔁 Wechsel)
     const inSaison = runden.some(r => r[0] === aktiv);
     // „Saison“ springt in die jüngste Runde mit Spielen, sonst auf den ersten Reiter (Teilnehmerfeld)
     const ziel = (runden.filter(r => r[0] >= 0 && !r[2]).pop() || runden[0] || [])[0];
     const knopf = (onclick, text, an) => `<button onclick="${onclick}" class="btn" style="padding:4px 12px;font-size:12px;background:${an ? 'var(--border)' : 'var(--panel-3)'};color:var(--text);white-space:nowrap">${text}</button>`;
     let h = `<div class="pk-oben">` + (runden.length ? knopf(`${fn}(${inSaison ? aktiv : ziel})`, 'Saison', inSaison) : '')
-        + oben.map(([i, t]) => knopf(`${fn}(${i})`, t, aktiv === i)).join('') + `</div>`;
+        + oben.map(([i, t]) => knopf(`${fn}(${i})`, t, aktiv === i)).join('') + (extra ? `<span style="margin-left:auto;display:flex">${extra}</span>` : '') + `</div>`;
     if (inSaison) {
         h += `<div class="pk-runden"><button class="pk-pfeil" onclick="App._cupRundenBlaettern(this,-1)" title="zurück">‹</button><div class="pokal-tabs">`
             + runden.map(([i, t, gesperrt]) => `<button onclick="${fn}(${i})" class="pokal-tab-btn${aktiv === i ? ' active' : ''}"${gesperrt ? ' disabled' : ''}>${t}</button>`).join('')
@@ -296,7 +296,7 @@ _cupStandAnsicht: function(P, ids, info) {
         const t = tm(id), s = t?.thumb || GAME_DATA.teams[id]?.thumb;
         return `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:13px;min-width:0;${blass ? 'opacity:0.6' : ''}">${s ? `<img src="${s}" width="18" height="18" loading="lazy" style="object-fit:contain;flex-shrink:0">` : '<span style="width:18px;flex-shrink:0"></span>'}<span onclick="App.showSteckbrief('${id}')" style="cursor:pointer;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t?.name || id}</span><span style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;opacity:0.5">${info(id) || ''}</span><span style="flex-shrink:0;font-size:11px;opacity:0.35">${t?.strength != null ? `(${t.strength})` : ''}</span></div>`;
     };
-    const srt = a => a.sort((x, y) => (tm(y)?.strength || 0) - (tm(x)?.strength || 0));
+    const sv = id => (P.st ? P.st[id] : tm(id)?.strength) || 0, srt = a => a.sort((x, y) => sv(y) - sv(x));
     const sieger = ids.filter(id => st[id] && st[id].sieg);
     if (sieger.length) h += kopf('POKALSIEGER', 1) + sieger.map(id => zeile(id)).join('');
     for (let k = P.rounds.length - 1; k >= 0; k--) {
@@ -691,7 +691,7 @@ renderPokalBracket: function(pokal) {
                 const score = played && goals !== null ? ` <b>${goals}</b>` : '';
                 const neMark = won && decid ? ` <span style="font-size:8px;color:var(--muted);font-weight:normal;">${decid}</span>` : '';
                 const league = t ? lShort(t.leagueId) : '';
-                const str = t?.strength != null ? `<span style="font-size:9px;color:var(--muted);"> (${t.strength})</span>` : '';
+                const sv = pokal.st ? pokal.st[id] : t?.strength, str = sv != null ? `<span style="font-size:9px;color:var(--muted);"> (${sv})</span>` : '';   // st: Stärken von damals (Amateurpokal)
                 return `<div style="display:flex;align-items:center;gap:2px;white-space:nowrap;overflow:hidden;">
                     ${bImg(t)}<span onclick="App.showSteckbrief('${id}')" style="font-size:10px;overflow:hidden;text-overflow:ellipsis;cursor:pointer;${nameStyle}">${t?.name || (m ? '?' : '')}${score}${neMark}</span>${str}
                 </div>

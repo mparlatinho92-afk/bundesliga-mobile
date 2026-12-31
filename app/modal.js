@@ -3,7 +3,15 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.262 (aktuell) - 31.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.262.1 (aktuell) - 31.12.2026</div>
+                    <div>&#8226; NEU: Talfahrt statt Krise - ein Verein ist deutlich schwächer als in den zehn Saisons davor und auch für seine jetzige Liga zu schwach</div>
+                    <div>&#8226; NEU: Steckbrief zeigt auch frühere Talfahrten</div>
+                    <div>&#8226; NEU: Knopf Beendet springt im Saisonwechsel-Bericht zu den beendeten Talfahrten</div>
+                    <div>&#8226; NEU: Stärken im Amateurpokal werden ab jetzt je Saison gespeichert, der Stärkeverlauf läuft dort durch</div>
+                    <div>&#8226; NEU: Knopf Wechsel auch im DFB-Pokal und im Amateurpokal</div>
+                    <div>&#8226; FIX: Frühere Amateurpokal-Saisons zeigen nicht mehr die heutigen Stärken</div>
+                    <div>&#8226; FIX: Zurück führt aus Verein oder Liga wieder in den Saisonwechsel- und Abschlussbericht</div>
+                    <div class="font-bold text-slate-400">v0.8.262 - 31.12.2026</div>
                     <div>&#8226; NEU: Saisonwechsel-Bericht hat einen Reiter Krisen - wer drinsteckt, seit wann und wer sie überstanden hat</div>
                     <div>&#8226; NEU: Steckbrief zeigt bei der Liga, wenn ein Verein in der Krise steckt und seit wann</div>
                     <div>&#8226; FIX: Absteiger aus der Bundesliga und in Ebene 6 fallen öfter gleich weiter, wie in echt</div>
@@ -2003,17 +2011,25 @@ showSeasonEnd: function() {
     if(Engine.currentMatchday < Engine.totalMatchdays) {
         if(!confirm("Saison nicht beendet. Trotzdem abschließen?")) return;
     }
-    const res = Engine.processSeasonTransition();
+    Engine.processSeasonTransition();
     Engine.saveGame();
+    this.showSaisonabschluss(Engine.history[Engine.history.length - 1].year);
+    this.updateStatus();
+    this.loadLeague(this.activeLeague);
+},
 
-    const HE = Engine.history[Engine.history.length - 1];
-    const releHtml = this._releBericht(res.relegation) + this._sonderBericht(HE && HE.amateurpokal);
+// Fenster des Abschlussberichts, ohne die Saison abzuschließen – deshalb für ‹ › wiederholbar (app/nav_verlauf.js).
+// y = gespielte Saison, tab = rele | log | stats, swY/sort = Stand im Reiter Ligabewegungen
+showSaisonabschluss: function(y, tab, swY, sort) {
+    if (sort) this._swOpt.sort = sort;
+    const HE = Engine.history.find(h => h.year === y), R = ((Engine.archive && Engine.archive.relegation) || []).find(r => r.y === y);
+    const releHtml = this._releBericht((R && R.results) || []) + this._sonderBericht(HE && HE.amateurpokal);
     // Ligabewegungen: dieselbe Ansicht wie ···-Menü → Saisonwechsel (app/saisonwechsel.js, sortiert, Saisonwähler)
-    const logHtml = `<div id="sw-box" class="sw-box">${this._swHtml()}</div>`;
+    const logHtml = `<div id="sw-box" class="sw-box">${this._swHtml(swY || y)}</div>`;
 
     // Ligagrößen: vorher → nachher je Liga mit Zu-/Abfluss nach Richtung und Band (app/saisonwechsel.js, Reiter „Ligagrößen“)
-    const statsHtml = "<div style='text-align:right;margin-bottom:8px;'><button class='btn btn-info' onclick='App.exportSeasonReport()'>⬇ JSON Export</button></div>"
-        + `<div class="sw-box" data-fest="gr">${this._swHtml(null, 'gr', true)}</div>`;
+    const statsHtml = "<div style='text-align:right;margin-bottom:8px;'><button class='btn btn-info' onclick='App.exportSeasonReport(\"" + y + "\")'>⬇ JSON Export</button></div>"
+        + `<div class="sw-box" data-fest="gr">${this._swHtml(y, 'gr', true)}</div>`;
 
     document.getElementById('modal-tabs').style.display = 'flex';
     document.getElementById('modal-body').innerHTML = `
@@ -2022,15 +2038,14 @@ showSeasonEnd: function() {
         <div id="view-stats" style="display:none;">${statsHtml}</div>
     `;
     this.openModal("Saison\u00ADabschluss\u00ADbericht", null, true);   // weiche Trennstellen fürs Handy
-    this.updateStatus();
-    this.loadLeague(this.activeLeague);
+    this.switchTab(tab || 'rele');
 },
 
 switchTab: function(tab) {
     ['rele','log','stats'].forEach(t => document.getElementById('view-'+t).style.display = 'none');
     document.getElementById('view-'+tab).style.display = 'block';
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    event.target.classList.add('active');
+    document.querySelectorAll('#modal-tabs .tab').forEach(t => t.classList.toggle('active', (t.getAttribute('onclick') || '').includes("'" + tab + "'")));
+    const m = this._navModal; if (m && m.fn === 'showSaisonabschluss') m.args[1] = tab;   // ‹ › führt in diesen Reiter zurück
 },
 
 openModal: function(title, content, showTabs) {
@@ -2735,7 +2750,7 @@ showSteckbrief: function(teamId) {
         ? `<div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px"><div style="font-size:11px;font-weight:bold;color:var(--muted);margin-bottom:4px">CHRONIK</div><div style="font-size:12px;line-height:1.5">${chronikTxt}</div></div>`
         : '';
 
-    const body = `<div style="text-align:center;padding:0 0 4px">${thumb ? `<img src="${thumb}" width="52" height="52" style="object-fit:contain;display:block;margin:0 auto 4px">` : ''}<div style="font-size:16px;font-weight:bold;margin-bottom:3px">${t.name}</div>${liga ? `<span style="font-size:11px;padding:2px 7px;border-radius:3px;background:${LC[level]};color:#fff">Level ${level}</span>` : ''}${erfHtml}<div onclick="App.showTeamRecords('${teamId}')" style="display:inline-block;margin-top:7px;cursor:pointer;font-size:11px;padding:3px 10px;border-radius:11px;border:1px solid var(--border);background:var(--chip-bg);color:var(--text)">📏 Rekorde</div></div>${GAME_DATA.teams[teamId] ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">LIGA</div><div style="font-size:13px;cursor:pointer;color:var(--c-link)" onclick="App.loadLeague('${leagueId || '__amateur__'}')">${liga?.name || '🏅 Amateurpokal'}${leagueId && live && live.rank ? ` <span style="color:var(--text);font-weight:bold">· Platz ${live.rank}</span><span style="color:var(--muted);font-size:11px"> ${live.stats && live.stats.p ? `nach ${live.stats.p} Spiel${live.stats.p === 1 ? '' : 'en'} · ${live.stats.pts} Pkt` : 'vor dem 1. Spieltag'}</span>` : ''}</div>${leagueId && live && live.krise ? `<div id="sb-krise" style="font-size:11px;color:var(--c-var-down);margin-top:2px">▼ In der Krise</div>` : ''}${typeof this._sbFieberHtml === 'function' ? this._sbFieberHtml(teamId, leagueId) : ''}<div style="margin-top:6px;font-size:11px;color:var(--muted)">REGIONEN</div><div style="margin-top:2px">${regsHtml}</div>` : ''}${this._stadionHtml(GAME_DATA.teams[teamId])}${t.lat != null && t.lon != null ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">KOORDINATEN <span style="color:var(--text)">${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}</span></div>` : ''}${freqHtml}${aufHtml}${this._sbFusionHtml(teamId, LC)}${this._sbNamenHtml(teamId)}<div id="sb-ow">${this._sbOwHtml(teamId)}</div><div id="sb-verlauf" data-team="${teamId}"></div><div id="sb-staerke" data-team="${teamId}"></div>${chronikHtml}${histHtml}${pokalHtml}${tsHtml}${typeof this._sbAmateurDM === 'function' ? this._sbAmateurDM(teamId) : ''}`;
+    const body = `<div style="text-align:center;padding:0 0 4px">${thumb ? `<img src="${thumb}" width="52" height="52" style="object-fit:contain;display:block;margin:0 auto 4px">` : ''}<div style="font-size:16px;font-weight:bold;margin-bottom:3px">${t.name}</div>${liga ? `<span style="font-size:11px;padding:2px 7px;border-radius:3px;background:${LC[level]};color:#fff">Level ${level}</span>` : ''}${erfHtml}<div onclick="App.showTeamRecords('${teamId}')" style="display:inline-block;margin-top:7px;cursor:pointer;font-size:11px;padding:3px 10px;border-radius:11px;border:1px solid var(--border);background:var(--chip-bg);color:var(--text)">📏 Rekorde</div></div>${GAME_DATA.teams[teamId] ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">LIGA</div><div style="font-size:13px;cursor:pointer;color:var(--c-link)" onclick="App.loadLeague('${leagueId || '__amateur__'}')">${liga?.name || '🏅 Amateurpokal'}${leagueId && live && live.rank ? ` <span style="color:var(--text);font-weight:bold">· Platz ${live.rank}</span><span style="color:var(--muted);font-size:11px"> ${live.stats && live.stats.p ? `nach ${live.stats.p} Spiel${live.stats.p === 1 ? '' : 'en'} · ${live.stats.pts} Pkt` : 'vor dem 1. Spieltag'}</span>` : ''}</div><div id="sb-krise" style="font-size:11px;color:var(--c-var-down);margin-top:2px"></div><div id="sb-krisen-alt" style="font-size:11px;color:var(--muted);margin-top:2px"></div>${typeof this._sbFieberHtml === 'function' ? this._sbFieberHtml(teamId, leagueId) : ''}<div style="margin-top:6px;font-size:11px;color:var(--muted)">REGIONEN</div><div style="margin-top:2px">${regsHtml}</div>` : ''}${this._stadionHtml(GAME_DATA.teams[teamId])}${t.lat != null && t.lon != null ? `<div style="margin-top:6px;font-size:11px;color:var(--muted)">KOORDINATEN <span style="color:var(--text)">${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}</span></div>` : ''}${freqHtml}${aufHtml}${this._sbFusionHtml(teamId, LC)}${this._sbNamenHtml(teamId)}<div id="sb-ow">${this._sbOwHtml(teamId)}</div><div id="sb-verlauf" data-team="${teamId}"></div><div id="sb-staerke" data-team="${teamId}"></div>${chronikHtml}${histHtml}${pokalHtml}${tsHtml}${typeof this._sbAmateurDM === 'function' ? this._sbAmateurDM(teamId) : ''}`;
     this.openModal(t.name, body, false);
     const mc = document.querySelector('.modal-content');
     if (mc) mc.style.maxWidth = '440px';
@@ -3010,7 +3025,7 @@ _sbVerlauf: function(teamId) {
     // Aufstiegsweg dazu: die Bänder ÜBER der eigenen Staffel brauchen deren Größe aus derselben Saison
     mitH94(lids);
     [...lids].forEach(l => { let u = upOf(l), g = 0; while (u && g++ < 12) { lids.add(u); u = upOf(u); } });
-    const D = { team: teamId, mine: {}, sizes: {}, known: {}, vor: [], simStart: Engine.startYear, cur: Engine.startYear + Engine.currentSeasonOffset };
+    const D = { team: teamId, mine: {}, ama: {}, sizes: {}, known: {}, vor: [], simStart: Engine.startYear, cur: Engine.startYear + Engine.currentSeasonOffset };
     // Fenster und laufende Saison ERGÄNZEN nur, sie überschreiben die DB nicht. known = diese Saison ist
     // belegt; wer dort in keiner Tabelle steht, war ligalos – nicht "unbekannt".
     const put = (y, teams, withRank) => {
@@ -3024,11 +3039,15 @@ _sbVerlauf: function(teamId) {
         if (t && t.leagueId && t.strength && !t.strSch && !D.mine[y].st) { D.mine[y].st = wert(t); D.mine[y].sl = stk[t.leagueId][0] / stk[t.leagueId][1]; if (t.krise) D.mine[y].kr = 1; }
         D.known[y] = true;
     };
-    const fill = idb => {
+    // Saisons im Amateurpokal: eigene Ablage, damit der Ligaverlauf sie nicht für eine Liga hält (gespeichert ab v0.8.262.1)
+    const putAma = (y, st) => { if (!st || !st[teamId]) return; const w = Object.values(st).filter(Boolean); D.ama[y] = { st: st[teamId], sl: w.reduce((a, v) => a + v, 0) / w.length }; };
+    const fill = (idb, ama) => {
         if (!box.isConnected) return; // Steckbrief inzwischen zu oder ein anderer offen
         for (const y in idb.mine) D.mine[yr(y)] = idb.mine[y];
+        for (const y in ama.mine) D.ama[yr(y)] = ama.mine[y];
         for (const l in idb.sizes) { const s = D.sizes[l] = D.sizes[l] || {}; for (const y in idb.sizes[l]) s[yr(y)] = idb.sizes[l][y]; }
-        (Engine.history || []).forEach(h => put(yr(h.year), h.teams || {}, true));
+        (Engine.history || []).forEach(h => { put(yr(h.year), h.teams || {}, true); putAma(yr(h.year), (h.amateurpokal || {}).st); });
+        if (live && !live.leagueId) putAma(D.cur, Object.fromEntries(Engine.ligalosTeams().map(t => [t.id, t.strength])));
         put(D.cur, Engine.teams, Engine.currentMatchday > 0); // vor dem 1. Spieltag ist rank nur die Setzliste
         this._sbVLData = D;
         this._sbVerlaufRender();
@@ -3046,7 +3065,7 @@ _sbVerlauf: function(teamId) {
         ls.forEach(l => lids.add(l));
         return [...ls];
     });
-    Promise.all([this._sbReleLaden([teamId, ...vIds]), hol(teamId, [...lids]), ...vIds.map((id, j) => hol(id, vLids[j]))]).then(([rel, idb, ...vr]) => {
+    Promise.all([this._sbReleLaden([teamId, ...vIds]), hol(teamId, [...lids]), hol(teamId, ['__amateur__']), ...vIds.map((id, j) => hol(id, vLids[j]))]).then(([rel, idb, ama, ...vr]) => {
         D.rel = rel;
         D.vor = vIds.map((id, j) => {
             const m = {};
@@ -3054,7 +3073,7 @@ _sbVerlauf: function(teamId) {
             for (const l in vr[j].sizes) { const sz = D.sizes[l] = D.sizes[l] || {}; for (const y in vr[j].sizes[l]) if (!sz[yr(y)]) sz[yr(y)] = vr[j].sizes[l][y]; }
             return { id, mine: m };
         });
-        fill(idb);
+        fill(idb, ama);
     });
 },
 
@@ -3354,24 +3373,32 @@ _sbVerlaufRender: function() {
 // STÄRKEVERLAUF im Steckbrief (Sheet-Wunsch „Stärkeverlauf eines Vereins einsehbar“): eigene Linie und gestrichelt der Schnitt
 // der Liga, in der der Verein in DIESER Saison spielte – nach einem Abstieg steigt die Stärke leicht, erst der Schnitt zeigt warum.
 // Der Wert gilt eine Saison lang (Änderung nur beim Saisonwechsel) und wird seit v0.8.251 gespeichert; frühere Saisons
-// bleiben leer, sie werden nicht geschätzt. Saisons ohne Liga sind eine Lücke.
+// bleiben leer, sie werden nicht geschätzt. Saisons im Amateurpokal stehen seit v0.8.262.1 dabei (D.ama), davor sind sie eine Lücke.
 _sbStaerkeRender: function() {
     const D = this._sbVLData, box = document.getElementById('sb-staerke');
     this._sbSTModel = null;
     if (!D || !box || box.dataset.team !== D.team) return;
     const live = Engine.teams[D.team];
     if (!live || !live.strength) { box.innerHTML = ''; return; }
-    const at = y => { const m = D.mine[y]; return m && m.st ? { y, v: m.st, l: m.sl || null, lid: m.lid } : y === D.cur ? { y, v: Engine.staerkeJetzt(live), l: null, lid: null } : null; };
+    const at = y => { const m = D.mine[y], a = D.ama[y]; return m && m.st ? { y, v: m.st, l: m.sl || null, lid: m.lid } : a && a.st ? { y, v: a.st, l: a.sl || null, lid: '__amateur__' } : y === D.cur ? { y, v: Engine.staerkeJetzt(live), l: null, lid: null } : null; };
     let y0 = D.cur; for (let y = D.simStart; y < D.cur; y++) if (at(y)) { y0 = y; break; }
     const st = []; for (let y = y0; y <= D.cur; y++) st.push(at(y) || { y });
     const V = st.filter(s => s.v), jetzt = st[st.length - 1], sai = y => this._seasonStrOf(y);
     const frame = inner => `<div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px"><div style="font-size:11px;font-weight:bold;color:var(--muted);margin-bottom:4px">STÄRKEVERLAUF</div>${inner}</div>`;
-    const wert = `Jetzt <b style="color:var(--text)">${jetzt.v}</b>${jetzt.l ? ` · Ligaschnitt ${Math.round(jetzt.l)}` : ''}`;
+    const wert = `Jetzt <b style="color:var(--text)">${jetzt.v}</b>${jetzt.l ? ` · ${jetzt.lid === '__amateur__' ? 'Schnitt im Amateurpokal' : 'Ligaschnitt'} ${Math.round(jetzt.l)}` : ''}`;
     const klein = 'font-size:11px;color:var(--muted);line-height:1.45';
-    // KRISE (Engine._krisen): Beginn = erste Saison in Folge mit Merker. Nur die Zeile oben bei der Liga; in der Kurve steht nichts dazu, die sagt es selbst (Nutzer 31.12.2026).
-    let k0 = D.cur; while ((D.mine[k0 - 1] || {}).kr) k0--;
-    const kz = document.getElementById('sb-krise');
-    if (kz) kz.textContent = `▼ In der Krise ${k0 < D.cur ? `seit ${sai(k0)} (${D.cur - k0 + 1}. Saison)` : 'seit dieser Saison'}`;
+    // TALFAHRT (Engine._talfahrt). Nur Zeilen oben bei der Liga; in der Kurve steht nichts dazu, die sagt es selbst (Nutzer 31.12.2026).
+    const HJ = {}; (Engine.history || []).forEach(h => HJ[parseInt(h.year)] = h);   // Ligaschnitt ohne Reserven wie Engine.talfahrten; ältere Saisons aus der Datenbank
+    const jahre0 = []; for (let y = D.simStart; y <= D.cur; y++) { const m = D.mine[y], a = D.ama[y];
+        jahre0.push(y === D.cur ? { st: live.strength, kr: live.leagueId && live.krise, sl: live.leagueId && live.krise ? Engine._ligaSchnitte()[live.leagueId] : null } : m ? (m.st ? { st: m.st, kr: m.kr, sl: m.kr && HJ[y] ? Engine._ligaSchnitte(HJ[y])[m.lid] : m.sl } : null) : a ? { st: a.st } : D.known[y] || Object.values(D.sizes).some(s => s[y]) ? { st: Engine.LIGALOS_BASE } : null); }
+    const KR = []; Engine._talfahrt(jahre0).forEach((an, i) => { if (!an) return; const y = D.simStart + i, l = KR[KR.length - 1]; if (l && l[1] === y - 1) l[1] = y; else KR.push([y, y]); });
+    const kz = document.getElementById('sb-krise'), ka = document.getElementById('sb-krisen-alt'), lf = KR.length && KR[KR.length - 1][1] === D.cur ? KR.pop()[0] : null;
+    if (kz && lf != null) kz.textContent = `▼ Talfahrt ${lf < D.cur ? `seit ${sai(lf)} (${D.cur - lf + 1}. Saison)` : 'seit dieser Saison'}`;
+    // Frühere darunter, gedämpft (Nutzer: „die überstandene Krise ist nicht ersichtlich“). Mehr als drei: ältere erst auf Tippen
+    if (ka && KR.length) {
+        const T = KR.map(([a, e]) => a === e ? sai(a) : `${sai(a)}–${sai(e)} (${e - a + 1} Saisons)`), alt = T.slice(0, -3);
+        ka.innerHTML = `${KR.length > 1 ? 'Frühere Talfahrten' : 'Frühere Talfahrt'}: ${T.slice(-3).join(' · ')}${alt.length ? ` <span style="color:var(--c-link);cursor:pointer;white-space:nowrap" onclick="this.outerHTML=this.dataset.t" data-t=" · davor ${alt.join(' · ')}">+ ${alt.length} ältere</span>` : ''}`;
+    }
     if (V.length < 2) {
         box.innerHTML = frame(`<div style="${klein}">${wert}<br>Die Stärke wird ab der Saison ${sai(D.cur)} aufgezeichnet. Die Linie beginnt mit der nächsten Saison.</div>`);
         return;
@@ -3395,6 +3422,8 @@ _sbStaerkeRender: function() {
     const linie = k => { let d = ''; st.forEach((s, i) => { if (s[k]) d += (i && st[i - 1][k] ? 'L' : 'M') + X(i) + ' ' + Y(s[k]); }); return d; };
     // Einzelne Saison zwischen zwei Lücken: ohne Punkt unsichtbar
     const allein = st.map((s, i) => s.v && !(st[i - 1] || {}).v && !(st[i + 1] || {}).v ? `<circle cx="${X(i)}" cy="${Y(s.v)}" r="1.8" style="fill:var(--c-link)"/>` : '').join('');
+    // Lücke = Saison im Amateurpokal aus der Zeit, als dessen Stärken noch nicht gespeichert wurden
+    const LU = []; st.forEach(s => { if (s.v) return; const l = LU[LU.length - 1]; if (l && l[1] === s.y - 1) l[1] = s.y; else LU.push([s.y, s.y]); });
     const n = st.length - 1;
     const svg = `<svg id="sbst-svg" width="${W}" height="${OBEN + H + AX}" viewBox="0 0 ${W} ${OBEN + H + AX}" style="display:block" onpointermove="App._sbStaerkePick(event)" onclick="App._sbStaerkePick(event)">${g}`
         + `<path id="sbst-liga" d="${linie('l')}" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.3" stroke-dasharray="4 3" stroke-linejoin="round"/>`
@@ -3407,7 +3436,8 @@ _sbStaerkeRender: function() {
         + `<div id="sbst-info" style="${klein};min-height:16px">Saison antippen für den Wert</div>`
         + `<div id="sbst-wrap" style="overflow-x:auto;overflow-y:hidden;color:var(--text)">${svg}</div>`
         + `<div style="display:flex;flex-wrap:wrap;gap:2px 10px;font-size:10px;color:var(--muted);margin-top:3px">${muster('style="stroke:var(--c-link)" stroke-width="2"', 'Verein')}${muster('stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"', 'Schnitt der jeweiligen Liga')}</div>`
-        + (y0 > D.simStart ? `<div id="sbst-ab" style="font-size:10px;color:var(--muted);margin-top:3px">Vor ${sai(y0)} liegen keine Stärkewerte vor.</div>` : ''));
+        + (y0 > D.simStart ? `<div id="sbst-ab" style="font-size:10px;color:var(--muted);margin-top:3px">Vor ${sai(y0)} liegen keine Stärkewerte vor.</div>` : '')
+        + (LU.length ? `<div id="sbst-luecke" style="font-size:10px;color:var(--muted);margin-top:3px">Lücke ${LU.map(([a, e]) => a === e ? sai(a) : `${sai(a)}–${sai(e)}`).join(', ')}: Amateurpokal, die Stärke wurde damals noch nicht gespeichert.</div>` : ''));
     const wrap = document.getElementById('sbst-wrap');
     if (wrap) wrap.scrollLeft = wrap.scrollWidth;
 },
@@ -3416,7 +3446,7 @@ _sbStaerkePick: function(e) {
     const M = this._sbSTModel, svg = document.getElementById('sbst-svg'), info = document.getElementById('sbst-info'), cur = document.getElementById('sbst-cur');
     if (!M || !svg || !info) return;
     const i = Math.max(0, Math.min(M.st.length - 1, Math.floor((e.clientX - svg.getBoundingClientRect().left) / M.colW))), s = M.st[i];
-    info.textContent = `${this._seasonStrOf(s.y)}${s.y === M.cur ? ' (laufend)' : ''} · ` + (s.v ? `Stärke ${s.v}${s.l ? ` · Ligaschnitt ${Math.round(s.l)}` : ''} · ${s.lid ? this._staffelName(s.lid, s.y, M.team) : 'ohne Liga'}` : 'ohne Liga, kein Wert gespeichert');
+    info.textContent = `${this._seasonStrOf(s.y)}${s.y === M.cur ? ' (laufend)' : ''} · ` + (s.v ? `Stärke ${s.v}${s.l ? ` · ${s.lid === '__amateur__' ? 'Schnitt' : 'Ligaschnitt'} ${Math.round(s.l)}` : ''} · ${s.lid === '__amateur__' ? 'Amateurpokal' : s.lid ? this._staffelName(s.lid, s.y, M.team) : 'ohne Liga'}` : 'ohne Liga, kein Wert gespeichert');
     if (cur) { const x = Math.round((i + .5) * M.colW * 10) / 10; cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('visibility', 'visible'); }
 },
 

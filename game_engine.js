@@ -2517,6 +2517,39 @@ const Engine = {
         return out;
     },
 
+    // TALFAHRT (Nutzer 31.12.2026, ersetzt die Anzeige „Krise“): der Stärkeabzug (Merker t.krise) allein genügt nicht, der Verein muss mindestens
+    // TALFAHRT_AB Punkte unter dem EIGENEN Normalzustand liegen = Schnitt der bis zu zehn Saisons vor dem Abzug. Wer nur auf sein altes Niveau
+    // zurückfällt (Neukirchen b. Hl. Blut 2131/32), ist nicht auf Talfahrt. UND mindestens TALFAHRT_LIGA Punkte unter dem Schnitt seiner
+    // jetzigen Liga: eine Ebene tiefer sind rund 10 Punkte weniger normal (Ansbach, Havelse 2133/34). Reine Anzeige, keine Simulation.
+    // reihe: je Saison in Folge {st, kr, sl = Ligaschnitt} oder null (unbekannt) → je Saison true/false. Ab dem ersten Treffer gilt sie, solange der Abzug läuft.
+    TALFAHRT_AB: 8,
+    TALFAHRT_LIGA: 5,
+    _talfahrt: function(reihe) {
+        let norm = null, an = false;
+        return reihe.map((s, i) => {
+            if (!s || !s.kr) { an = false; norm = null; return false; }
+            if (norm == null) { const v = reihe.slice(Math.max(0, i - 10), i).filter(x => x && x.st); norm = v.length ? v.reduce((a, x) => a + x.st, 0) / v.length : Infinity; }   // nichts davor bekannt: Merker gilt
+            return an = an || (norm - s.st >= this.TALFAHRT_AB && (s.sl == null || s.sl - s.st >= this.TALFAHRT_LIGA));
+        });
+    },
+    // Stärkeschnitt je Liga {lid: Schnitt} einer Saison (h = history-Eintrag, ohne h die laufende). Ohne Reserven: deren Wert schwankt mit
+    // der Kader-Hilfe während der Saison, eine Talfahrt darf davon nicht kommen und gehen. history-Saisons ändern sich nicht mehr → gemerkt
+    _ligaSchnitte: function(h) {
+        const M = this._ligaSchnittM = this._ligaSchnittM || new WeakMap(), T = h ? h.teams || {} : this.teams;
+        if (h && M.has(T)) return M.get(T);
+        const c = {};
+        for (const id in T) { const t = T[id]; if (!t.leagueId || !t.strength || t.strSch || (this.teams[id] || {}).isReserve) continue; const k = c[t.leagueId] = c[t.leagueId] || [0, 0]; k[0] += t.strength; k[1]++; }
+        for (const l in c) c[l] = c[l][0] / c[l][1];
+        if (h) M.set(T, c);
+        return c;
+    },
+    // Talfahrten eines Vereins über history + laufende Saison: Array wie history, letzter Eintrag = jetzt
+    talfahrten: function(id) {
+        const r = this.history.map(h => { const t = (h.teams || {})[id]; return t && t.leagueId ? (t.strength && !t.strSch ? { st: t.strength, kr: t.krise, sl: t.krise && this._ligaSchnitte(h)[t.leagueId] } : null) : { st: ((h.amateurpokal || {}).st || {})[id] || this.LIGALOS_BASE }; });
+        const t = this.teams[id]; r.push(t ? { st: t.strength, kr: t.leagueId && t.krise, sl: t.leagueId && t.krise ? this._ligaSchnitte()[t.leagueId] : null } : null);
+        return this._talfahrt(r);
+    },
+
     // KADERSTAERKE (Entwurf 24.12.2026): ab der 3. Liga waren alle Vereine einer Liga fast gleich stark – Regionalliga-Meister 65 statt
     // 75 Punkte, Letzter 30 statt 22 (tools/liga_spreizung.cjs). Symmetrische Schwankung ueber STR_KADER_LEN Saisons, je Liga auf
     // Mittelwert 0 zentriert, zustandslos wie _aera: kein Verein hat sie dauerhaft, deshalb kein Foerderband.
@@ -4624,7 +4657,7 @@ const Engine = {
         // Ligalose bleiben aus dem Saison-Snapshot heraus (kein Ligabetrieb → keine Tabellenzeile); ihre
         // Saison steckt komplett im amateurpokal-Baum.
         Object.entries(this.teams).forEach(([id, t]) => { if (t.leagueId) leanTeams[id] = { id, leagueId: t.leagueId, rank: t.rank, stats: { ...t.stats }, strength: saisonSt[id] ?? t.strength, ...(t.krise ? { krise: 1 } : {}), name: t.name, thumb: t.thumb || null }; });
-        this.history.push({ year: this.getFormattedSeason(), teams: leanTeams, pokal: this.pokal ? JSON.parse(JSON.stringify(this.pokal)) : null, amateurpokal: this.amateurpokal ? JSON.parse(JSON.stringify(this.amateurpokal)) : null, matchdayHistory: this.matchdayHistory.slice() });
+        this.history.push({ year: this.getFormattedSeason(), teams: leanTeams, pokal: this.pokal ? JSON.parse(JSON.stringify(this.pokal)) : null, amateurpokal: this.amateurpokal ? { ...JSON.parse(JSON.stringify(this.amateurpokal)), st: Object.fromEntries(this.ligalosTeams().filter(t => t.strength).map(t => [t.id, t.strength])) } : null, matchdayHistory: this.matchdayHistory.slice() });
         // In-Memory-Cap: nur letzte 50 Saisons behalten (= was saveGame persistiert) → kein unbegrenztes
         // Wachstum/GC-Druck bei Langzeit-MegaSim (Ursache für zunehmende ms/Saison).
         if (this.history.length > 50) this.history.splice(0, this.history.length - 50);
@@ -5223,6 +5256,7 @@ const Engine = {
                 byLeague[lid].sort((a, b) => (a.rank||999) - (b.rank||999));
                 this._idbPending.tables.push({ key: year + '|' + lid, y: year, lid, rows: byLeague[lid] });
             }
+            const at = this._amaTabelle(snap, year); if (at) (this._idbPending.ama = this._idbPending.ama || []).push(at);   // eigene Liste: tables lesen auch Pyramide, Ewige Tabelle und Schlagzeilen
         }
         // Relegation pro Saison (mit Herkunfts-Liga der Teilnehmer, aus dem Saison-Snapshot)
         if (finalRelegation && finalRelegation.length) {
@@ -6852,7 +6886,7 @@ const Engine = {
             const pend = this._idbPending; this._idbPending = { champs: [], rels: [], tables: [] };
             // resolve-sicher: bei blockiertem/​fehlendem IndexedDB no-op → gekappte localStorage-Chronik bleibt Fallback
             IDBStore.appendSeason(pend.champs, pend.rels);
-            if (pend.tables && pend.tables.length) IDBStore.putSeasonTables(pend.tables);
+            const tab = (pend.tables || []).concat(pend.ama || []); if (tab.length) IDBStore.putSeasonTables(tab);
         }
     },
 
@@ -6983,8 +7017,14 @@ const Engine = {
     // Archiv-Form des Amateurpokals: 260 Partien je Saison → kompakte Arrays statt benannter Felder (gleiche
     // Technik wie die Kompakt-Teams [leagueId,rank,w,d,l,gf,ga]). n.V./Elfmeterschießen gehen dabei verloren –
     // Sieger, Aufsteiger und die ewige Tabelle bleiben exakt rekonstruierbar.
+    // Teilnehmer in fester Reihenfolge (erstes Auftreten in den Runden): spart im Archiv die Vereinskennungen bei den Stärken
+    _amaReihe: function(runden) {
+        const s = new Set(); runden.forEach(ms => ms.forEach(([h, a]) => { if (h) s.add(h); if (a) s.add(a); })); return [...s];
+    },
     _leanAmateur: function(A) {
+        const reihe = A.st && this._amaReihe((A.rounds || []).map(rd => (rd.matches || []).map(m => [m.hId, m.aId]))), alle = reihe && new Set(reihe);
         return {
+            t: !A.st ? undefined : Object.keys(A.st).every(id => alle.has(id)) ? reihe.map(id => A.st[id] || 0) : A.st,   // Stärke je Teilnehmer; Objekt nur bei unvollständigem Baum
             w: A.winner || null,
             f: A.field || 0,
             p: A.promoted || [],
@@ -6995,7 +7035,9 @@ const Engine = {
     },
     _fatAmateur: function(L) {
         if (!L || !L.r) return L || null;            // schon im vollen Format
+        const st = Array.isArray(L.t) ? Object.fromEntries(this._amaReihe(L.r.map(rd => rd[1] || [])).map((id, i) => [id, L.t[i]]).filter(x => x[1])) : L.t;
         return {
+            ...(st ? { st } : {}),
             winner: L.w || null, field: L.f || 0, promoted: L.p || [], nachrueck: L.n || undefined, sonder: L.s || undefined, byes: [], hasNewResults: false,
             rounds: L.r.map((rd, i) => ({
                 name:     (this.AMATEUR_ROUNDS[i] || {}).name || `Runde ${i + 1}`,
@@ -7109,6 +7151,12 @@ const Engine = {
         }
         return true;
     },
+    // Stärken der Ligalosen einer Saison für die Datenbank (Stärkeverlauf über das 50-Saisons-Fenster hinaus). Keine Tabelle: nur
+    // IDBStore.getTeamVerlauf(id, ['__amateur__']) liest sie, getSeasonAll und scanSeasonTables lassen sie aus
+    _amaTabelle: function(h, y) {
+        const st = h && h.amateurpokal && h.amateurpokal.st;
+        return st && Object.keys(st).length ? { key: y + '|__amateur__', y, lid: '__amateur__', rows: Object.keys(st).map(id => ({ id, st: st[id] })) } : null;
+    },
     // Fehlende Saison aus den Abschlusstabellen der Datenbank nachtragen: Ewige Tabelle, Meister, Relegation, history-Eintrag (ohne Pokal)
     _archivNachtragen: function(y, tab, results) {
         const teams = {}, off = parseInt(y) - this.startYear;
@@ -7156,7 +7204,7 @@ const Engine = {
                 const h = !D.tab[y] && this.history.find(x => x.year === y);
                 if (h) { const je = {}; Object.entries(h.teams).forEach(([id, t]) => { const s = t.stats, z = { id, rank: t.rank || 0, s: s.w || 0, u: s.d || 0, n: s.l || 0, gf: s.gf || 0, ga: s.ga || 0 };
                     if (s.abzug) z.ab = s.abzug; if (t.strength && !t.strSch) z.st = t.strength; if (t.krise) z.kr = 1; (je[t.leagueId] = je[t.leagueId] || []).push(z); });
-                    for (const lid in je) tables.push({ key: y + '|' + lid, y, lid, rows: je[lid].sort((a, b) => a.rank - b.rank) }); jahrNeu.add(y); }
+                    for (const lid in je) tables.push({ key: y + '|' + lid, y, lid, rows: je[lid].sort((a, b) => a.rank - b.rank) }); const at = this._amaTabelle(h, y); if (at) tables.push(at); jahrNeu.add(y); }
             });
             B.ergaenzt = [...jahrNeu].sort();
             if (loesch.length) await IDBStore.deleteChampions(loesch);

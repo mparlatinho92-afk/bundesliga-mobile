@@ -189,7 +189,7 @@ var IDBStore = (function () {
                     var out = {};
                     var range = IDBKeyRange.bound(y + '|', y + '|￿');
                     var req = db.transaction('season_tables', 'readonly').objectStore('season_tables').openCursor(range);
-                    req.onsuccess = function (e) { var c = e.target.result; if (c) { if (_mine(c.value)) out[c.value.lid] = c.value; c.continue(); } else resolve(out); };
+                    req.onsuccess = function (e) { var c = e.target.result; if (c) { if (_mine(c.value) && c.value.lid !== '__amateur__') out[c.value.lid] = c.value; c.continue(); } else resolve(out); };
                     req.onerror = function () { reject(req.error); };
                 });
             }).catch(function () { return {}; });
@@ -341,7 +341,7 @@ var IDBStore = (function () {
                     req.onsuccess = function (e) {
                         var c = e.target.result;
                         if (c) {
-                            if (_mine(c.value)) { gesehen[c.value.y + '|' + c.value.lid] = 1; try { onRow(c.value); } catch (err) {} }
+                            if (_mine(c.value) && c.value.lid !== '__amateur__') { gesehen[c.value.y + '|' + c.value.lid] = 1; try { onRow(c.value); } catch (err) {} }
                             c.continue();
                         } else resolve();
                     };

@@ -1,4 +1,13 @@
-﻿## v0.8.262 (31.12.2026)
+﻿## v0.8.262.1 (31.12.2026)
+- NEU: Talfahrt statt Krise - ein Verein ist deutlich schwächer als in den zehn Saisons davor und auch für seine jetzige Liga zu schwach
+- NEU: Steckbrief zeigt auch frühere Talfahrten
+- NEU: Knopf Beendet springt im Saisonwechsel-Bericht zu den beendeten Talfahrten
+- NEU: Stärken im Amateurpokal werden ab jetzt je Saison gespeichert, der Stärkeverlauf läuft dort durch
+- NEU: Knopf Wechsel auch im DFB-Pokal und im Amateurpokal
+- FIX: Frühere Amateurpokal-Saisons zeigen nicht mehr die heutigen Stärken
+- FIX: Zurück führt aus Verein oder Liga wieder in den Saisonwechsel- und Abschlussbericht
+
+## v0.8.262 (31.12.2026)
 - NEU: Saisonwechsel-Bericht hat einen Reiter Krisen - wer drinsteckt, seit wann und wer sie überstanden hat
 - NEU: Steckbrief zeigt bei der Liga, wenn ein Verein in der Krise steckt und seit wann
 - FIX: Absteiger aus der Bundesliga und in Ebene 6 fallen öfter gleich weiter, wie in echt
@@ -2425,6 +2434,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

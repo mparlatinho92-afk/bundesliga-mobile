@@ -12,6 +12,7 @@ showAmateurpokal: function() {
     localStorage.setItem('ba_lastLeague', '__amateur__');
     const histEntry = this.viewHistoryOffset !== null ? Engine.history[this.viewHistoryOffset] : null;
     const A = (histEntry?.amateurpokal) || Engine.amateurpokal;
+    this._amaStaerke = histEntry?.amateurpokal ? histEntry.amateurpokal.st || {} : null;   // frühere Saison: Stärken von damals (leer = nicht gespeichert)
     if (this.viewHistoryOffset === null && Engine.amateurpokal) Engine.amateurpokal.hasNewResults = false;
     this.renderSidebar();
     document.getElementById('league-title').innerHTML = `<span class="lt-name">🏅 Amateurpokal</span>`;
@@ -21,7 +22,7 @@ showAmateurpokal: function() {
     // Reiter wie beim DFB-Pokal (App._cupReiter): oben Saison | Ewige Tabelle | Sieger | Rekorde | Aufsteiger, darunter die Runden
     // Sonder-Relegation (-8) nach dem Finale – sie findet auch zeitlich danach statt (Saisonwechsel)
     const runden = A ? [[-1, 'Teilnehmerfeld'], [-7, 'Stand']].concat(A.rounds.map((r, i) => [i, r.name, !r.played && !r.matches.length]), [[-8, 'Sonder-Relegation']]) : [];
-    const tabsHtml = this._cupReiter('App.switchAmateurTab', this.amateurTab, [[-2, 'Ewige Tabelle'], [-3, '🏆 Sieger'], [-6, 'Rekorde'], [-5, 'Aufsteiger']], runden);
+    const tabsHtml = this._cupReiter('App.switchAmateurTab', this.amateurTab, [[-2, 'Ewige Tabelle'], [-3, '🏆 Sieger'], [-6, 'Rekorde'], [-5, 'Aufsteiger']], runden, this._swNavBtn(this._viewedSeason()));
 
     if (this.amateurTab === -2) {
         document.getElementById('content').innerHTML = tabsHtml + this._renderEwigeAmateurTabelle();
@@ -113,7 +114,7 @@ showAmateurpokal: function() {
     const bracketHtml = bracketReady
         ? `<div style="border-top:1px solid var(--border);padding:16px;">
              <div style="font-size:12px;opacity:0.5;margin-bottom:10px;letter-spacing:1px;">BRACKET AB DER 3. RUNDE (64 VEREINE)</div>
-             ${this.renderPokalBracket({ rounds: bracketRounds })}
+             ${this.renderPokalBracket({ rounds: bracketRounds, st: this._amaStaerke })}
            </div>` : '';
 
     document.getElementById('content').innerHTML = `
@@ -135,7 +136,7 @@ toggleAmateurMatches: function() { this.amateurMatchesOpen = !this.amateurMatche
 
 // Eine Partie-Zeile. Alle Teilnehmer sind ligalos → statt der Liga steht die Heimatregion an der Zeile.
 _amateurMatchRow: function(m, mi, pFeat) {
-    const tm = id => Engine.teams[id] || GAME_DATA.teams[id];
+    const tm = id => this._amaVerein(id);
     const h = tm(m.hId), a = tm(m.aId);
     const img = t => { const s = t?.thumb || GAME_DATA.teams[t?.id]?.thumb || ''; return s ? `<img src="${s}" width="18" height="18" loading="lazy" style="object-fit:contain;vertical-align:middle;margin-right:4px;flex-shrink:0;">` : ''; };
     const reg = t => (t?.regions && t.regions[t.regions.length - 1]) || '';
@@ -162,12 +163,16 @@ _amateurMatchRow: function(m, mi, pFeat) {
 // Rundenmarke) nur mit dem Häkchen „Stand zeigen“ – kein Spoiler beim Öffnen.
 // Teilnehmer: laufende Saison = die heute ligalosen Vereine; vergangene Saison = wer damals in den Runden stand (auch
 // Freilose stehen in der 1. Runde). Vorher lief auch das Archiv über ligalosTeams() – wer seitdem aufstieg, fehlte (Nutzer
-// 13.11.2026: Neustadt/Orla im Feld 2100/01). Stärke bleibt die heutige.
+// 13.11.2026: Neustadt/Orla im Feld 2100/01). Stärke = die von damals (A.st, ab v0.8.262.1), sonst keine statt der heutigen.
+_amaVerein: function(id) {
+    const t = Engine.teams[id] || GAME_DATA.teams[id];
+    return t && this._amaStaerke ? Object.assign({}, t, { strength: this._amaStaerke[id] || null }) : t;
+},
 _amaTeilnehmer: function(A) {
     if (this.viewHistoryOffset === null || !A) return Engine.ligalosTeams ? Engine.ligalosTeams() : [];
     const ids = new Set();
     (A.rounds || []).forEach(rd => (rd.matches || []).forEach(m => { if (m.hId) ids.add(m.hId); if (m.aId) ids.add(m.aId); }));
-    return [...ids].map(id => Engine.teams[id] || GAME_DATA.teams[id]).filter(Boolean);
+    return [...ids].map(id => this._amaVerein(id)).filter(Boolean);
 },
 _renderAmateurFeld: function(A) {
     const teams = this._amaTeilnehmer(A);
@@ -189,7 +194,7 @@ _renderAmateurFeld: function(A) {
     const q = A && A.rounds && A.rounds[0] && A.rounds[0].name === 'Qualifikation' ? (A.rounds[0].matches || []).length : 0;
     let out = `<div style="padding:8px 16px 0;font-size:12px;color:var(--muted);line-height:1.5;">
         ${teams.length} ligalose Vereine, davon <b style="color:var(--text)">${nAb} Absteiger</b> der Vorsaison (▼). Sie spielen keinen Ligabetrieb – der Amateurpokal ist ihr Wettbewerb.
-        Die 16 Sieger des Sechzehntelfinals steigen in die genannte Bodenliga auf.
+        Die 16 Sieger des Sechzehntelfinals steigen in die genannte Bodenliga auf.${this._amaStaerke && !Object.keys(this._amaStaerke).length ? ' Die Stärken dieser Saison wurden noch nicht gespeichert.' : ''}
         <details style="margin-top:4px"><summary style="cursor:pointer;color:var(--c-link)">Wer muss in die Qualifikation?</summary>
         <div style="padding:4px 0 2px">Setzliste nach Stärke: Die 1. Runde braucht eine Zweierpotenz an Vereinen (${1 << Math.floor(Math.log2((A && A.field) || teams.length))}). Bei ${(A && A.field) || teams.length} Vereinen
         spielen die schwächsten ${q ? q * 2 : 'überzähligen'} in der Qualifikation${q ? ` (${q} Spiele)` : ''} um die letzten Plätze, alle anderen haben ein Freilos.
