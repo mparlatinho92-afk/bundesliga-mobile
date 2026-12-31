@@ -963,9 +963,10 @@ const Engine = {
     // +16 → 83 % → +12; zl +5 → 43 %, +6 → 34 % → +6. Die Wiederholung am Saisonende (tools/relegation_eichung.cjs) unterschätzt die Wirkung (+16 nötig).
     // Dass bl einen Zuschlag braucht, zeigt: der BL-16. ist im Spiel schwächer als der 2.-Liga-Dritte (Ø −2,2) – eine Frage der
     // Stärke-Abstände zwischen den Ligen, hier bewusst nur in der Relegation ausgeglichen.
+    // zl nachgeeicht 31.12.2026 (tools/krise_eichung.cjs, jedes Duell am Spieltag 20-mal, 6240 je Wert): +6 → 43 %, +8 → 40, +9 → 38, +10 → 35 → +9
     // byn/bys: Regionalligist bleibt echt 17/22 = 77 % (2012/13–2025/26, de.wikipedia „Fußball-Oberliga“ je Saison), ohne Zuschlag 56 % → Ziel
     // 70 %: +7 → 77 %, +5 gewählt (tools/regionalliga_runden_check.cjs 50 --quote --plus=…, 28.12.2026)
-    RELE_KLASSE: { bl: { seite: 'hoch', plus: 12 }, zl: { seite: 'tief', plus: 6 }, byn: { seite: 'hoch', plus: 5 }, bys: { seite: 'hoch', plus: 5 } },
+    RELE_KLASSE: { bl: { seite: 'hoch', plus: 12 }, zl: { seite: 'tief', plus: 9 }, byn: { seite: 'hoch', plus: 5 }, bys: { seite: 'hoch', plus: 5 } },
     // Ein Spiel des Duells d (leg 'hin' | 'rueck'). Ergebnisse in hoch:tief-Orientierung.
     _releSpiel: function(d, leg) {
         const x = this._releRechnen(d, leg);
@@ -1184,6 +1185,7 @@ const Engine = {
     KRISE_TIEFE: 10,       // Staerkepunkte, die jedes Krisenjahr kostet (0 = aus)
     KRISE_P: { ab: 0.3, unten: 0.08, mitte: 0.03, oben: 0.01 },   // gerade abgestiegen / zwei Jahre untere Haelfte / dazwischen / zwei Jahre oberes Drittel
     KRISE_EBENE: { 1: 0.3, 2: 0.03, 3: 0.05, 4: 0.08, 5: 0.13, 6: 0.45, 7: 0.9, 8: 1 },   // Faktor je Ebene, geeicht am Anteil der Absteiger, die gleich weiter fallen. 2. Liga fast null: mit 0,4 kamen 17-31 statt 0-3 Vereine von Ebene 4-6 in die Bundesliga
+    KRISE_AB: { 2: [0.8, 1], 6: [0.85, 1] },   // frische Absteiger IN Ebene L: [Faktor statt KRISE_EBENE, hoechstens so viele Saisons] (31.12.2026). Nur ein Jahr: laenger wandert die Krise mit, dann gibt die 3. Liga zu viele weiter (16-22 statt 11 %) und Ebene 7 hat zu viele Kantersiege (tor_pruefung)
     KRISE_KOMET: 2,        // Faktor, wenn der Verein in den letzten fuenf Saisons mindestens zwei Ebenen geklettert ist
     KRISE_DAUER: [2, 4],   // Saisons
     KRISE_BODEN: 14,       // tiefer als so viele Punkte unter das Niveau der eigenen Ebene drueckt keine Krise (sonst zu viele Kantersiege)
@@ -2484,19 +2486,21 @@ const Engine = {
     // Vorher kam jeder Absteiger als Favorit in die Liga darunter (10 Punkte je Ebene) und fiel fast nie weiter. Wen es trifft, haengt an der
     // eigenen Tabellenlage; ob er absteigt, entscheiden die Spiele. ZUSTANDSLOS aus Engine.history und _aeraHash wie _aera. Reserven haben ihren
     // eigenen Rueckhalt. -> {id: Punkte}, die calculateStrengths fuer die neue Saison abzieht, je Ebene auf Summe 0 (Ligniveau bleibt).
-    _krisen: function() {
+    // dran (Set, freiwillig): bekommt jeden Verein, der gerade in einer Krise steckt - auch wenn KRISE_BODEN dieses Jahr keinen Abzug mehr zulaesst.
+    _krisen: function(dran) {
         const out = {};
         if (!this.KRISE_TIEFE) return out;
         const jetzt = this.startYear + (this.currentSeasonOffset || 0), [d0, d1] = this.KRISE_DAUER, H = {}, n = {};
         (this.history || []).forEach(e => { const y = parseInt(e.year, 10); if (e.teams && y < jetzt && y >= jetzt - d1 - 6) { H[y] = e.teams; n[y] = {}; Object.values(e.teams).forEach(r => { n[y][r.leagueId] = (n[y][r.leagueId] || 0) + 1; }); } });
         const ebene = (id, y) => { const r = y === jetzt ? this.teams[id] : H[y] && H[y][id], L = r && this.leagues[r.leagueId]; return L ? L.level : y === jetzt || H[y] ? 9 : null; };
         const platz = (id, y) => { const r = H[y] && H[y][id]; return r && r.rank ? r.rank / n[y][r.leagueId] : null; };
-        const beginn = (id, y) => {   // Krise ab Saison y? Lage aus den Saisons davor
+        const beginn = (id, y) => {   // Krise ab Saison y? -> hoechste Dauer, 0 = keine. Lage aus den Saisons davor
             const L = ebene(id, y), v = ebene(id, y - 1), a = platz(id, y - 1), b = platz(id, y - 2), P = this.KRISE_P;
-            if (a == null || L > 8) return false;
+            if (a == null || L > 8) return 0;
             let p = L > v ? P.ab : b == null ? P.mitte : a > 0.5 && b > 0.5 ? P.unten : a <= 0.34 && b <= 0.34 ? P.oben : P.mitte;
             for (let k = 2; k <= 5; k++) if ((ebene(id, y - k) || 0) >= Math.min(L, v) + 2) { p *= this.KRISE_KOMET; break; }
-            return this._aeraHash(id, 5000 + y) < p * (this.KRISE_EBENE[L] || 0);
+            const [fk, dm] = (L > v && this.KRISE_AB[L]) || [this.KRISE_EBENE[L] || 0, d1];
+            return this._aeraHash(id, 5000 + y) < p * fk ? dm : 0;
         };
         const je = {};
         for (const id in this.teams) {
@@ -2504,8 +2508,9 @@ const Engine = {
             if (!lg) continue;
             (je[lg.level] = je[lg.level] || []).push(id);
             if (t.isReserve) continue;
-            for (let k = 0; k < d1; k++) if (k < d0 + Math.floor(this._aeraHash(id, 9000 + jetzt - k) * (d1 - d0 + 1)) && beginn(id, jetzt - k)) {
+            for (let k = 0; k < d1; k++) if (k < d0 + Math.floor(this._aeraHash(id, 9000 + jetzt - k) * (d1 - d0 + 1)) && k < beginn(id, jetzt - k)) {
                 const niv = 109 - lg.level * 10;
+                if (dran) dran.add(id);
                 out[id] = Math.min(this.KRISE_TIEFE, Math.max(0, (t.strength || niv) * 0.7 + niv * 0.3 - niv + this.KRISE_BODEN)); break; }
         }
         for (const lv in je) { const m = je[lv].reduce((s, id) => s + (out[id] || 0), 0) / je[lv].length; je[lv].forEach(id => { out[id] = (out[id] || 0) - m; }); }
@@ -2699,8 +2704,9 @@ const Engine = {
             }
         }
         const resOf = this._reserveRueckhalt(jeEbene);
-        const kad = this._kader(), krise = this._krisen();
+        const kad = this._kader(), kriseVon = new Set(), krise = this._krisen(kriseVon);
         Object.values(this.teams).forEach(t => {
+            if (kriseVon.has(t.id)) t.krise = 1; else delete t.krise;   // fuer den Steckbrief gemerkt, nicht nachgerechnet: spaetere Aenderungen an KRISE_* schreiben die Vergangenheit nicht um
             if (!t.leagueId || !this.leagues[t.leagueId]) {
                 // Erstvergabe streut um die Basis; danach normale Drift dorthin. Ein frisch abgestiegener
                 // Verein bringt seine Bodenliga-Stärke mit und bleibt so 2–4 Saisons Amateurpokal-Favorit.
@@ -4617,7 +4623,7 @@ const Engine = {
         const leanTeams = {}, saisonSt = this._saisonStaerke();
         // Ligalose bleiben aus dem Saison-Snapshot heraus (kein Ligabetrieb → keine Tabellenzeile); ihre
         // Saison steckt komplett im amateurpokal-Baum.
-        Object.entries(this.teams).forEach(([id, t]) => { if (t.leagueId) leanTeams[id] = { id, leagueId: t.leagueId, rank: t.rank, stats: { ...t.stats }, strength: saisonSt[id] ?? t.strength, name: t.name, thumb: t.thumb || null }; });
+        Object.entries(this.teams).forEach(([id, t]) => { if (t.leagueId) leanTeams[id] = { id, leagueId: t.leagueId, rank: t.rank, stats: { ...t.stats }, strength: saisonSt[id] ?? t.strength, ...(t.krise ? { krise: 1 } : {}), name: t.name, thumb: t.thumb || null }; });
         this.history.push({ year: this.getFormattedSeason(), teams: leanTeams, pokal: this.pokal ? JSON.parse(JSON.stringify(this.pokal)) : null, amateurpokal: this.amateurpokal ? JSON.parse(JSON.stringify(this.amateurpokal)) : null, matchdayHistory: this.matchdayHistory.slice() });
         // In-Memory-Cap: nur letzte 50 Saisons behalten (= was saveGame persistiert) → kein unbegrenztes
         // Wachstum/GC-Druck bei Langzeit-MegaSim (Ursache für zunehmende ms/Saison).
@@ -5207,6 +5213,7 @@ const Engine = {
                 if (!t.leagueId || !t.stats) return;
                 const row = { id, rank: t.rank || 0, s: t.stats.w||0, u: t.stats.d||0, n: t.stats.l||0, gf: t.stats.gf||0, ga: t.stats.ga||0 };
                 if (t.strength) row.st = t.strength;   // Stärke in dieser Saison (Stärkeverlauf im Steckbrief)
+                if (t.krise) row.kr = 1;               // steckte in dieser Saison in einer Krise
                 if (t.stats.abzug) row.ab = t.stats.abzug;   // Punktabzug – das Archiv rechnet Punkte aus S/U, ohne ab fehlte er
                 (byLeague[t.leagueId] = byLeague[t.leagueId] || []).push(row);
             });
@@ -6881,6 +6888,7 @@ const Engine = {
             // Verein bei jedem Neuladen, wo er hingehört, und findTarget vergibt sie beim nächsten
             // Auf-/Abstieg neu an die dünnere Staffel. Genau das, was sie verhindern soll.
             // sanitizeTeam überschreibt sie nicht: es kopiert nur Felder, die es in GAME_DATA gibt.
+            if (t.krise) leanTeams[t.id].krise = 1;
             if (t.berlinHome) leanTeams[t.id].berlinHome = t.berlinHome;
             // Heimatstaffel + Zähler entstehen ebenfalls erst im Spiel (_heimatBalance) und stehen
             // nicht in GAME_DATA – ohne sie hier verlöre jeder Verein beim Neuladen seine Heimat.
@@ -7007,7 +7015,7 @@ const Engine = {
             const e = {
                 year: h.year,
                 teams: Object.fromEntries(Object.entries(h.teams).map(([id, t]) => [id, [
-                    t.leagueId, t.rank||1, t.stats.w||0, t.stats.d||0, t.stats.l||0, t.stats.gf||0, t.stats.ga||0, ...(t.strength && !t.strSch ? [t.strength] : [])
+                    t.leagueId, t.rank||1, t.stats.w||0, t.stats.d||0, t.stats.l||0, t.stats.gf||0, t.stats.ga||0, ...(t.strength && !t.strSch ? [t.strength, ...(t.krise ? [1] : [])] : [])
                 ]])),
                 pokal: h.pokal || null,
                 amateurpokal: h.amateurpokal ? this._leanAmateur(h.amateurpokal) : null
@@ -7106,7 +7114,7 @@ const Engine = {
         const teams = {}, off = parseInt(y) - this.startYear;
         for (const lid in tab) if (this.leagues[lid]) tab[lid].rows.forEach(r => {
             const t = this.teams[r.id] || GAME_DATA.teams[r.id] || {};
-            teams[r.id] = { id: r.id, leagueId: lid, rank: r.rank, ...(r.st ? { strength: r.st } : {}), name: t.name || r.id, thumb: t.thumb || null,
+            teams[r.id] = { id: r.id, leagueId: lid, rank: r.rank, ...(r.st ? { strength: r.st } : {}), ...(r.kr ? { krise: 1 } : {}), name: t.name || r.id, thumb: t.thumb || null,
                 stats: { p: r.s + r.u + r.n, w: r.s, d: r.u, l: r.n, gf: r.gf, ga: r.ga, pts: 3 * r.s + r.u - (r.ab || 0), ...(r.ab ? { abzug: r.ab } : {}) } };
         });
         if (Object.keys(teams).length < 100) return false;
@@ -7147,7 +7155,7 @@ const Engine = {
                 const r = !D.rel[y] && (A.relegation || []).find(x => x.y === y); if (r) { rels.push({ y, results: r.results }); jahrNeu.add(y); }
                 const h = !D.tab[y] && this.history.find(x => x.year === y);
                 if (h) { const je = {}; Object.entries(h.teams).forEach(([id, t]) => { const s = t.stats, z = { id, rank: t.rank || 0, s: s.w || 0, u: s.d || 0, n: s.l || 0, gf: s.gf || 0, ga: s.ga || 0 };
-                    if (s.abzug) z.ab = s.abzug; if (t.strength && !t.strSch) z.st = t.strength; (je[t.leagueId] = je[t.leagueId] || []).push(z); });
+                    if (s.abzug) z.ab = s.abzug; if (t.strength && !t.strSch) z.st = t.strength; if (t.krise) z.kr = 1; (je[t.leagueId] = je[t.leagueId] || []).push(z); });
                     for (const lid in je) tables.push({ key: y + '|' + lid, y, lid, rows: je[lid].sort((a, b) => a.rank - b.rank) }); jahrNeu.add(y); }
             });
             B.ergaenzt = [...jahrNeu].sort();
@@ -7298,9 +7306,10 @@ const Engine = {
                 Object.entries(h.teams).forEach(([id, tv]) => {
                     let t;
                     if (Array.isArray(tv)) {
-                        // Kompaktformat: [leagueId, rank, w, d, l, gf, ga, Stärke (ab v0.8.251)]
+                        // Kompaktformat: [leagueId, rank, w, d, l, gf, ga, Stärke (ab v0.8.251), 1 = Krise (ab v0.8.262)]
                         t = { leagueId: tv[0], rank: tv[1], stats: { p: tv[2]+tv[3]+tv[4], w: tv[2], d: tv[3], l: tv[4], gf: tv[5], ga: tv[6], pts: tv[2]*3+tv[3], awayGf: 0 } };
                         if (tv[7]) t.strength = tv[7];
+                        if (tv[8]) t.krise = 1;
                         h.teams[id] = t;
                     } else { t = tv; }
                     t.id = id;

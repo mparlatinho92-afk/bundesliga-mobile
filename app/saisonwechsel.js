@@ -7,7 +7,7 @@
 Object.assign(App, {
 
 // zu: eingeklappte Gruppen je Sortierung (Schlüssel = Liga-ID bzw. Art) – bleibt beim Blättern durch die Saisons
-_swOpt: { sort: 'liga', zu: { liga: {}, art: {}, meister: {}, vp: {}, gr: {}, rel: {} } },
+_swOpt: { sort: 'liga', zu: { liga: {}, art: {}, meister: {}, vp: {}, gr: {}, rel: {}, krise: {} } },
 
 // Bewegungen nach Saison y (Format „2025/26“) → { y, next, moves[] } oder null, wenn y nicht im Fenster liegt
 _swBewegungen: function(y) {
@@ -70,7 +70,17 @@ _swBewegungen: function(y) {
     const vorN = {}, nachN = {};
     for (const id in vor) if (vor[id].leagueId) vorN[vor[id].leagueId] = (vorN[vor[id].leagueId] || 0) + 1;
     for (const id of nachIds) { const l = ligaNach(id); if (l) nachN[l] = (nachN[l] || 0) + 1; }
-    return { y, next, moves, meister, vp, vorN, nachN, pokalDa: !!(pk && pk.entrants && (!pk.y || pk.y === next)) };
+    // Krisen (Engine._krisen): wer in der Folgesaison drinsteckt – mit Dauer aus den Schnappschüssen in Folge – und wer sie gerade überstanden hat.
+    // Eine Krise wechselt nur zum Saisonwechsel, hier steht also immer der volle Stand (Nutzer 31.12.2026)
+    const krise = [], nachT = nachH ? nachH.teams || {} : Engine.teams;
+    const dauer = (id, j) => { let n = 0; while (j >= 0 && H[j].teams && H[j].teams[id] && H[j].teams[id].krise) { n++; j--; } return n; };
+    for (const id of new Set([...Object.keys(vor), ...nachIds])) {
+        const t = nachT[id], jetzt = !!(t && t.leagueId && t.krise), vorher = dauer(id, i);
+        if (!jetzt && !vorher) continue;
+        const e = Engine.teams[id] || {}, q = t || vor[id];
+        krise.push({ id, name: q.name || e.name || id, thumb: q.thumb || e.thumb || null, lid: ligaNach(id), von: vor[id] ? vor[id].leagueId : null, n: jetzt ? vorher + 1 : vorher, vorbei: !jetzt });
+    }
+    return { y, next, moves, meister, vp, krise, vorN, nachN, pokalDa: !!(pk && pk.entrants && (!pk.y || pk.y === next)) };
 },
 
 // JSON-Export einer gespielten Saison (Abschluss- und Wechsel-Bericht). Je Verein der Nettowechsel, „zusätzlicher Absteiger“ = down
@@ -185,6 +195,18 @@ _swHtml: function(y, sortFest, fest) {
             }).join('');
             body += gruppe('e' + e, e == 1 ? 'Ebene 1 – Deutscher Meister' : 'Ebene ' + e, g[e].length, rows);
         });
+    } else if (sort === 'krise') {
+        const g = {};
+        d.krise.forEach(m => { const k = m.vorbei ? 'v' : lvl(m.lid); (g[k] = g[k] || []).push(m); });
+        Object.keys(g).sort((a, b) => (a === 'v') - (b === 'v') || a - b).forEach(k => {
+            const rows = g[k].sort((a, b) => lvl(a.lid) - lvl(b.lid) || lname(a.lid).localeCompare(lname(b.lid)) || b.n - a.n || a.name.localeCompare(b.name)).map(m => {
+                const img = m.thumb ? `<img src="${m.thumb}" width="18" height="18" style="object-fit:contain;flex-shrink:0">` : '<span style="width:18px;flex-shrink:0"></span>';
+                const ab = m.von && lvl(m.lid) > lvl(m.von) ? ' · <span style="color:var(--c-fix-down)">▼</span> Absteiger' : '';
+                const txt = m.vorbei ? `nach ${m.n} Saison${m.n > 1 ? 's' : ''}` : m.n > 1 ? `${m.n}. Saison` : '<span style="color:var(--c-var-down,#ff9800)">neu</span>';
+                return `<div class="sw-zeile" onclick="App.showSteckbrief('${m.id}')"><span class="sw-liga" title="${this._attr(lname(m.lid))}">${esc(lname(m.lid))}</span>${img}<span class="sw-name" title="${this._attr(m.name)}">${esc(m.name)}</span><span class="sw-ziel">${txt}${ab}</span></div>`;
+            }).join('');
+            body += gruppe('k' + k, k === 'v' ? 'Überstanden' : 'Ebene ' + k, g[k].length, rows);
+        });
     } else if (sort === 'vp') {
         const RV = this._REGIONALVERBAND || {}, RVO = ['Norddeutscher Fußball-Verband', 'Nordostdeutscher Fußballverband', 'Westdeutscher Fußballverband', 'Fußball-Regional-Verband Südwest', 'Süddeutscher Fußball-Verband'];
         const g = {};
@@ -220,12 +242,13 @@ _swHtml: function(y, sortFest, fest) {
     if (fest) return `<div class="sw-reiter">${alleBtn}</div>` + (sort === 'gr' ? grInfo() : '') + body;
     return `<div class="sw-leiste">${pfeil(i - 1, '◀')}<b class="sw-titel">${y} → ${d.next}</b>${pfeil(i + 1, '▶')}<button class="btn sw-pfeil sw-json" style="white-space:nowrap" title="Saison ${y} als JSON-Datei herunterladen" onclick="App.exportSeasonReport('${y}')">JSON</button></div>`
         + `<div class="sw-summe">${summe}</div>`
-        + `<div class="sw-reiter">${sBtn('rel', 'Relegation')}${sBtn('liga', 'Nach Liga')}${sBtn('art', 'Nach Art')}${sBtn('gr', 'Ligagrößen')}${sBtn('meister', 'Meister')}${sBtn('vp', 'Verbandspokal')}`
+        + `<div class="sw-reiter">${sBtn('rel', 'Relegation')}${sBtn('liga', 'Nach Liga')}${sBtn('art', 'Nach Art')}${sBtn('gr', 'Ligagrößen')}${sBtn('meister', 'Meister')}${sBtn('vp', 'Verbandspokal')}${sBtn('krise', 'Krisen')}`
         + (sort === 'rel' ? '' : alleBtn) + '</div>'
         + (sort === 'vp' ? `<div class="sw-summe" style="text-align:left;margin:4px 0">Qualifiziert für den DFB-Pokal ${d.next}: ${d.vp.length} Verbandspokal-Startplätze (Bayern, Niedersachsen und Westfalen je zwei). Der Verbandspokal selbst wird nicht ausgespielt, nur seine Sieger.</div>` : '')
         + (sort === 'gr' ? grInfo() : '')
+        + (sort === 'krise' && d.krise.length ? `<div class="sw-summe" style="text-align:left;margin:4px 0">${d.krise.filter(m => !m.vorbei).length} Vereine gehen in der Krise in die Saison ${d.next}, davon ${d.krise.filter(m => !m.vorbei && m.n === 1).length} neu. ${d.krise.filter(m => m.vorbei).length} haben sie überstanden.</div>` : '')
         + (sort === 'meister' ? `<div class="sw-summe" style="text-align:left;margin:4px 0">${d.meister.length} Meister der Saison ${y}, daneben ihr Weg in die Saison ${d.next}.</div>` : '')
-        + (body || `<div style="padding:12px 4px;color:var(--muted);font-size:12px">${sort === 'vp' ? (d.pokalDa ? 'Keine Verbandspokal-Qualifikanten.' : 'Für diese Saison ist keine Pokal-Auslosung gespeichert.') : sort === 'rel' ? 'Für diese Saison ist keine Relegation gespeichert.' : sort === 'meister' ? 'Keine Meister im Schnappschuss.' : 'Keine Ligabewegungen.'}</div>`);
+        + (body || `<div style="padding:12px 4px;color:var(--muted);font-size:12px">${sort === 'vp' ? (d.pokalDa ? 'Keine Verbandspokal-Qualifikanten.' : 'Für diese Saison ist keine Pokal-Auslosung gespeichert.') : sort === 'rel' ? 'Für diese Saison ist keine Relegation gespeichert.' : sort === 'krise' ? 'Keine Krise bekannt. In den ersten Saisons eines Spielstands gibt es noch keine, und ältere Saisons merken sie sich nicht.' : sort === 'meister' ? 'Keine Meister im Schnappschuss.' : 'Keine Ligabewegungen.'}</div>`);
 },
 
 // Eine Gruppe auf-/zuklappen (Kopf angetippt) – ohne Neuzeichnen, Zustand in _swOpt.zu

@@ -1,4 +1,10 @@
-﻿## v0.8.261 (31.12.2026)
+﻿## v0.8.262 (31.12.2026)
+- NEU: Saisonwechsel-Bericht hat einen Reiter Krisen - wer drinsteckt, seit wann und wer sie überstanden hat
+- NEU: Steckbrief zeigt bei der Liga, wenn ein Verein in der Krise steckt und seit wann
+- FIX: Absteiger aus der Bundesliga und in Ebene 6 fallen öfter gleich weiter, wie in echt
+- FIX: Relegation 2./3. Liga - der Drittligist setzt sich etwas öfter durch
+
+## v0.8.261 (31.12.2026)
 - NEU: Vereine können in mehrjährige Krisen geraten, Doppelabstiege kommen häufiger vor
 - FIX: Aufsteiger in Ebene 6 und 7 steigen seltener sofort wieder ab
 
@@ -2419,6 +2425,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

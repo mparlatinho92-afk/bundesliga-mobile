@@ -49,6 +49,8 @@ Unter 3 Fällen ist eine Zahl keine Aussage – dort Nachbarwert bzw. kleiner Re
   Tabellenplatz, bei der Regionalliga Punkte je Spiel). Vorher spielte die 2. Bundesliga etwa 1 × in 2.000 Saisons mit 17 und wuchs nicht sicher nach.
   Vermerk `nachrueck` in `archive.strafen` (`nach` bzw. `bleibt`), Anzeige ⤴ in Tabelle und Saisonhistorie. Prüfung `tools/absteiger_check.cjs 60 --lizenz`
   (alter Stand: 111 Befunde), `.claude/skills/run/nachruecker_ui_check.mjs`.
+  Nach einer Relegation können so BEIDE in derselben Liga spielen (gewollt). `relegation_saison_check.cjs 10 --lizenz` rechnet jeden Fall nach: 142 von 142
+  mit Lizenzentzug in derselben Liga oder in der darüber (31.12.2026).
 - **Zweite weicht der Ersten** (Nutzer 26.12.2026): steigt eine Erste in eine Liga fester Größe ab (min = max: 3. Liga, NOFV-Oberligen), in der ihre
   Zweite spielt, plant Phase 2 die Zweite als `down_reserve` ein (Strafe `weicht`, `fuer`). Der Schrumpf-Schutz lässt dafür den bestplatzierten
   sportlichen Absteiger drin. Sonst bleibt es bei 5b (Reserve-Cascade), das Band gleicht aus. Prüfung: `tools/reserve_weicht_check.cjs`.

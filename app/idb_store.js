@@ -268,7 +268,7 @@ var IDBStore = (function () {
                                 if (me) {
                                     mine[v.y] = { lid: lid, rank: me.rank, n: grp[me.g || ''] };
                                     // Stärke der Saison und Schnitt der Staffel (ab v0.8.251 gespeichert)
-                                    if (me.st) { var ms = v.rows.filter(function (r) { return r.st; }); mine[v.y].st = me.st; mine[v.y].sl = ms.reduce(function (a, r) { return a + r.st; }, 0) / ms.length; }
+                                    if (me.st) { var ms = v.rows.filter(function (r) { return r.st; }); mine[v.y].st = me.st; if (me.kr) mine[v.y].kr = 1; mine[v.y].sl = ms.reduce(function (a, r) { return a + r.st; }, 0) / ms.length; }
                                 }
                             }
                             c.continue();

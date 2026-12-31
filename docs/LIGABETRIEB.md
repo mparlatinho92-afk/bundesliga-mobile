@@ -153,6 +153,15 @@ Tabellen 1981–2024, ab Ebene 5 fussball.de 2012–2025, ohne Reserven, Corona-
 - **Verworfen:** ohne `KRISE_BODEN` oder mit 19 fällt `tor_pruefung` durch (Ebene 7, Spiele mit 10+ Toren 0,59 % statt 0,37). `KRISE_EBENE[2]` 0,4:
   17–31 Vereine von Ebene 4–6 erreichen in 214 Saisons die Bundesliga (ohne Krise 0–3, jetzt 4 und 7) – **2. Liga nie hochdrehen**. Ein Faktor für
   alle Ebenen: 28–49 % der Absteiger in E5 fielen weiter.
+- **Nachgeeicht (31.12.2026, `KRISE_AB`):** eigener Faktor nur für frische Absteiger in Ebene 2 (0,8) und 6 (0,85), höchstens **ein** Jahr. Trifft in der
+  2. Liga 2–3 Vereine statt der ganzen Liga, der Weg nach oben bleibt zu (Messung unten). Verworfen: volle Dauer – in Ebene 2 wandert die Krise mit, 3. Liga gibt 16–22 %
+  weiter (echt 11); in Ebene 6 fiel `tor_pruefung` 2 von 3 mal durch (Ebene 7, 10+ Tore).
+- **Messen mit `node tools/krise_eichung.cjs <Saisons> <Läufe> <parallel> '{"name":{…}}'`** (alles aus denselben Saisons, `ENGINE=` für einen anderen Stand).
+  Unter 4 × 214 Saisons streut Ebene 2 um ±2 Punkte.
+- **Saisonwechsel-Bericht, Reiter „Krisen“** (31.12.2026): je Ebene wer in der Krise in die neue Saison geht (neu / n. Saison), darunter „Überstanden“. Jährlich reicht, weil sich
+  Krisen nur beim Saisonwechsel ändern. Erste Saison eines Spielstands immer 0 (Vorjahre fehlen), danach 27–80 Vereine, fast alle Ebene 6–8. Prüfung `saisonwechsel_krise_check.mjs`.
+- **Steckbrief:** Merker `t.krise` (nur eine Zeile bei der Liga, nichts im Stärkeverlauf: „das Diagramm sagt es schon selbst“), je Saison gespeichert (Spielstand Feld 8, Datenbank `kr`), nicht nachgerechnet –
+  sonst schriebe jede Änderung an `KRISE_*` die Vergangenheit um. Prüfung `.claude/skills/run/krise_ui_check.mjs` (`--selbsttest`).
 - **Grenze:** In den untersten Ligen fehlen die Abstiegsplätze (0,2–0,4 je Saison), dort fällt weiter kaum jemand durch.
 - Meister je 62 Saisons: Rekordmeister 33 Titel, 10,9 verschiedene (8 Läufe; ohne Krise 30–32 und 10–11 aus 26 Läufen, echt 33 und 13). Einzelne
   Läufe streuen von 17 bis 50 – unter 8 Läufen je Stand keine Aussage. Prüfung: `node tools/krise_check.cjs` (`--aus`, `--kaputt` fallen durch).

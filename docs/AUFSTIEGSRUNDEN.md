@@ -108,6 +108,10 @@ Stelle jetzt ueber `IDBStore.getRelegation()`, nicht ueber das Archiv.
   ohne Zuschlag 55 % / 45 % (der BL-16. ist im Spiel sogar schwächer als der 2.-Liga-Dritte, Ø −2,2). Ziel = echte Quote zur Teamstärke
   gezogen, Gewicht n/(n+10): **72 % / 37 %**, Aufstiegsspiel (gleichklassig, keine Daten) 50 %. Umsetzung `RELE_KLASSE`: Stärkezuschlag nur
   in Relegationsspielen (bl Erstligist, zl Drittligist), geeicht IN der Saison. Falle: Wiederholen am Saisonende unterschätzt die Wirkung.
+- **zl nachgeeicht (31.12.2026):** Zweitligist blieb zu 41 % statt 37 % → `plus` 6 → 9 (36 %, 856 gespielte Duelle). Je Duell am Spieltag 20-mal nachgespielt
+  (`krise_eichung.cjs`): dieselbe Form, viel kleinere Streuung. Einzelläufe mit 120 Duellen streuen von 29 bis 49 % und taugen nicht zum Eichen.
+- **Kein Fehler:** Nach „Rückgängig“ kann byn/bys eine andere Paarung haben, wenn das Aufstiegsspiel (rl) anders ausgeht – der Bayern-Meister steigt dann auf oder
+  nicht. Bei gleichem rl-Sieger 0 Abweichungen in 5040 Nachspielungen; `relegation_saison_check` meldete das bis 31.12.2026 fälschlich.
 Prüfung `node tools/relegation_saison_check.cjs 25` (`--kaputt`), Quoten `node tools/relegation_quote_check.cjs 150` (`--kaputt` ohne Zuschlag), Browser `.claude/skills/run/relegation_ui_check.mjs` (`--selbsttest`).
 
 **Bilanz der Relegations-Ansicht (24.12.2026):** aus derselben Chronik wie die Liste (`_relBilanzHtml`), ein Verein zählt nur für die Liga, in der er in der Saison spielte (`lH`/`lA`). `relStats` gilt ligaübergreifend und gehört nur in den Steckbrief – dort herausgelesen standen Gegner mit fremden Duellen in der Bilanz („Regionalliga Nord: 6× 1860 München“). Nach Vereins-Zusammenführungen alte IDs in `ERSATZ` (`tools/aufstieg_einbau.mjs`) nachtragen. Prüfung `relegation_bilanz_check.mjs` (`--selbsttest`).
