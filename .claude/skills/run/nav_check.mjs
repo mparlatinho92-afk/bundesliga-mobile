@@ -67,7 +67,7 @@ async function lauf(name, ctxOpt) {
     await page.goBack().catch(() => {}); await warte(900);
     await page.goBack().catch(() => {}); await warte(900);
     const b4 = await ist().catch(() => null);
-    pruef('Am Ausgangszustand bleibt die App stehen', b4 && b4.main === s0.main && b4.idx === 0 && page.url().includes('template.html'), { b4, url: page.url() });
+    pruef('Am Ausgangszustand bleibt die App stehen', b4 && b4.main === s0.main && b4.idx === 0 && /\/template(\.html)?$/.test(new globalThis.URL(page.url()).pathname), { b4, url: page.url() });
     const zurAus = await page.locator('header .nav-vz-back').isDisabled();
     pruef('‹ am Anfang ausgegraut', zurAus);
     await page.screenshot({ path: path.join(SHOT, `${name}-start.png`) });
