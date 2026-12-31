@@ -136,7 +136,7 @@ showPokal: function() {
             // Spoiler-Sperre: Partien, deren Endstand noch gestaffelt enthüllt wird, sind ausgenommen.
             const spoil = new Set();
             if (liveOf) Object.keys(liveOf).forEach(i => { if (liveStage < liveOf[i].parts.length) spoil.add(+i); });
-            const pFeat = this._pokalFeat(round, spoil);
+            const pFeat = this._cupFeat(round, spoil, 'p');
             matchHtml = '<div class="pokal-matches"><div class="pm-header"><span class="pm-home">Heim</span><span class="pm-score"></span><span class="pm-away">Auswärts</span></div>';
             reihe.forEach(e => {
                 const abs = e < 0, mi = abs ? -1 - e : e;   // negativ = abgesagte Partie an ihrem alten Termin
@@ -165,7 +165,7 @@ showPokal: function() {
                     const decid = played ? (m.nv ? 'n.V.' : m.penalties ? (m.pso ? `${m.pso} i.E.` : 'i.E.') : '') : '';
                     if (decid) noteHtml = `<div style="font-size:9px;font-weight:normal;color:var(--muted);">${decid}</div>`;
                 }
-                const hl = (pFeat && pFeat.i === mi) ? this._pokalHeadline(m, h, a, pFeat.k) : '';
+                const hl = this._cupFeatZeile(pFeat, mi, m, h, a, '🏆');
                 const row = `<div class="pokal-match${hl ? ' pm-nb' : ''}">
                     <div class="pm-team pm-home ${hCls}">${pImg(h,18)}<span onclick="App.showSteckbrief('${m.hId}')" style="cursor:pointer" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration=''">${h?.name || m.hId}</span><span style="font-size:11px;opacity:0.45;">${h?.strength != null ? ` (${h.strength})` : ''}</span><span class="pm-liga">${pLiga(h)}</span></div>
                     <div class="pm-score">${score}${noteHtml}</div>
@@ -173,7 +173,7 @@ showPokal: function() {
                 </div>`;
                 const zus = this._cupZusatz(m, this.viewHistoryOffset === null ? Engine.pokalOrt(this.pokalTab, m) : m.ort);
                 matchHtml += hl
-                    ? `<div class="pm-wrap">${row}${zus}<div class="pm-line">🏆 <b>${this._pokalFeatLabel(pFeat.k)}</b> · ${hl}</div></div>`
+                    ? `<div class="pm-wrap">${row}${zus}${hl}</div>`
                     : zus ? `<div class="pm-mit">${row}${zus}</div>` : row;
             });
             matchHtml += '</div>';

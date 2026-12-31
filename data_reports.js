@@ -2369,3 +2369,108 @@ window.REPORTS_HIST_PREVIEW = {
         "Nach dem {hinspiel} im Hinspiel: Gelingt {verein} die Revanche gegen {gegner}?"
     ]
 };
+
+// ============================================================================
+// Pokal-Anlässe, die die Liga nicht kennt oder anders formuliert (31.12.2026, Texte: Opus). Assembler: app/reports.js _cupText.
+// vor = Vorschau, win / win_v ({verein} gewinnt) / win_g ({gegner} gewinnt). Derby, Tradition, Spitzenspiel und Form kommen aus
+// REPORTS_PREVIEW / REPORTS_CONTEXT (Liga-Vokabular ausgefiltert). {seit} = letzte GEMEINSAME LIGASAISON – nie behaupten, es habe
+// seitdem kein Duell gegeben (Pokalspiele von früher sind nicht alle bekannt). klasse: {verein} = der Tiefere, {gegner} = der Höhere.
+// ============================================================================
+window.REPORTS_CUP = {
+    // ohne besonderen Anlass, nur Vorschau: endspiel = Finale, staerkste = die Paarung mit der höchsten Gesamtstärke der Runde
+    endspiel: { vor: [
+        "Ein Spiel noch, dann steht der Pokalsieger fest: {heim} gegen {gast}",
+        "Zwei sind übrig: {heim} und {gast} spielen um den Pokal",
+        "{heim} oder {gast} – einer nimmt den Pokal mit nach Hause",
+        "Alles auf ein Spiel: {heim} gegen {gast}"
+    ] },
+    staerkste: { vor: [
+        "Auf dem Papier das stärkste Duell der Runde: {heim} gegen {gast}",
+        "Mehr Qualität bietet diese Runde nirgends: {heim} gegen {gast}",
+        "Hier treffen zwei der Stärkeren im Feld aufeinander: {heim} und {gast}",
+        "Einer muss gehen, obwohl beide weit kommen könnten: {heim} oder {gast}"
+    ] },
+    wiedersehen: {
+        vor: [
+            "Zuletzt {seit} in einer Liga, jetzt im Pokal: {heim} gegen {gast}",
+            "Nachbarn mit Vergangenheit: {heim} und {gast} spielten zuletzt {seit} in derselben Liga",
+            "{jahre} Jahre nach der letzten gemeinsamen Ligasaison: {heim} empfängt {gast}",
+            "Der Pokal bringt sie zusammen: {heim} und {gast}, zuletzt {seit} Ligakonkurrenten"
+        ],
+        win: [
+            "Zuletzt {seit} in einer Liga, jetzt im Pokal: {sieger} schlägt {verlierer} {score}",
+            "{jahre} Jahre nach der letzten gemeinsamen Ligasaison jubelt {sieger}: {score}",
+            "Nachbarn mit Vergangenheit – das Pokalduell geht an {sieger}: {score}",
+            "Alte Ligakonkurrenten von {seit}, neuer Sieger im Pokal: {sieger} ({score})"
+        ]
+    },
+    klasse: {
+        vor: [
+            "{n} Klassen Unterschied: {verein} fordert {gegner}",
+            "David gegen Goliath: {verein} trifft auf {gegner}",
+            "{verein} träumt von der Sensation gegen {gegner}",
+            "Das Spiel des Jahres für {verein}: Es geht gegen {gegner}",
+            "Pflichtaufgabe für {gegner}? {verein} hat etwas dagegen",
+            "Genau dafür gibt es den Pokal: {verein} gegen {gegner}"
+        ],
+        win_v: [
+            "{n} Klassen tiefer und trotzdem Sieger: {verein} schlägt {gegner} {score}"
+        ],
+        win_g: [
+            "Keine Sensation: {gegner} gewinnt {score} gegen {verein}",
+            "{gegner} löst die Pflichtaufgabe bei {n} Klassen Unterschied: {score} gegen {verein}",
+            "Goliath behält die Oberhand: {gegner} schlägt {verein} {score}",
+            "Der Traum von {verein} endet: {score} für {gegner}"
+        ]
+    },
+    erstligaduell: {
+        vor: [
+            "Erstligafußball im Pokal: {heim} gegen {gast}",
+            "Das Los will es so: {heim} und {gast} treffen im Pokal aufeinander",
+            "Kein leichtes Los für beide: {heim} empfängt {gast}",
+            "Zwei Bundesligisten, ein Sieger gesucht: {heim} gegen {gast}"
+        ],
+        win: [
+            "Kein leichtes Los, aber gelöst: {sieger} bezwingt {verlierer} mit {score}",
+            "Zwei Bundesligisten, ein Sieger: {sieger} schlägt {verlierer} {score}",
+            "{sieger} gewinnt unter Erstligisten {score}, {verlierer} hat das Nachsehen",
+            "Duell auf Augenhöhe, Sieger {sieger}: {score} gegen {verlierer}"
+        ]
+    },
+    titelverteidiger: {
+        vor: [
+            "Der Titelverteidiger ist gefordert: {verein} gegen {gegner}",
+            "{gegner} will den Titelverteidiger stürzen: Es geht gegen {verein}",
+            "Pokalsieger {verein} trifft auf {gegner}",
+            "Der Gejagte heißt {verein}: Diesmal versucht es {gegner}"
+        ],
+        win_v: [
+            "Der Titelverteidiger gibt sich keine Blöße: {verein} schlägt {gegner} {score}",
+            "Auf den Pokalsieger ist Verlass: {verein} gewinnt {score} gegen {gegner}",
+            "Pokalsieger {verein} lässt sich nicht stürzen: {score} gegen {gegner}"
+        ],
+        win_g: [
+            "Der Titelverteidiger ist geschlagen: {gegner} schlägt {verein} {score}",
+            "{gegner} stürzt den Pokalsieger {verein}: {score}",
+            "Es wird einen neuen Pokalsieger geben: {verein} scheitert an {gegner} ({score})"
+        ]
+    },
+    exmeister: {
+        vor: [
+            "{verein}, {jahr} Meister der {liga}, trifft auf {gegner}",
+            "Einst Meister der {liga}: {verein} gegen {gegner}",
+            "{gegner} bekommt es mit dem Meister der {liga} von {jahr} zu tun: {verein}",
+            "Großer Name im Pokal: {verein}, Meister der {liga} {jahr}, gegen {gegner}"
+        ],
+        win_v: [
+            "Ex-Meister {verein} ({liga}, {jahr}) schlägt {gegner} {score}",
+            "Einst Meister der {liga}, heute Sieger im Pokal: {verein} schlägt {gegner} {score}",
+            "Der alte Name zieht noch: {verein} gewinnt {score} gegen {gegner}"
+        ],
+        win_g: [
+            "{gegner} bezwingt Ex-Meister {verein}: {score}",
+            "Der Titel von {jahr} hilft nicht: {verein} scheitert an {gegner} ({score})",
+            "Einst Meister der {liga}, jetzt geschlagen: {verein} unterliegt {gegner} {score}"
+        ]
+    }
+};

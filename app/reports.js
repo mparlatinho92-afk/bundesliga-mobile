@@ -90,7 +90,18 @@ Object.assign(App, {
         histRueck: 10, histRueckMax: 24,            // Rückkehrer: erste Saison nach >= 10 Jahren in dieser Liga (bis 30)
         histExM: 16, histExMBig: 20,                // Ex-Meister einer Liga >= 2 (>= 3) Ebenen höher
         histRekord: 10,                             // Rekordmeister dieser Liga (>= 3 Titel, allein vorn)
-        histRevanche: 9, histRevancheBig: 14        // Hinspiel mit >= 3 (>= 5) Toren Unterschied verloren
+        histRevanche: 9, histRevancheBig: 14,       // Hinspiel mit >= 3 (>= 5) Toren Unterschied verloren
+        cupKlasse: 12, cupKlasseMax: 24,            // nur Pokal: Klassenunterschied ab zwei Ebenen
+        cupTitel: 16, cupBl: 18                     // nur Pokal: Titelverteidiger, zwei Bundesligisten
+    },
+
+    // Derby = reine Luftlinie, Maßstab ist die eigene Liga (Nutzer 31.12.2026): höchstens ein Viertel des mittleren Abstands
+    // zweier Vereine der Liga (Bundesliga rund 75 km, Ebene 6 rund 11 km), in Stadtligen mindestens 3 km. → Nähe 0..1 oder null
+    _DERBY_ANTEIL: 0.25, _DERBY_MIN_KM: 3,
+    _derbyNaehe: function(h, a, geoMed) {
+        if (!(geoMed > 0)) return null;
+        const d = Engine._distKm(h, a), max = Math.max(geoMed * this._DERBY_ANTEIL, this._DERBY_MIN_KM);
+        return isFinite(d) && d <= max ? 1 - d / max : null;
     },
 
     // Median-Paarabstand aller Vereine der Liga (km) → Maßstab fürs liga-relative Derby.
@@ -145,14 +156,10 @@ Object.assign(App, {
         const rH = h.rank, rA = a.rank;
         const parts = []; // {pts, label, key} – key = stabile Bank-ID (Paket 2/3), label = Anzeige
         // 1. Derby (liga-relativ): nur ungewöhnlich nah für DIESE Liga zählt
-        if (ctx.geoMed > 0) {
-            const d = Engine._distKm(h, a);
-            if (isFinite(d)) {
-                const closeness = Math.max(0, 1 - (d / ctx.geoMed) / 0.5); // 0 ab halbem Median
-                const wMax = lvl >= 6 ? W.derbyLow : lvl >= 4 ? W.derbyMid : W.derbyTop;
-                const pts = closeness * wMax;
-                if (pts > 0.5) parts.push({ pts, key: 'derby', label: d < 15 ? 'Stadtderby' : d < 40 ? 'Derby' : 'Regionalduell' });
-            }
+        const nah = this._derbyNaehe(h, a, ctx.geoMed);
+        if (nah !== null) {
+            const d = Engine._distKm(h, a), wMax = lvl >= 6 ? W.derbyLow : lvl >= 4 ? W.derbyMid : W.derbyTop;
+            parts.push({ pts: wMax * (0.6 + 0.4 * nah), key: 'derby', label: d < 15 ? 'Stadtderby' : d < 40 ? 'Derby' : 'Regionalduell' });
         }
         // 2. Traditionsduell (ewige Tabelle)
         const tH = ctx.tradTop.has(h.id), tA = ctx.tradTop.has(a.id);
@@ -196,7 +203,8 @@ Object.assign(App, {
         if (spH) parts.push({ pts: spH, key: 'ueberraschung', label: 'Überraschungsteam' });
         if (spA) parts.push({ pts: spA, key: 'ueberraschung', label: 'Überraschungsteam' });
         // 6. Historie (Paket 9): gemeinsame Ligasaisons, Rückkehr, Ex-Meister, Rekordmeister, Hinspiel
-        this._histSignals(h, a, ctx).forEach(p => parts.push(p));
+        //    Wiedersehen und erstes Ligaduell nur, wenn die Partie ein Derby ist – sonst belanglos (Nutzer, Fix-Liste)
+        this._histSignals(h, a, ctx).forEach(p => { if (nah !== null || (p.key !== 'wiedersehen' && p.key !== 'erstduell')) parts.push(p); });
 
         const score = parts.reduce((s, p) => s + p.pts, 0);
         const top = parts.length ? parts.slice().sort((x, y) => y.pts - x.pts)[0] : null;
@@ -294,6 +302,12 @@ Object.assign(App, {
         const add = t => { if (!t || !t.rows || !t.lid || seen[t.y + '|' + t.lid]) return; seen[t.y + '|' + t.lid] = 1; tabs.push(t); };
         IDBStore.scanSeasonTables(add, true).then(() => {
             ((Engine._idbPending && Engine._idbPending.tables) || []).forEach(add);
+            // Nach einem Import fehlen der Datenbank die gespielten Saisons – die letzten 50 stehen im Spielstand selbst
+            (Engine.history || []).forEach(h => {
+                const L = {};
+                Object.entries(h.teams || {}).forEach(([id, t]) => { const a = Array.isArray(t), l = a ? t[0] : t.leagueId; if (l) (L[l] = L[l] || []).push({ id, rank: a ? t[1] : t.rank }); });
+                Object.keys(L).forEach(l => add({ y: h.year, lid: l, rows: L[l] }));
+            });
             this._histIdx = this._histIndexBuild(tabs, RM, sid, stamp);
         }).catch(() => {}).then(() => { this._histIdxBusy = false; });
         return alt;
@@ -318,7 +332,36 @@ Object.assign(App, {
             });
         });
         Object.values(team).forEach(a => a.sort((x, y) => x - y));
-        return { sid, stamp, ty, tl, team, champ, titel };
+        // luecke = jüngstes Jahr ganz ohne Tabelle (Import: ältere gespielte Saisons fehlen) – was davor war, belegt kein „seit“
+        const da = new Set(ty), bis = Math.max(0, ...da), ab = Math.min(...da);
+        let luecke = 0;
+        for (let y = bis; y > ab; y--) if (!da.has(y)) { luecke = y; break; }
+        return { sid, stamp, ty, tl, team, champ, titel, luecke };
+    },
+
+    // Ex-Meister einer Liga der Ebenen 1–2, mindestens zwei Ebenen höher als lvl (die höchste, davon der jüngste Titel vor curY)
+    _histExMeister: function(id, lvl, curY, X) {
+        let best = null;
+        (X.titel[id] || []).forEach(c => {
+            const L = this._histLiga(c.lid);
+            if (c.y < curY && L.level <= 2 && lvl - L.level >= 2 && (!best || L.level < best.level || (L.level === best.level && c.y > best.y))) best = { level: L.level, name: L.name, y: c.y };
+        });
+        return best;
+    },
+
+    // Gemeinsame Ligasaisons zweier Vereine (gleiche Tabelle + Staffel) vor curY → { n, last, belegt }. belegt = „zuletzt {last}“ ist
+    // nachweisbar: keine Datenlücke danach und beide Vereine in den echten Jahren dazwischen zu mindestens 80 % mit Tabelle
+    // (untere Ligen vor 2001 lückenhaft). Über 100 Jahre sind möglich, solange die gespielten Saisons vorliegen
+    _histGemeinsam: function(id1, id2, curY, X) {
+        const A1 = X.team[id1] || [], A2 = X.team[id2] || [];
+        let n = 0, last = 0;
+        for (let i = 0, j = 0; i < A1.length && j < A2.length;) {
+            if (A1[i] === A2[j]) { const y = X.ty[A1[i] >> 4]; if (y < curY) { n++; if (y > last) last = y; } i++; j++; }
+            else if (A1[i] < A2[j]) i++; else j++;
+        }
+        const echt = Math.min(Engine.startYear || 2025, curY) - 1 - last;
+        const deckt = A => echt <= 0 || new Set(A.map(k => X.ty[k >> 4]).filter(y => y > last && y <= last + echt)).size >= echt * 0.8;
+        return { n, last, belegt: n > 0 && last > (X.luecke || 0) && deckt(A1) && deckt(A2) };
     },
 
     // Signale für eine Paarung → [{pts, key, label, slots}] (leer ohne Index)
@@ -329,21 +372,16 @@ Object.assign(App, {
         const nm = t => t.name || (GAME_DATA.teams[t.id] || {}).name || t.id;
         const A1 = X.team[h.id] || [], A2 = X.team[a.id] || [];
         const lin = (v, lo, hi, a0, a1) => a0 + (a1 - a0) * Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
-        // gemeinsame Saisons (gleiche Tabelle + Staffel), nur vor der laufenden
-        let n = 0, last = 0;
-        for (let i = 0, j = 0; i < A1.length && j < A2.length;) {
-            if (A1[i] === A2[j]) { const y = X.ty[A1[i] >> 4]; if (y < curY) { n++; if (y > last) last = y; } i++; j++; }
-            else if (A1[i] < A2[j]) i++; else j++;
-        }
-        if (n && curY - last >= 10) {
+        const lk = X.luecke || 0, { n, last, belegt } = this._histGemeinsam(h.id, a.id, curY, X);
+        if (n && belegt && curY - last >= 10) {
             const g = curY - last;
             out.push({ pts: lin(g, 10, 40, W.histWieder, W.histWiederMax), key: 'wiedersehen', label: `Wiedersehen nach ${g} Jahren`, slots: { jahre: g, seit: this._histSaison(last) } });
-        } else if (!n && A1.length >= 15 && A2.length >= 15) {
+        } else if (!n && !lk && A1.length >= 15 && A2.length >= 15) {
             // erstes Jahr, für das BEIDE Tabellen haben – davor (vor 1963, unter Ebene 4 vor 2001) weiß der Index nichts
             const erst = A => A.reduce((m, k) => Math.min(m, X.ty[k >> 4]), 9999), von = Math.max(erst(A1), erst(A2));
             out.push({ pts: W.histErst, key: 'erstduell', label: 'Erstes Ligaduell seit ' + von, slots: { von: this._histSaison(von) } });
         }
-        if (n + 1 >= 25) out.push({ pts: lin(n + 1, 25, 50, W.histDauer, W.histDauerMax), key: 'dauerduell', label: `${n + 1}. gemeinsame Saison`, slots: { n: n + 1 } });
+        if (n + 1 >= 25 && !lk) out.push({ pts: lin(n + 1, 25, 50, W.histDauer, W.histDauerMax), key: 'dauerduell', label: `${n + 1}. gemeinsame Saison`, slots: { n: n + 1 } });
         // Eigenschaften EINES Vereins: {verein} = er, {gegner} = der andere
         const lvl = this._histLiga(ctx.lid).level;
         const champHier = X.champ[fam] || {};
@@ -354,19 +392,14 @@ Object.assign(App, {
             // Rückkehr: letzte Saison in dieser Liga(-Familie) >= 10 Jahre her
             let lastIn = 0;
             (X.team[t.id] || []).forEach(k => { const y = X.ty[k >> 4]; if (y < curY && y > lastIn && this._histFam(X.tl[k >> 4]) === fam) lastIn = y; });
-            if (lastIn && curY - lastIn >= 10) {
+            if (lastIn > lk && curY - lastIn >= 10) {
                 const g = curY - lastIn;
                 out.push({ pts: lin(g, 10, 30, W.histRueck, W.histRueckMax), key: 'rueckkehr', label: 'Rückkehrer', slots: Object.assign({ jahre: g, seit: this._histSaison(lastIn) }, base) });
             }
-            // Ex-Meister einer Liga der Ebenen 1–2, mindestens zwei Ebenen höher (die höchste, davon der jüngste Titel)
-            let best = null;
-            (X.titel[t.id] || []).forEach(c => {
-                const L = this._histLiga(c.lid);
-                if (L.level <= 2 && lvl - L.level >= 2 && (!best || L.level < best.level || (L.level === best.level && c.y > best.y))) best = { level: L.level, name: L.name, y: c.y };
-            });
+            const best = this._histExMeister(t.id, lvl, curY, X);
             if (best) out.push({ pts: lvl - best.level >= 3 ? W.histExMBig : W.histExM, key: 'exmeister', label: 'Ex-Meister', slots: Object.assign({ liga: best.name, jahr: this._histSaison(best.y) }, base) });
             // Rekordmeister dieser Liga
-            if (t.id === rekId && rekN >= 3 && rekN > zweit) out.push({ pts: W.histRekord, key: 'rekordmeister', label: 'Rekordmeister', slots: Object.assign({ n: rekN }, base) });
+            if (!lk && t.id === rekId && rekN >= 3 && rekN > zweit) out.push({ pts: W.histRekord, key: 'rekordmeister', label: 'Rekordmeister', slots: Object.assign({ n: rekN }, base) });
         });
         // Revanche: Hinspiel dieser Saison (früher als die Partie selbst) mit >= 3 Toren verloren
         const R = Engine.seasonResults || [];
@@ -673,18 +706,147 @@ Object.assign(App, {
         return { key, score, sprung, homeWon, wT, lT };
     },
 
-    // Auffälligste Partie einer Runde → {i, k} (Index + _pokalKind) oder null.
-    // excl: Set von Indizes, die (noch) nicht gewertet werden dürfen – im Halbzeit-Modus
-    // steht das Endergebnis bereits im Match, die UI zeigt aber erst einen Zwischenstand.
-    _pokalFeat: function(round, excl) {
-        if (!round || !round.matches) return null;
-        let best = null;
+    // --- Spiel der Runde: dieselbe Mechanik wie das Spiel des Tages der Liga (Nutzer 31.12.2026: beide synchron halten) ---
+    // Gleich: Derby (_derbyNaehe), Traditionsduell, Spitzenspiel, Form, Ex-Meister, Wiedersehen nur beim Derby, Gewichte _REPORT_W.
+    // Nur im Pokal: Klassenunterschied, Titelverteidiger, Bundesliga-Duell; nach dem Spiel geht eine Überraschung über alles.
+    // Nur in der Liga: Abstieg, Rangnähe, Revanche, Rückkehrer, Dauerduell, Rekordmeister, Vorsaison.
+
+    // Verein mit Liga, Rang und Stärke der gezeigten Saison (Archiv: von damals)
+    _cupVerein: function(id, art) {
+        const t = Engine.teams[id] || GAME_DATA.teams[id]; if (!t) return null;
+        const H = this.viewHistoryOffset !== null ? Engine.history[this.viewHistoryOffset] : null;
+        if (!H) return t;
+        if (art === 'a') return Object.assign({}, this._amaVerein(id), { leagueId: null });
+        const d = (H.teams || {})[id];
+        return d ? Object.assign({}, t, { leagueId: d.leagueId, rank: d.rank, strength: d.strength != null ? d.strength : t.strength }) : t;
+    },
+
+    // art: 'p' DFB-Pokal, 'a' Amateurpokal
+    _cupCtx: function(art) {
+        const hi = this.viewHistoryOffset, H = hi !== null ? Engine.history[hi] : null;
+        const curY = H ? parseInt(H.year) : (Engine.startYear || 2025) + (Engine.currentSeasonOffset || 0);
+        // Derby-Maß je Ebene: mittlerer Vereinsabstand der Ligen dieser Ebene (Median); ligalos = unterste Ebene
+        const geoKey = Engine.saveId + '|' + (Engine.currentSeasonOffset || 0);
+        if (!this._cupGeo || this._cupGeo.key !== geoKey) {
+            const L = {}, M = {}, med = {};
+            Object.values(Engine.teams).forEach(t => { if (t.leagueId) (L[t.leagueId] = L[t.leagueId] || []).push(t); });
+            Object.keys(L).forEach(l => { const e = (Engine.leagues[l] || {}).level, m = this._leagueGeoMedian(L[l]); if (e && m > 0) (M[e] = M[e] || []).push(m); });
+            Object.keys(M).forEach(e => { M[e].sort((x, y) => x - y); med[e] = M[e][Math.floor(M[e].length / 2)]; });
+            this._cupGeo = { key: geoKey, med, tief: Math.max(1, ...Object.keys(med).map(Number)) };
+        }
+        // Tradition: die fünf Besten der Ewigen Pokaltabelle (mindestens 20 Spiele)
+        const ew = {}, add = o => { for (const id in o || {}) { const e = ew[id] = ew[id] || { sp: 0, pts: 0 }; e.sp += o[id].sp || 0; e.pts += (o[id].w || 0) * 3 + (o[id].d || 0); } };
+        if (art === 'p') add(this._pokalHistSumme(null));
+        add(((Engine.archive || {}).cups || {})[art]);
+        // Titelverteidiger = Sieger der Vorsaison
+        const vj = curY - 1, V = (Engine.history || []).find(h => parseInt(h.year) === vj), vp = V && (art === 'a' ? V.amateurpokal : V.pokal);
+        let titel = vp ? vp.winner || vp.w || null : null;
+        if (!titel && art === 'p' && this._pokalHistDa()) {
+            const s = POKAL_HIST.saisons.find(x => parseInt(x.y) === vj), f = s && s.r.find(x => x.n === 'Finale'), m = f && f.s[f.s.length - 1];
+            if (m && !(m[4] & 64)) titel = POKAL_HIST.ids[m[4] & 32 ? m[1] : m[0]];
+        }
+        // Form: letzte fünf Ligaspiele, nur laufende Saison
+        const form = {};
+        if (!H) (Engine.seasonResults || []).forEach(x => {
+            const z = (id, g, k) => { const f = form[id] = form[id] || []; f.push(g > k ? 'W' : g < k ? 'L' : 'D'); if (f.length > 5) f.shift(); };
+            if (x.hId && x.aId) { z(x.hId, x.s1, x.s2); z(x.aId, x.s2, x.s1); }
+        });
+        return { art, curY, geo: this._cupGeo, tradTop: new Set(Object.keys(ew).filter(id => ew[id].sp >= 20).sort((x, y) => ew[y].pts - ew[x].pts).slice(0, 5)), titel, form, hist: this._histIndex() };
+    },
+
+    // Interesse an einer Pokalpaarung aus Daten VOR dem Spiel → {score, pts, key, label, slots}; key '' = kein besonderer Anlass
+    _cupInterest: function(h, a, ctx) {
+        const W = this._REPORT_W, parts = [], nm = t => t.name || (GAME_DATA.teams[t.id] || {}).name || t.id;
+        if (!h || !a) return { score: 0, pts: 0, key: '', label: '', slots: null };
+        const G = ctx.geo, lvl = t => (Engine.leagues[t.leagueId] || {}).level || G.tief + 1, lH = lvl(h), lA = lvl(a);
+        // 1. Derby: Maß ist das Mittel aus den Ebenen beider Vereine
+        const med = l => G.med[Math.min(l, G.tief)] || 0, nah = this._derbyNaehe(h, a, (med(lH) + med(lA)) / 2);
+        if (nah !== null) {
+            const d = Engine._distKm(h, a), l = Math.min(lH, lA), wMax = l >= 6 ? W.derbyLow : l >= 4 ? W.derbyMid : W.derbyTop;
+            parts.push({ pts: wMax * (0.6 + 0.4 * nah), key: 'derby', label: d < 15 ? 'Stadtderby' : d < 40 ? 'Derby' : 'Regionalduell' });
+        }
+        // 2. Tradition (Ewige Pokaltabelle)
+        if (ctx.tradTop.has(h.id) && ctx.tradTop.has(a.id)) parts.push({ pts: W.tradBoth, key: 'tradition', label: 'Traditionsduell' });
+        // 3. Spitzenspiel / Bundesliga-Duell bzw. Klassenunterschied
+        const fH = ctx.form[h.id] || [], fA = ctx.form[a.id] || [];
+        if (lH === 1 && lA === 1) parts.push(h.rank <= 4 && a.rank <= 4 && fH.length >= 5 && fA.length >= 5
+            ? { pts: W.topBoth, key: 'topduell', label: 'Spitzenspiel' } : { pts: W.cupBl, key: 'erstligaduell', label: 'Bundesliga-Duell' });
+        else if (Math.abs(lH - lA) >= 2) {
+            const [t, o] = lH > lA ? [h, a] : [a, h];
+            parts.push({ pts: Math.min(W.cupKlasseMax, W.cupKlasse + 3 * (Math.abs(lH - lA) - 2)), key: 'klasse', label: 'David gegen Goliath', slots: { verein: nm(t), gegner: nm(o), n: Math.abs(lH - lA) } });
+        }
+        // 4. Form
+        const cnt = (f, x) => f.filter(v => v === x).length, hotH = cnt(fH, 'W') >= 4, hotA = cnt(fA, 'W') >= 4;
+        if (hotH && hotA) parts.push({ pts: W.formHot * 2 + W.formHotBoth, key: 'formstark', label: 'Topform-Duell' });
+        else if (hotH || hotA) parts.push({ pts: W.formHot, key: 'formstark', label: 'Team in Topform' });
+        if (cnt(fH, 'L') >= 4 || cnt(fA, 'L') >= 4) parts.push({ pts: W.formCold, key: 'formkrise', label: 'Team in der Krise' });
+        // 5. Historie: Wiedersehen (nur beim Derby), Titelverteidiger, Ex-Meister
+        const X = ctx.hist;
+        if (X && nah !== null) {
+            const g = this._histGemeinsam(h.id, a.id, ctx.curY, X), j = ctx.curY - g.last;
+            if (g.belegt && j >= 10) parts.push({ pts: W.histWieder + (W.histWiederMax - W.histWieder) * Math.min(1, (j - 10) / 30), key: 'wiedersehen', label: 'Alte Bekannte', slots: { jahre: j, seit: this._histSaison(g.last) } });
+        }
+        [[h, a, lH], [a, h, lA]].forEach(([t, o, l]) => {
+            const base = { verein: nm(t), gegner: nm(o) };
+            if (t.id === ctx.titel) parts.push({ pts: W.cupTitel, key: 'titelverteidiger', label: 'Titelverteidiger', slots: base });
+            const best = X && this._histExMeister(t.id, l, ctx.curY, X);
+            if (best) parts.push({ pts: l - best.level >= 3 ? W.histExMBig : W.histExM, key: 'exmeister', label: 'Ex-Meister', slots: Object.assign({ liga: best.name, jahr: this._histSaison(best.y) }, base) });
+        });
+        const top = parts.slice().sort((x, y) => y.pts - x.pts)[0];
+        return { score: parts.reduce((s, p) => s + p.pts, 0), pts: top ? top.pts : 0, key: top ? top.key : '', label: top ? top.label : '', slots: (top && top.slots) || null };
+    },
+
+    // Spiel der Runde → { erg: {i, k, anl} | null, vor: {i, anl} | null } – erg unter den gespielten, vor unter den offenen Partien.
+    // excl: Set von Indizes, deren Endstand noch gestaffelt enthüllt wird (Halbzeit-Modus) – weder Ergebnis noch Vorschau.
+    _cupFeat: function(round, excl, art) {
+        const out = { erg: null, vor: null, ende: !!(round && round.name === 'Finale') };
+        if (!round || !round.matches || !round.matches.length) return out;
+        const ctx = this._cupCtx(art);
+        let bE = -1, bV = -1;
         round.matches.forEach((m, i) => {
             if (excl && excl.has(i)) return;
-            const k = this._pokalKind(m, Engine.teams[m.hId], Engine.teams[m.aId]);
-            if (k && (!best || k.score > best.k.score)) best = { i, k };
+            const h = this._cupVerein(m.hId, art), a = this._cupVerein(m.aId, art), anl = this._cupInterest(h, a, ctx), k = this._pokalKind(m, h, a);
+            if (k) { const s = k.score + anl.score; if (s > bE) { bE = s; out.erg = { i, k, anl }; } }
+            else if (m.hGoals == null && !m.winnerId) {
+                const s = anl.score + (((h && h.strength) || 0) + ((a && a.strength) || 0)) / 1000;   // Gleichstand: die stärkere Paarung
+                if (s > bV) { bV = s; out.vor = { i, anl }; }
+            }
         });
-        return best;
+        // „stärkstes Duell der Runde“ stimmt nur, solange die ganze Runde offen ist (sonst: letztes Nachholspiel)
+        if (out.vor && !out.vor.anl.key && !out.ende && round.matches.some(m => m.winnerId)) out.vor = null;
+        return out;
+    },
+
+    // Zeile unter der Partie i ('' = nicht das Spiel der Runde). sym = 🏆/🏅
+    _cupFeatZeile: function(F, i, m, h, a, sym) {
+        const z = (label, t) => t ? `<div class="pm-line">${sym} <b>${label}</b> · ${t}</div>` : '';
+        const hn = (h && h.name) || m.hId, an = (a && a.name) || m.aId;
+        if (F && F.erg && F.erg.i === i) {
+            const { k, anl } = F.erg;
+            // Überraschung vor Anlass vor bloßem Ergebnis
+            const t = !k.sprung && k.key !== 'ueberraschung' && anl.pts >= 12 && !(anl.key === 'klasse' && (m.nv || m.penalties)) ? this._cupText('erg', anl, m, hn, an, k) : '';
+            return t ? z(anl.label, t) : z(F.ende ? this._pokalFeatLabel(k).replace('Spiel der Runde', 'Endspiel') : this._pokalFeatLabel(k), this._pokalHeadline(m, h, a, k));
+        }
+        if (F && F.vor && F.vor.i === i) {
+            const { anl } = F.vor;   // ohne Anlass: im Finale Endspiel-Zeile, sonst die stärkste Paarung (so ist sie gewählt)
+            return z((F.ende ? 'Endspiel' : 'Spiel der Runde') + (anl.label ? ' · ' + anl.label : ''), this._cupText('vor', anl.key ? anl : { key: F.ende ? 'endspiel' : 'staerkste' }, m, hn, an));
+        }
+        return '';
+    },
+
+    // Text zum Anlass: eigene Pokal-Bank (REPORTS_CUP), sonst die Liga-Bank ohne Liga-Vokabular
+    _CUP_TABU: /Punkt|Spieltag|[Ll]iga|Tabelle|Saison|Zähler|Rang|Verfolg|Konkurren|Fernduell|zählt doppelt|vorn|neu rechnen/,
+    _cupText: function(art, anl, m, hn, an, k) {
+        const B = (window.REPORTS_CUP || {})[anl.key], s = anl.slots || {};
+        let pool;
+        if (art === 'vor') pool = B ? B.vor : ((window.REPORTS_PREVIEW || {})[anl.key] || []).filter(l => !this._CUP_TABU.test(l));
+        else {
+            const sieger = k.homeWon ? hn : an;
+            pool = B ? (B.win || (sieger === s.verein ? B.win_v : B.win_g)) : (((window.REPORTS_CONTEXT || {})[anl.key] || {}).win || []).filter(l => !this._CUP_TABU.test(l));
+        }
+        if (!pool || !pool.length) return '';
+        if (art === 'vor') return this._histFill(pool[this._reportSeed({ home: hn, away: an, score1: '', score2: '' }) % pool.length].replace(/\{heim\}/g, hn).replace(/\{gast\}/g, an), s);
+        return this._histFill(this._cupFill(pool[this._reportSeed({ home: hn, away: an, score1: m.hGoals, score2: m.aGoals }) % pool.length], m, hn, an, k), s);
     },
 
     // Pokal-Partie + Anlass → fertige Schlagzeile ('' wenn kein Pool greift).
@@ -697,16 +859,18 @@ Object.assign(App, {
         let pool = (P[k.key] && P[k.key].length) ? P[k.key] : (R[k.key] || R[FB[k.key]] || []);
         if (!(P[k.key] && P[k.key].length)) pool = pool.filter(l => !this._POKAL_TABU.test(l));
         if (!pool.length) return '';
+        const hn = (h && h.name) || m.hId, an = (a && a.name) || m.aId;
+        return this._cupFill(pool[this._reportSeed({ home: hn, away: an, score1: m.hGoals, score2: m.aGoals }) % pool.length], m, hn, an, k);
+    },
+    // Slots {heim}{gast}{sieger}{verlierer}{score}{tore} einer Pokal-Zeile
+    _cupFill: function(line, m, hn, an, k) {
         const gs = k.homeWon ? m.hGoals + ':' + m.aGoals : m.aGoals + ':' + m.hGoals;
         let score = gs;
         if (m.penalties && m.pso) { const p = String(m.pso).split(':'); score = (k.homeWon ? p[0] + ':' + p[1] : p[1] + ':' + p[0]) + ' i.E.'; }
         else if (m.penalties) score = gs + ' i.E.';
         else if (m.nv) score = gs + ' n.V.';
-        const hn = (h && h.name) || m.hId, an = (a && a.name) || m.aId;
         const sg = k.homeWon ? hn : an, vl = k.homeWon ? an : hn;
-        const seed = this._reportSeed({ home: hn, away: an, score1: m.hGoals, score2: m.aGoals });
-        return pool[seed % pool.length]
-            .replace(/\{heim\}/g, hn).replace(/\{gast\}/g, an)
+        return line.replace(/\{heim\}/g, hn).replace(/\{gast\}/g, an)
             .replace(/\{sieger\}/g, sg).replace(/\{verlierer\}/g, vl)
             .replace(/\{score\}/g, score).replace(/\{tore\}/g, gs);
     },

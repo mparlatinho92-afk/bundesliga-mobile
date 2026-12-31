@@ -3,7 +3,12 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.262.1 (aktuell) - 31.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.262.2 (aktuell) - 31.12.2026</div>
+                    <div>&#8226; NEU: DFB-Pokal und Amateurpokal zeigen schon vor dem Anpfiff ein Spiel der Runde, ausgewählt wie das Spiel des Tages in der Liga (Derby, Traditionsduell, Form, Ex-Meister, dazu David gegen Goliath, Titelverteidiger und Endspiel)</div>
+                    <div>&#8226; ÄNDERUNG: Wiedersehen und erstes Ligaduell werden nur noch bei Derbys genannt. Was ein Derby ist, hängt von der Liga ab: höchstens ein Viertel des mittleren Abstands ihrer Vereine</div>
+                    <div>&#8226; FIX: Wiedersehen nach so vielen Jahren steht nur noch da, wenn die Jahre dazwischen belegt sind (falsche 110 Jahre nach einem Import)</div>
+                    <div>&#8226; FIX: Sensation der Runde richtet sich in vergangenen Saisons nach der damaligen Liga der Vereine</div>
+                    <div class="font-bold text-slate-400">v0.8.262.1 - 31.12.2026</div>
                     <div>&#8226; NEU: Talfahrt statt Krise - ein Verein ist deutlich schwächer als in den zehn Saisons davor und auch für seine jetzige Liga zu schwach</div>
                     <div>&#8226; NEU: Steckbrief zeigt auch frühere Talfahrten</div>
                     <div>&#8226; NEU: Knopf Beendet springt im Saisonwechsel-Bericht zu den beendeten Talfahrten</div>

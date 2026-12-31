@@ -1,4 +1,10 @@
-﻿## v0.8.262.1 (31.12.2026)
+﻿## v0.8.262.2 (31.12.2026)
+- NEU: DFB-Pokal und Amateurpokal zeigen schon vor dem Anpfiff ein Spiel der Runde, ausgewählt wie das Spiel des Tages in der Liga (Derby, Traditionsduell, Form, Ex-Meister, dazu David gegen Goliath, Titelverteidiger und Endspiel)
+- ÄNDERUNG: Wiedersehen und erstes Ligaduell werden nur noch bei Derbys genannt. Was ein Derby ist, hängt von der Liga ab: höchstens ein Viertel des mittleren Abstands ihrer Vereine
+- FIX: Wiedersehen nach so vielen Jahren steht nur noch da, wenn die Jahre dazwischen belegt sind (falsche 110 Jahre nach einem Import)
+- FIX: Sensation der Runde richtet sich in vergangenen Saisons nach der damaligen Liga der Vereine
+
+## v0.8.262.1 (31.12.2026)
 - NEU: Talfahrt statt Krise - ein Verein ist deutlich schwächer als in den zehn Saisons davor und auch für seine jetzige Liga zu schwach
 - NEU: Steckbrief zeigt auch frühere Talfahrten
 - NEU: Knopf Beendet springt im Saisonwechsel-Bericht zu den beendeten Talfahrten
@@ -2434,6 +2440,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 
