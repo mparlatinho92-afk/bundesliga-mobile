@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.261, Prüfdatum **2026-12-31** (vorher 2026-12-30 @ v0.8.260).
+**Abgeglichen gegen:** v0.8.262, Prüfdatum **2026-12-31** (vorher 2026-12-31 @ v0.8.261).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -21,7 +21,7 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar / Entscheidung 
 Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
 
 - ✚ Regionalliga-Reform: Kompass-Modell ab 2028/29. https://cmaidev.github.io/Regionalliga_Kompass/. https://claude.ai/code/artifact/2397fbb1-f6eb-4f01-8856-64b70915c8b1. ist das Werk von cmaidev besser oder hat unsere Vorarbeit in unserem Artefakt selbst Vorteile ?
-- ✅ unabhängig von Rückzügen oder Lizenzentzügen. Wie kommt gibt es sportliche Doppel- oder Mehrfachabstiege? Grob zwei Typen. Kometenhafte Aufsteiger, die sich nicht lange halten können, z. B. 4 Jahre lang, dann wieder Fall oder ein (einst) großer Verein hat eine Krise und fällt auseinander. Weniger der Meister oder Top-Verein, eher ein Verein, der eh schon eine Zeit lang nur noch Durchschnitt ist – Gemessen (30.12.2026): beide Typen gibt es, meist aber Mischtypen; ab Ebene 5 waren es echt 7 Kometen, 19 Etablierte, 34 Mischtypen. Eingebaut (v0.8.261, 31.12.2026, docs/LIGABETRIEB.md): mehrjährige Vereinskrisen, Aufsteiger in Ebene 6/7 steigen seltener sofort wieder ab. Grenze: in den untersten Ligen fehlen die Abstiegsplätze. Prüfung: tools/krise_check.cjs
+- ✅ unabhängig von Rückzügen oder Lizenzentzügen. Wie kommt gibt es sportliche Doppel- oder Mehrfachabstiege? Grob zwei Typen. Kometenhafte Aufsteiger, die sich nicht lange halten können, z. B. 4 Jahre lang, dann wieder Fall oder ein (einst) großer Verein hat eine Krise und fällt auseinander. Weniger der Meister oder Top-Verein, eher ein Verein, der eh schon eine Zeit lang nur noch Durchschnitt ist – Gemessen (30.12.2026): beide Typen gibt es, meist aber Mischtypen; ab Ebene 5 waren es echt 7 Kometen, 19 Etablierte, 34 Mischtypen. Eingebaut (v0.8.261, 31.12.2026, docs/LIGABETRIEB.md): mehrjährige Vereinskrisen, Aufsteiger in Ebene 6/7 steigen seltener sofort wieder ab. Seit v0.8.262 (31.12.2026) sichtbar: Reiter „Krisen“ im Saisonwechsel-Bericht und Zeile im Steckbrief; Absteiger aus der Bundesliga und in Ebene 6 fallen öfter gleich weiter. Grenze: in den untersten Ligen fehlen die Abstiegsplätze. Prüfung: tools/krise_check.cjs
 
 ---
 

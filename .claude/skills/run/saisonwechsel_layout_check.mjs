@@ -8,7 +8,7 @@ await Promise.all([['desktop', { viewport: { width: 1600, height: 1000 } }], ['h
     await p.goto(`http://localhost:${PORT}/${SELBST ? 'index' : 'template'}.html`);
     await p.waitForFunction(() => typeof Engine !== 'undefined' && Engine.archive && Engine.archive.histExtSeeded, null, { timeout: 60000 });
     await p.evaluate(() => { Engine.simulateFullSeason(); Engine.processSeasonTransition(); App.showSaisonwechsel(Engine.history[Engine.history.length - 1].year); });
-    for (const r of ['Nach Liga', 'Nach Art', 'Ligagrößen', 'Meister', 'Verbandspokal']) {
+    for (const r of ['Nach Liga', 'Nach Art', 'Ligagrößen', 'Meister', 'Verbandspokal', 'Krisen']) {
         const m = await p.evaluate(r => { [...document.querySelectorAll('#sw-box .sw-sort')].find(x => x.textContent === r).click();
             const box = document.getElementById('sw-box'), R = document.createRange(), Z = [...box.querySelectorAll('.sw-zeile, .sw-gr-kopf')], kurz = x => x.scrollWidth > x.clientWidth + 1;
             const re = x => { R.selectNodeContents(x); return R.getBoundingClientRect(); };
