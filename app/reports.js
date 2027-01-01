@@ -293,7 +293,7 @@ Object.assign(App, {
     // Neubaus nach Saisonwechsel bleibt der alte Index desselben Spielstands in Gebrauch (eine Saison fehlt dann kurz).
     _histIdx: null, _histIdxBusy: false,
     _histIndex: function() {
-        const sid = String(Engine.saveId || ''), stamp = sid + '|' + (Engine.currentSeasonOffset || 0) + '|' + ((typeof HistExt !== 'undefined' && HistExt.version()) || '');
+        const sid = String(Engine.saveId || ''), stamp = sid + '|' + (Engine.currentSeasonOffset || 0) + '|' + ((typeof HistExt !== 'undefined' && HistExt.version()) || '') + '|' + (this._histV || 0);   // _histV: nach einem Import neu bauen
         const alt = this._histIdx && this._histIdx.sid === sid ? this._histIdx : null;
         if (alt && alt.stamp === stamp) return alt;
         if (this._histIdxBusy || typeof IDBStore === 'undefined' || !IDBStore.scanSeasonTables) return alt;

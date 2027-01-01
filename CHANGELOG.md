@@ -1,4 +1,9 @@
-﻿## v0.8.262.2 (31.12.2026)
+﻿## v0.8.262.3 (01.01.2027)
+- NEU: Der Export enthält jetzt alle gespielten Saisons, nicht nur die letzten 50. Nach dem Import auf einem anderen Gerät sind Saison-Archiv und Wiedersehen wieder vollständig. Das automatische Backup vor einem Import ebenso
+- NEU: Fehlen einem Browser ältere Saisons, sagt der Export das ausdrücklich
+- FIX: Nach jedem Neuladen fehlten in den letzten 50 vergangenen Saisons die Punktabzüge, bestrafte Vereine standen beim Zurückblättern mit zu vielen Punkten da. Alte Spielstände werden beim Laden repariert
+
+## v0.8.262.2 (31.12.2026)
 - NEU: DFB-Pokal und Amateurpokal zeigen schon vor dem Anpfiff ein Spiel der Runde, ausgewählt wie das Spiel des Tages in der Liga (Derby, Traditionsduell, Form, Ex-Meister, dazu David gegen Goliath, Titelverteidiger und Endspiel)
 - ÄNDERUNG: Wiedersehen und erstes Ligaduell werden nur noch bei Derbys genannt. Was ein Derby ist, hängt von der Liga ab: höchstens ein Viertel des mittleren Abstands ihrer Vereine
 - FIX: Wiedersehen nach so vielen Jahren steht nur noch da, wenn die Jahre dazwischen belegt sind (falsche 110 Jahre nach einem Import)
@@ -2440,6 +2445,7 @@
 - NEU: Relegation-Modal zeigt alle 5 Regionalliga-Ergebnisse (Direktaufsteiger + Playoff)
 - FIX: Relegation-Tab war immer leer - Tab-Reihenfolge korrigiert
 - NEU: Ligatabellen: Direktaufstieg vs. Playoff korrekt beschriftet
+
 
 
 

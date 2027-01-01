@@ -434,6 +434,65 @@ var IDBStore = (function () {
             }).catch(function () { return 0; });
         },
 
+        // Ältere Chronik für die Exportdatei (Feld chr, 31.12.2026): eigene Zeilen ab Startjahr, die NICHT im Spielstand stehen
+        // (ohne = {Saison: 1}, das 50-Saisons-Fenster) – vorher fehlten sie nach einem Import auf einem anderen Gerät.
+        // {v, ids:[Verein], f:[Feld], t:[[y, lid, [[idNr, Werte je Feld …]], Zusatzfelder?]], c:[[lid, y, idNr]], r:[Relegationszeile]},
+        // null = nichts Älteres, Fehler = Datenbank nicht lesbar
+        exportChronik: function (abJahr, ohne) {
+            return openOderBlockiert().then(function (db) {
+                return new Promise(function (resolve, reject) {
+                    var C = { v: 1, ids: [], f: [], t: [], c: [], r: [] }, nr = {}, fnr = {};
+                    var id = function (i) { if (nr[i] === undefined) { nr[i] = C.ids.length; C.ids.push(i); } return nr[i]; };
+                    var gilt = function (r) { return _mine(r) && jahr(r.y) >= abJahr && !ohne[r.y]; };
+                    var t = db.transaction(['champions', 'season_tables', 'relegation'], 'readonly');
+                    t.objectStore('season_tables').openCursor(IDBKeyRange.lowerBound(String(abJahr))).onsuccess = function (e) {
+                        var c = e.target.result; if (!c) return;
+                        var r = c.value;
+                        if (gilt(r)) {
+                            var satz = [r.y, r.lid, (r.rows || []).map(function (z) {
+                                var a = [id(z.id)];
+                                Object.keys(z).forEach(function (k) { if (k === 'id' || z[k] === undefined) return; if (fnr[k] === undefined) { fnr[k] = C.f.length + 1; C.f.push(k); } a[fnr[k]] = z[k]; });
+                                for (var i = 0; i < a.length; i++) if (a[i] === undefined) a[i] = null;
+                                return a;
+                            })], x = {};
+                            Object.keys(r).forEach(function (k) { if (['key', 'y', 'lid', 'rows', 'sid'].indexOf(k) < 0) x[k] = r[k]; });
+                            if (Object.keys(x).length) satz.push(x);
+                            C.t.push(satz);
+                        }
+                        c.continue();
+                    };
+                    t.objectStore('champions').getAll().onsuccess = function (e) { e.target.result.forEach(function (r) { if (gilt(r)) C.c.push([r.lid, r.y, id(r.id)]); }); };
+                    t.objectStore('relegation').getAll().onsuccess = function (e) { e.target.result.forEach(function (r) { if (gilt(r)) { var k = Object.assign({}, r); delete k.sid; C.r.push(k); } }); };
+                    t.oncomplete = function () { resolve(C.t.length || C.c.length || C.r.length ? C : null); };
+                    t.onerror = t.onabort = function () { reject(t.error); };
+                });
+            });
+        },
+        // Gegenstück: Chronik aus der Datei unter der Kennung sid ablegen, nur Saisons vor bisJahr. EINE Transaktion – ganz oder gar nicht.
+        // Tabellen und Relegation ersetzen Vorhandenes (die Datei ist der geladene Stand), Meister nur, wo die Saison noch keinen hat.
+        // → Zahl der Saisons; Fehler, wenn die Datenbank nicht schreibbar ist
+        importChronik: function (C, sid, bisJahr) {
+            if (!C || C.v !== 1 || !sid) return Promise.resolve(0);
+            return openOderBlockiert().then(function (db) {
+                var jahre = {};
+                return writeTx(db, ['champions', 'season_tables', 'relegation'], function (t) {
+                    var tab = t.objectStore('season_tables'), ch = t.objectStore('champions'), rel = t.objectStore('relegation');
+                    (C.t || []).forEach(function (s) {
+                        if (!(jahr(s[0]) < bisJahr)) return;
+                        jahre[s[0]] = 1;
+                        tab.put(Object.assign({}, s[3] || {}, { key: s[0] + '|' + s[1], y: s[0], lid: s[1], sid: sid, rows: s[2].map(function (a) {
+                            var z = { id: C.ids[a[0]] }; for (var i = 1; i < a.length; i++) if (a[i] !== null) z[C.f[i - 1]] = a[i]; return z;
+                        }) }));
+                    });
+                    (C.r || []).forEach(function (r) { if (jahr(r.y) < bisJahr) rel.put(Object.assign({}, r, { sid: sid })); });
+                    ch.getAll().onsuccess = function (e) {
+                        var da = {}; e.target.result.forEach(function (r) { if (r.sid === sid) da[r.lid + '|' + r.y] = 1; });
+                        (C.c || []).forEach(function (c) { if (jahr(c[1]) < bisJahr && !da[c[0] + '|' + c[1]]) ch.add({ lid: c[0], y: c[1], id: C.ids[c[2]], sid: sid }); });
+                    };
+                }).then(function () { return Object.keys(jahre).length; });
+            });
+        },
+
         // Sicherungsplatz (ein Eintrag, k = 'mega'): put überschreibt, get liefert null wenn leer/blockiert
         blockiert: function () { return _blockiert; },
         putSicherung: function (obj) {

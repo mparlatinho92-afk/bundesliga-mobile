@@ -40,27 +40,41 @@ Object.assign(App, {
         return [prefix, saison, typeof VERSION !== 'undefined' ? 'v' + VERSION : null, zeit].filter(Boolean).join('_') + '.json';
     },
 
-    exportGameState: function() {
+    // Exportdatei um die Saisons ergänzen, die nur in der Datenbank stehen (älter als das 50-Saisons-Fenster des Spielstands).
+    // → {raw, fehlt}: fehlt = Zahl älterer Saisons, die dieser Browser nicht (mehr) hat
+    _mitChronik: async function(raw) {
+        const ohne = {}; (Engine.history || []).forEach(h => ohne[h.year] = 1);
+        const alt = Math.max(0, (Engine.currentSeasonOffset || 0) - Object.keys(ohne).length);
+        if (!alt || typeof IDBStore === 'undefined' || !IDBStore.exportChronik) return { raw, fehlt: alt };
+        try {
+            const C = await IDBStore.exportChronik(Engine.startYear || 2025, ohne), i = raw.lastIndexOf('}');
+            return C ? { raw: raw.slice(0, i) + ',"chr":' + JSON.stringify(C) + '}', fehlt: Math.max(0, alt - new Set(C.t.map(s => s[0])).size) } : { raw, fehlt: alt };
+        } catch(e) { return { raw, fehlt: alt }; }
+    },
+
+    exportGameState: async function() {
         Engine.saveAbschluss();   // kurz nach einem Saisonwechsel läge sonst noch der vorige Stand da
         const stored = localStorage.getItem('ba_save_v66');
         if (!stored) { alert('Kein Spielstand zum Exportieren.'); return; }
-        const raw = this._mergedSaveJson(stored);
+        const { raw, fehlt } = await this._mitChronik(this._mergedSaveJson(stored));
         const blob = new Blob([raw], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = this._exportName('bundesliga', raw);
         a.click();
-        this.updateSaveStatus('💾 Exportiert: ' + new Date().toLocaleTimeString('de-DE'));
+        this.updateSaveStatus(fehlt ? `⚠ Exportiert – ${fehlt} ältere Saison${fehlt === 1 ? '' : 's'} ohne Tabellen (in diesem Browser nicht vorhanden)` : '💾 Exportiert: ' + new Date().toLocaleTimeString('de-DE'));
     },
 
     importGameState: function(event) {
         const file = event.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = e => {
+        reader.onload = async e => {
             try {
-                const raw = e.target.result;
-                JSON.parse(raw);
+                let raw = e.target.result;
+                // Ältere Saisons (chr) gehören in die Datenbank, nicht in den knappen localStorage
+                const inhalt = JSON.parse(raw), chr = inhalt && inhalt.chr;
+                if (chr) { delete inhalt.chr; raw = JSON.stringify(inhalt); }
                 Engine.saveAbschluss();   // Backup = jetziger Stand, auch kurz nach einem Saisonwechsel
                 const prev = localStorage.getItem('ba_save_v66');
                 const msg = prev
@@ -69,7 +83,8 @@ Object.assign(App, {
                 if (!confirm(msg)) { event.target.value = ''; return; }
                 if (prev) {
                     // Backup als self-contained Klartext-JSON (inkl. history+Archiv aus eigenem Key)
-                    const prevRaw = this._mergedSaveJson(prev);
+                    // samt älterer Saisons – VOR dem Laden, denn der Import überschreibt gleiche Saisons in der Datenbank
+                    const { raw: prevRaw } = await this._mitChronik(this._mergedSaveJson(prev));
                     const blob = new Blob([prevRaw], { type: 'application/json' });
                     const a = document.createElement('a');
                     document.body.appendChild(a);
@@ -94,7 +109,7 @@ Object.assign(App, {
                 }
                 if (Engine.loadGame()) {
                     Engine._nachLaden(); Engine._nachStart();   // wie beim Start (Engine.init) – sonst bleibt der Spielplan des alten Stands
-                    Engine._chronikAbschneiden();              // spätere Saisons eines älteren Stands aus der Chronik
+                    App._chronikEinspielen(chr, file.name);               // spätere Saisons eines älteren Stands heraus, ältere aus der Datei hinein
                     App._sanitizeAppState();
                     App.renderSidebar();
                     App.activeLeague === '__pokal__' ? App.showPokal() : App.loadLeague(App.activeLeague);
@@ -107,6 +122,24 @@ Object.assign(App, {
             event.target.value = '';
         };
         reader.readAsText(file);
+    },
+
+    // Nach dem Import: Datenbank auf den geladenen Stand bringen – spätere Saisons weg, ältere aus der Datei hinein, das Fenster aus
+    // dem Spielstand (Engine._chronikHeilen, sonst erst beim nächsten Neuladen). → Zahl der eingespielten Saisons, -1 = Fehler
+    _chronikEinspielen: async function(chr, name) {
+        const sid = Engine.saveId, bis = (Engine.startYear || 2025) + (Engine.currentSeasonOffset || 0);
+        await Engine._chronikAbschneiden();
+        let n = 0;
+        if (chr && typeof IDBStore !== 'undefined' && IDBStore.importChronik) {
+            try { n = await IDBStore.importChronik(chr, sid, bis); } catch(e) { n = -1; }
+        }
+        if (Engine.saveId !== sid) return n;
+        this._histV = (this._histV || 0) + 1; this._ewSt = null; this._ewZl = null;   // Zwischenspeicher aus der alten Datenbank
+        await Engine._chronikHeilen();
+        this._histV++;
+        if (n < 0) this.updateSaveStatus('⚠ Importiert, aber die älteren Saisons ließen sich nicht speichern');
+        else if (Engine.saveId === sid) this.updateSaveStatus(`📂 Importiert: ${name}${n ? ` · ${n} ältere Saison${n === 1 ? '' : 's'} übernommen` : ''}`);
+        return n;
     },
 
     importVerbandspokalPlan: function(event) {

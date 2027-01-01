@@ -3,7 +3,7 @@
 Erste Fassung aus Claudes Projektgedächtnis (offene Punkte der Memory-Dateien, 14.10.2026) – es gab noch keine
 Notizen des Nutzers. Die alte Sammelliste `docs/fixes-sync/Bundesliga Mobile Fixes.odt` (Stand 16.06.) ist **nicht** importiert.
 
-**Abgeglichen gegen:** v0.8.262.1, Prüfdatum **2026-12-31** (vorher 2026-12-31 @ v0.8.262).
+**Abgeglichen gegen:** v0.8.262.2, Prüfdatum **2026-12-31** (vorher 2026-12-31 @ v0.8.262.1).
 **Methode:** Gedächtnis gegen Code und `CHANGELOG.md` gehalten. „Erledigt" heißt: im Code oder Changelog nachweisbar — **nicht** im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -64,7 +64,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 ### Spieltags-Schlagzeilen
 - Ausbaustufen derselben Pipeline: Pressestimmen/Trainer-Zitate, Saison-Rückblick im Archiv, Serien-Erkennung (Sieges-/Krisenserie)
-- Spiel des Tages Problem: Wiedersehen nach so und so viel Jahren auch bei irrelevanten Begegnungen, das sollten schon Derbys sein. Das Konzept Derby ist je nach Liga unterschiedlich. Ich denke reine Mathematik der Luftlinie, DFB-Pokal + Verbandspokal (falls vorhanden) bekommen jetzt identisches Spiel des Tages-Konzept, selbe Mechanik, wann ,welches Thema angesprochen wird, welche Begegnungen bevorzugt werden, Derby etc. nur mit dem notwendigen Unterschied dass Pokale anders funktionieren. Also bis auf das, beide Pakete immer synchron halten. (aus dem Sheet)
+- ✅ Spiel des Tages Problem: Wiedersehen nach so und so viel Jahren auch bei irrelevanten Begegnungen, das sollten schon Derbys sein. Das Konzept Derby ist je nach Liga unterschiedlich. Ich denke reine Mathematik der Luftlinie, DFB-Pokal + Verbandspokal (falls vorhanden) bekommen jetzt identisches Spiel des Tages-Konzept, selbe Mechanik, wann ,welches Thema angesprochen wird, welche Begegnungen bevorzugt werden, Derby etc. nur mit dem notwendigen Unterschied dass Pokale anders funktionieren. Also bis auf das, beide Pakete immer synchron halten. (aus dem Sheet) – v0.8.262.2, 31.12.2026: Wiedersehen und erstes Ligaduell nur noch bei Derbys, Derby = höchstens ein Viertel des mittleren Vereinsabstands der Liga. DFB-Pokal und Amateurpokal wählen mit derselben Mechanik, auch als Vorschau. `App._matchInterest`, `App._cupInterest`, Prüfungen spiel_des_tages_derby_check und pokal_spiel_der_runde_check
 
 ### Spielbetrieb
 - Winterpause entspricht nicht der Realität (Nutzer 28.12.2026: wohl zu lang). Gemessen, FuPa 2022/23–2025/26, spielfreie Wochen im Mittel echt/Spiel: Ebene 4 9/8 (seit v0.8.260 je Staffel angeglichen: Südwest, Nord und Bayern pausieren länger), Ebene 5 9/10, Ebene 6 11/12, Ebene 7 12/12, Ebene 8 12/12 – zu lang also nur auf Ebene 5 und 6, um eine Woche. Größerer Unterschied: im Spiel pausieren alle Ligen einer Ebene gleich lang, in echt schwankt es je Liga (Ebene 7: 11 bis 15 Wochen)

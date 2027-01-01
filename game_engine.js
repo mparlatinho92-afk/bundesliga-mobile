@@ -272,7 +272,7 @@ const Engine = {
             } catch (e) { console.error('Engine.init:', e); const el = document.getElementById('league-title'); if (el) el.innerText = 'Init-Fehler: ' + e.message; return false; }
         }
         this._nachStart();
-        if (geladen) this._chronikHeilen();
+        if (geladen) this._chronikHeilen();   // nach einem Import: App._chronikEinspielen
         return true;
     },
 
@@ -7157,6 +7157,15 @@ const Engine = {
         const st = h && h.amateurpokal && h.amateurpokal.st;
         return st && Object.keys(st).length ? { key: y + '|__amateur__', y, lid: '__amateur__', rows: Object.keys(st).map(id => ({ id, st: st[id] })) } : null;
     },
+    // Das Kompaktformat der history kennt keinen Punktabzug – nach jedem Laden standen vergangene Saisons mit zu vielen Punkten da
+    // (gefunden 31.12.2026). Quelle ist archive.strafen; heilt damit auch alte Spielstände. Idempotent über stats.abzug
+    _histAbzuege: function() {
+        const S = (this.archive && this.archive.strafen) || {};
+        (this.history || []).forEach(h => (S[h.year] || []).forEach(x => {
+            const t = x.art === 'abzug' && h.teams[x.id], st = t && t.stats;
+            if (st && !st.abzug && x.n) { st.abzug = x.n; st.pts -= x.n; }
+        }));
+    },
     // Fehlende Saison aus den Abschlusstabellen der Datenbank nachtragen: Ewige Tabelle, Meister, Relegation, history-Eintrag (ohne Pokal)
     _archivNachtragen: function(y, tab, results) {
         const teams = {}, off = parseInt(y) - this.startYear;
@@ -7378,6 +7387,7 @@ const Engine = {
             });
             // Altsave ohne Archiv → einmalig aus (rehydrierter) history seeden (leagues stehen jetzt)
             if (!this.archive) { this.archive = this._rebuildArchiveFromHistory(); this._archiveDirty = true; }
+            this._histAbzuege();
             if (this._capArchiveChronik()) this._archiveDirty = true; // Riesen-Chronik begrenzen → ggf. neu schreiben
             this.loadVerbandspokalPlan();
             // auch hier, nicht nur in init: der Import (App.importGameState) ruft nur loadGame – Guard records.nrBf verhindert Doppelzählung

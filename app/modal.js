@@ -3,7 +3,11 @@ showChangelog: function() {
     const html = `
         <div style="font-family:monospace; font-size:13px; line-height:1.8;">
         <!-- CHANGELOG -->
-                    <div class="font-bold text-green-400">v0.8.262.2 (aktuell) - 31.12.2026</div>
+                    <div class="font-bold text-green-400">v0.8.262.3 (aktuell) - 01.01.2027</div>
+                    <div>&#8226; NEU: Der Export enthält jetzt alle gespielten Saisons, nicht nur die letzten 50. Nach dem Import auf einem anderen Gerät sind Saison-Archiv und Wiedersehen wieder vollständig. Das automatische Backup vor einem Import ebenso</div>
+                    <div>&#8226; NEU: Fehlen einem Browser ältere Saisons, sagt der Export das ausdrücklich</div>
+                    <div>&#8226; FIX: Nach jedem Neuladen fehlten in den letzten 50 vergangenen Saisons die Punktabzüge, bestrafte Vereine standen beim Zurückblättern mit zu vielen Punkten da. Alte Spielstände werden beim Laden repariert</div>
+                    <div class="font-bold text-slate-400">v0.8.262.2 - 31.12.2026</div>
                     <div>&#8226; NEU: DFB-Pokal und Amateurpokal zeigen schon vor dem Anpfiff ein Spiel der Runde, ausgewählt wie das Spiel des Tages in der Liga (Derby, Traditionsduell, Form, Ex-Meister, dazu David gegen Goliath, Titelverteidiger und Endspiel)</div>
                     <div>&#8226; ÄNDERUNG: Wiedersehen und erstes Ligaduell werden nur noch bei Derbys genannt. Was ein Derby ist, hängt von der Liga ab: höchstens ein Viertel des mittleren Abstands ihrer Vereine</div>
                     <div>&#8226; FIX: Wiedersehen nach so vielen Jahren steht nur noch da, wenn die Jahre dazwischen belegt sind (falsche 110 Jahre nach einem Import)</div>
