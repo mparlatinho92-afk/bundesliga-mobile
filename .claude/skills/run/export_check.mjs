@@ -13,7 +13,7 @@ page.on('pageerror', e => fehler.push(String(e)));
 await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction(() => typeof Engine !== 'undefined' && Engine.archive && Engine.archive.histExtSeeded, null, { timeout: 120000 });
 // eine Saison durchspielen und speichern, damit der Stand y=1 traegt
-await page.evaluate(() => { Engine.fastMode = true; Engine.simulateFullSeason(); Engine.processSeasonTransition(); Engine.saveGame(); });
+await page.evaluate(() => { Engine.fastMode = true; Engine.simulateFullSeason(); Engine.processSeasonTransition(); Engine.fastMode = false; Engine.saveGame(); });
 if (SELBST) await page.evaluate(() => { App._exportName = (p) => p + '_' + new Date().toISOString().slice(0, 10) + '.json'; });
 const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.evaluate(() => App.exportGameState())]);
 const name = dl.suggestedFilename();
